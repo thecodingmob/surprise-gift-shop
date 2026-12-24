@@ -99,7 +99,7 @@
     var header = document.getElementById("site-header");
     if (header) {
       header.innerHTML =
-        '<div class="wrap nav"><a class="logo" href="/index.html">Surprise<span>!!</span></a>' +
+        '<div class="wrap nav"><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="150" height="66"></a>' +
         '<button class="menu-btn" id="menu-btn" aria-expanded="false" aria-label="Open menu">Menu</button>' +
         '<nav class="nav-links" id="nav-links">' + links + "</nav></div>";
       var btn = document.getElementById("menu-btn");
@@ -113,7 +113,7 @@
     if (footer) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
-        '<div><a class="logo" href="/index.html">Surprise<span>!!</span></a>' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
         "<p>Surprise gift combos for birthdays and special occasions, starting in Ado and rolling out nationwide across Nigeria. Pick a combo, order on WhatsApp, a local vendor near your person packages and delivers the surprise.</p></div>" +
         "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Sell with us</h3><p>Are you a vendor anywhere in Nigeria? Open a free founding-vendor shop page for your city and reach gift buyers.</p>" +
