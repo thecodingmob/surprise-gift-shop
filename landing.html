@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Surprise!! — Send love home, wherever you are</title>
+<meta name="description" content="Surprise!! helps anyone, near or far, surprise someone they love in Ado and nearby areas with a thoughtful gift package from local vendors. Pick a combo, order on WhatsApp, we deliver the surprise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/landing.css">
+</head>
+<body class="landing">
+<header class="site-header" id="site-header"></header>
+<main>
+
+<!-- HERO -->
+<section class="l-hero">
+  <div class="aurora" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+  <div class="wrap l-hero-grid">
+    <div class="l-hero-copy">
+      <p class="eyebrow reveal-now">The goal of Surprise!!</p>
+      <h1 class="word-reveal" aria-label="Distance should never stop a surprise.">
+        <span>Distance</span> <span>should</span> <span>never</span> <span>stop</span> <span>a</span> <span class="grad-word">surprise.</span>
+      </h1>
+      <p class="lead reveal-now d2">Surprise!! exists for one simple reason: to help anyone, near or far, make someone they love in <strong>Ado and nearby areas</strong> feel celebrated, without the stress of shopping, packaging and delivery.</p>
+      <p class="reveal-now d3">Pick a ready-made gift combo, or shuffle a random one. Order on WhatsApp, add your personal message, and a local vendor packages it and delivers it as a surprise, for birthdays and every special occasion.</p>
+      <div class="hero-ctas reveal-now d4">
+        <a class="btn btn-rose btn-shine" href="combos.html">Send a surprise</a>
+        <a class="btn btn-ghost" href="dashboard.html">Become a vendor</a>
+      </div>
+      <ul class="hero-chips reveal-now d5">
+        <li>WhatsApp-simple ordering</li>
+        <li>Local Ado vendors</li>
+        <li>Your message inside</li>
+      </ul>
+    </div>
+
+    <div class="gift-stage" id="gift-stage" aria-hidden="true">
+      <span class="confetti c1"></span><span class="confetti c2"></span><span class="confetti c3"></span>
+      <span class="confetti c4"></span><span class="confetti c5"></span><span class="confetti c6"></span>
+      <span class="confetti c7"></span><span class="confetti c8"></span>
+      <svg class="gift-svg" viewBox="0 0 320 300" role="img" aria-label="Animated gift box opening with hearts and sparkles">
+        <ellipse class="gift-shadow" cx="160" cy="272" rx="86" ry="14"/>
+        <g class="balloon balloon-a"><ellipse cx="52" cy="66" rx="24" ry="30"/><path d="M52 96 q6 26 -4 44" fill="none"/></g>
+        <g class="balloon balloon-b"><ellipse cx="272" cy="52" rx="20" ry="26"/><path d="M272 78 q-6 24 4 40" fill="none"/></g>
+        <g class="hearts">
+          <path class="heart h1" d="M160 118 c-4-14-30-16-30 2 c0 14 18 22 30 32 c12-10 30-18 30-32 c0-18-26-16-30-2z"/>
+          <path class="heart h2" d="M112 132 c-3-10-22-12-22 1 c0 10 13 16 22 23 c9-7 22-13 22-23 c0-13-19-11-22-1z"/>
+          <path class="heart h3" d="M210 130 c-3-10-22-12-22 1 c0 10 13 16 22 23 c9-7 22-13 22-23 c0-13-19-11-22-1z"/>
+        </g>
+        <g class="sparkles">
+          <path class="spark s1" d="M92 84 l4 12 12 4 -12 4 -4 12 -4-12 -12-4 12-4z"/>
+          <path class="spark s2" d="M232 96 l3 10 10 3 -10 3 -3 10 -3-10 -10-3 10-3z"/>
+          <path class="spark s3" d="M160 52 l3 10 10 3 -10 3 -3 10 -3-10 -10-3 10-3z"/>
+        </g>
+        <g class="gift-lid">
+          <rect x="82" y="150" width="156" height="34" rx="8"/>
+          <rect class="ribbon" x="148" y="150" width="24" height="34"/>
+          <path class="bow" d="M160 150 c-26-30-58-18-50 2 c6 16 34 12 50-2z"/>
+          <path class="bow" d="M160 150 c26-30 58-18 50 2 c-6 16-34 12-50-2z"/>
+        </g>
+        <g class="gift-box">
+          <rect x="94" y="184" width="132" height="84" rx="10"/>
+          <rect class="ribbon" x="148" y="184" width="24" height="84"/>
+        </g>
+      </svg>
+      <span class="float-chip chip-a">Birthday combo</span>
+      <span class="float-chip chip-b">Teddy + perfume</span>
+      <span class="float-chip chip-c">Delivered in Ado</span>
+      <button class="gift-tap" id="gift-tap" type="button">Tap the gift</button>
+    </div>
+  </div>
+</section>
+
+<!-- OCCASION MARQUEE -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Birthdays</span><i>✦</i><span>Anniversaries</span><i>✦</i><span>Thank you</span><i>✦</i><span>Congratulations</span><i>✦</i><span>Just because</span><i>✦</i><span>Welcome home</span><i>✦</i><span>New baby</span><i>✦</i><span>Good luck</span><i>✦</i>
+    <span>Birthdays</span><i>✦</i><span>Anniversaries</span><i>✦</i><span>Thank you</span><i>✦</i><span>Congratulations</span><i>✦</i><span>Just because</span><i>✦</i><span>Welcome home</span><i>✦</i><span>New baby</span><i>✦</i><span>Good luck</span><i>✦</i>
+  </div>
+</div>
+
+<!-- THE GOAL -->
+<section class="section">
+  <div class="wrap">
+    <p class="eyebrow reveal">Our main goal</p>
+    <h2 class="goal-statement reveal">Make it easy to show love from anywhere, and easy for local vendors to earn from it.</h2>
+    <div class="grid grid-3 goal-cards">
+      <article class="goal-card reveal">
+        <div class="goal-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 40C10 30 6 22 6 15a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 7-4 15-18 25z"/></svg></div>
+        <h3>For the gifter</h3>
+        <p>You may be in Lagos, Abuja, abroad, or right here in Ado. Distance is not an excuse anymore. Choose a combo, add your message, and we handle the rest on WhatsApp.</p>
+      </article>
+      <article class="goal-card reveal">
+        <div class="goal-icon gold" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 18h32l-3 22H11z"/><path d="M16 18v-4a8 8 0 0 1 16 0v4" fill="none"/></svg></div>
+        <h3>For local vendors</h3>
+        <p>Small shops in Ado already have beautiful products. Surprise!! gives each vendor their own page, their own combos, and orders straight to their WhatsApp.</p>
+      </article>
+      <article class="goal-card reveal">
+        <div class="goal-icon plum" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 44s14-12.6 14-24a14 14 0 1 0-28 0c0 11.4 14 24 14 24z"/><circle cx="24" cy="20" r="5.5"/></svg></div>
+        <h3>For Ado first</h3>
+        <p>We start where we live. Prove it works in Ado and nearby areas, town by town, then grow. Local first means faster delivery and vendors we actually know.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS + CHAT -->
+<section class="section band">
+  <div class="wrap l-split">
+    <div>
+      <p class="eyebrow reveal">How a surprise travels</p>
+      <h2 class="reveal">From your phone to their doorstep</h2>
+      <div class="journey" id="journey">
+        <svg class="journey-path" viewBox="0 0 60 520" preserveAspectRatio="none" aria-hidden="true">
+          <path id="journey-line" d="M30 10 C 55 90, 5 150, 30 230 S 55 370, 30 510" fill="none"/>
+        </svg>
+        <ol class="journey-steps">
+          <li class="reveal"><span class="j-num">1</span><div><h3>Pick or shuffle</h3><p>Choose a ready-made combo from a vendor, browse single items, or shuffle a random mix until it feels right.</p></div></li>
+          <li class="reveal"><span class="j-num">2</span><div><h3>Order on WhatsApp</h3><p>One tap opens WhatsApp with your combo already typed. Confirm the price, delivery area, date, and your personal message.</p></div></li>
+          <li class="reveal"><span class="j-num">3</span><div><h3>Vendor packages it</h3><p>Pay to confirm. The local vendor prepares the items, adds your message, and packages it like a gift, because it is one.</p></div></li>
+          <li class="reveal"><span class="j-num">4</span><div><h3>Delivered as a surprise</h3><p>It arrives in Ado or nearby areas on the day you chose. They open it. You get the credit, wherever you are.</p></div></li>
+        </ol>
+      </div>
+      <p class="reveal"><a class="btn btn-ghost" href="how-it-works.html">Read the full guide</a></p>
+    </div>
+
+    <div class="phone-wrap reveal">
+      <div class="phone" aria-label="Sample WhatsApp order conversation">
+        <div class="phone-head"><span class="phone-avatar">S!!</span><div><strong>Surprise!!</strong><small id="chat-status">online</small></div></div>
+        <div class="phone-body" id="chat-body">
+          <div class="bubble me" data-chat>Hello Surprise!! I want the Her Birthday Glow combo for my sister in Ado.</div>
+          <div class="bubble them" data-chat>Beautiful choice. What date should we deliver, and what message should we put inside?</div>
+          <div class="bubble me" data-chat>Saturday please. Message: "Happy birthday sis, distance no fit stop my love."</div>
+          <div class="bubble them" data-chat>Done. We will confirm the price and delivery here, then package it as a surprise.</div>
+          <div class="typing" id="chat-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+        <div class="phone-foot">Sample chat</div>
+      </div>
+      <p class="muted phone-note">No app to download. No long forms. If you can chat, you can send a surprise.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TWO SIDES -->
+<section class="section">
+  <div class="wrap">
+    <p class="eyebrow reveal">Two sides, one surprise</p>
+    <h2 class="reveal">Built for gifters and vendors together</h2>
+    <div class="grid sides">
+      <article class="side-card reveal">
+        <h3>Sending love?</h3>
+        <ul class="tick-list">
+          <li>Ready-made combos for birthdays and special occasions</li>
+          <li>Shuffle a random combo when you cannot decide</li>
+          <li>Your personal message packed inside</li>
+          <li>Price and delivery confirmed on WhatsApp before you pay</li>
+        </ul>
+        <div class="hero-ctas">
+          <a class="btn btn-rose btn-shine" href="combos.html">See gift combos</a>
+          <a class="btn btn-ghost" href="shop.html">Browse the shop</a>
+        </div>
+      </article>
+      <article class="side-card vendor reveal">
+        <h3>Selling in Ado?</h3>
+        <ul class="tick-list">
+          <li>Your own vendor page with your products and combos</li>
+          <li>Orders land on your WhatsApp, no middleman chat</li>
+          <li>Sign up in the dashboard, get approved, start selling</li>
+          <li>You package, Surprise!! brings the gift buyers</li>
+        </ul>
+        <div class="vendor-journey" aria-hidden="true">
+          <span>Sign up</span><i></i><span>Get approved</span><i></i><span>Add products</span><i></i><span>Receive orders</span>
+        </div>
+        <div class="hero-ctas">
+          <a class="btn btn-wa" href="dashboard.html">Become a vendor</a>
+          <a class="btn btn-ghost" href="vendors.html">See vendors</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- DIFFERENT -->
+<section class="section band">
+  <div class="wrap">
+    <p class="eyebrow reveal">Why Surprise!!</p>
+    <h2 class="reveal">Not another online shop. A surprise service.</h2>
+    <div class="grid grid-3 diff-grid">
+      <article class="diff-card reveal"><h3>Combos, not confusion</h3><p>Curated gift combinations, plus a shuffle button for when you want fate to decide. Less thinking, more giving.</p></article>
+      <article class="diff-card reveal"><h3>WhatsApp-first</h3><p>Ordering happens where Nigerians already talk. One tap, prefilled message, real human confirmation.</p></article>
+      <article class="diff-card reveal"><h3>Local vendors, real products</h3><p>Items come from vendors around Ado, not a distant warehouse. Your money supports small local businesses.</p></article>
+      <article class="diff-card reveal"><h3>Personal message inside</h3><p>Every surprise can carry your words. That is the part they will remember after the gift is opened.</p></article>
+      <article class="diff-card reveal"><h3>Ado first, then expand</h3><p>We prove it at home first: Ado and nearby areas, town by town, before chasing the whole map.</p></article>
+      <article class="diff-card reveal"><h3>Honest test phase</h3><p>We are testing now. Prices are confirmed on WhatsApp before payment, and we would rather earn trust than fake numbers.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="section l-final">
+  <div class="aurora" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span></div>
+  <div class="wrap final-inner reveal">
+    <p class="eyebrow">Someone's day is waiting</p>
+    <h2>Whose face do you want to light up?</h2>
+    <p class="lead">Send a surprise today, or open your vendor page and help us deliver them.</p>
+    <div class="hero-ctas final-ctas">
+      <a class="btn btn-rose btn-shine" href="https://wa.me/2349159464796?text=Hello%20Surprise!!%20I%20want%20to%20send%20a%20surprise%20gift%20in%20Ado.%20Please%20send%20me%20the%20combos%20and%20prices.">Send a surprise on WhatsApp</a>
+      <a class="btn btn-ghost" href="dashboard.html">Become a vendor</a>
+    </div>
+    <p class="muted">Birthdays first. Ado and nearby areas. Prices confirmed on WhatsApp before you pay.</p>
+  </div>
+</section>
+
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="sticky-bar" id="sticky-bar"></div>
+<script src="assets/app.js"></script>
+<script src="assets/landing.js"></script>
+</body>
+</html>

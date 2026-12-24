@@ -81,23 +81,24 @@
 
   // ---- Chrome: header, footer, sticky bar
   var NAV = [
-    ["index.html", "Home"], ["combos.html", "Combos"], ["shop.html", "Shop"],
+    ["index.html", "Home"], ["landing.html", "Why Surprise!!"], ["combos.html", "Combos"], ["shop.html", "Shop"],
     ["vendors.html", "Vendors"], ["how-it-works.html", "How it works"], ["dashboard.html", "Dashboard"]
   ];
   function currentPage() {
     var path = location.pathname.split("/").pop() || "index.html";
     if (location.pathname.indexOf("/vendors/") === 0) return "vendors.html";
+    if (path === "landing") return "landing.html";
     return path;
   }
   function renderChrome() {
     var page = currentPage();
     var links = NAV.map(function (item) {
-      return '<a href="' + item[0] + '"' + (item[0] === page ? ' class="active"' : "") + ">" + item[1] + "</a>";
+      return '<a href="/' + item[0] + '"' + (item[0] === page ? ' class="active"' : "") + ">" + item[1] + "</a>";
     }).join("");
     var header = document.getElementById("site-header");
     if (header) {
       header.innerHTML =
-        '<div class="wrap nav"><a class="logo" href="index.html">Surprise<span>!!</span></a>' +
+        '<div class="wrap nav"><a class="logo" href="/index.html">Surprise<span>!!</span></a>' +
         '<button class="menu-btn" id="menu-btn" aria-expanded="false" aria-label="Open menu">Menu</button>' +
         '<nav class="nav-links" id="nav-links">' + links + "</nav></div>";
       var btn = document.getElementById("menu-btn");
@@ -111,11 +112,11 @@
     if (footer) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
-        '<div><a class="logo" href="index.html">Surprise<span>!!</span></a>' +
+        '<div><a class="logo" href="/index.html">Surprise<span>!!</span></a>' +
         "<p>Surprise gift combos for birthdays and special occasions in Ado and nearby areas. Pick a combo, order on WhatsApp, we package and deliver the surprise.</p></div>" +
-        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Sell with us</h3><p>Are you a vendor in Ado? Open a free test shop page and reach gift buyers.</p>" +
-        '<a href="dashboard.html">Vendor dashboard</a><a href="how-it-works.html">How it works</a></div>' +
+        '<a href="/dashboard.html">Vendor dashboard</a><a href="/how-it-works.html">How it works</a></div>' +
         "<div><h3>Order</h3><p>Orders and prices are confirmed on WhatsApp before payment.</p>" +
         '<a class="btn btn-wa btn-small" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.") + '">Order on WhatsApp</a></div>' +
         "</div>";

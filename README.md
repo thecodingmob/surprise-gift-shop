@@ -9,6 +9,8 @@ Live: https://surprise-gift-shop-six.vercel.app
 ## Pages
 
 - `index.html` — Home: hero, featured combos, shuffle generator, featured vendors
+- `landing.html` (also `/landing`) — animated landing page explaining the main goal of
+  the platform (CSS/SVG/JS motion graphics, no photo bundle, reduced-motion safe)
 - `combos.html` — all gift combinations
 - `shop.html` — catalogue with category filters and search
 - `vendors.html` — vendor directory
