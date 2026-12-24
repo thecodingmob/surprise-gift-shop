@@ -89,6 +89,7 @@ module.exports = async (req, res) => {
         body: {
           slug, name: businessName, location, whatsapp,
           delivery_areas: cleanText(body.deliveryAreas, 120),
+          tagline: cleanText(body.tagline, 90),
           description: cleanText(body.description, 300),
           status: "pending", owner_id: authUser.id, owner_email: email
         }

@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vendors — Surprise!!</title>
+<title>Vendor profiles — Surprise!!</title>
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/favicon.svg">
 <link rel="canonical" href="https://usesurprise.cv/vendors.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
-<meta property="og:title" content="Vendors — Surprise!!">
+<meta property="og:title" content="Vendor profiles — Surprise!!">
 <meta property="og:description" content="Meet the vendors behind Surprise!! gift combos — starting in Ado, with founding vendors opening cities nationwide across Nigeria.">
 <meta property="og:url" content="https://usesurprise.cv/vendors.html">
 <meta property="og:image" content="https://usesurprise.cv/assets/og-cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Vendors — Surprise!!">
+<meta name="twitter:title" content="Vendor profiles — Surprise!!">
 <meta name="twitter:description" content="Meet the vendors behind Surprise!! gift combos — starting in Ado, with founding vendors opening cities nationwide across Nigeria.">
 <meta name="twitter:image" content="https://usesurprise.cv/assets/og-cover.jpg">
 <meta name="description" content="Meet the vendors behind Surprise!! gift combos — starting in Ado, with founding vendors opening cities nationwide across Nigeria.">
@@ -29,14 +29,10 @@
 <header class="site-header" id="site-header"></header>
 <main>
 <section class="section"><div class="wrap">
-<p class="eyebrow">Seller directory</p><h1>Vendors</h1>
-<p class="lead">Meet the shops behind Surprise!! gift combos. We start in Ado and grow nationwide: each vendor page shows the areas that vendor delivers to. Open a vendor page to see their products and combos.</p>
-<div class="grid grid-3" id="vendors-grid" style="margin-top:26px"></div>
-<div class="shuffle-box" style="margin-top:34px">
-<h2>Sell on Surprise!!</h2>
-<p>Are you a vendor anywhere in Nigeria? Become a founding vendor for your city: create your shop page, add your products, combos and delivery areas, and receive gift orders on WhatsApp.</p>
-<a class="btn btn-rose" href="dashboard.html">Open the vendor dashboard</a>
-</div>
+<p class="eyebrow">Seller profiles</p><h1>Vendor profiles</h1>
+<p class="lead">Meet the shops behind Surprise!! gift combos. We start in Ado and grow nationwide: each profile shows the areas that vendor delivers to, their combos and their products.</p>
+<div class="toolbar" style="margin-top:24px"><input class="search" id="vendor-directory-search" type="search" placeholder="Search vendors by name, city or what they sell" aria-label="Search vendor profiles"></div>
+<div class="grid grid-3" id="vendors-grid"></div>
 </div></section>
 </main>
 <footer class="site-footer" id="site-footer"></footer>
@@ -47,9 +43,26 @@
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
+  var grid = document.getElementById("vendors-grid");
+  var search = document.getElementById("vendor-directory-search");
+  var recruit = '<article class="recruit-card">' +
+    '<div class="avatar small" style="margin-top:0" aria-hidden="true">+</div>' +
+    "<h3>Your shop could be here</h3>" +
+    "<p>Sell gifts, cakes or treats anywhere in Nigeria? Become a founding vendor for your city: get your own profile page, add products and combos, and receive gift orders on WhatsApp.</p>" +
+    '<a class="btn btn-rose btn-small" href="dashboard.html">Open the vendor dashboard</a></article>';
   S.loadData().then(function (data) {
-    document.getElementById("vendors-grid").innerHTML =
-      data.vendors.map(function (v) { return S.vendorCard(data, v); }).join("") || S.emptyState("No vendors yet. Be the first to open a shop.");
+    function render() {
+      var q = (search.value || "").trim().toLowerCase();
+      var list = data.vendors.filter(function (v) {
+        if (!q) return true;
+        var hay = [v.name, v.slug, v.location, v.deliveryAreas, S.vendorBio(data, v)].join(" ").toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+      grid.innerHTML = (list.map(function (v) { return S.vendorCard(data, v); }).join("") ||
+        S.emptyState("No vendor profiles match your search yet.")) + (q ? "" : recruit);
+    }
+    search.addEventListener("input", render);
+    render();
   });
 });
 </script>

@@ -21,7 +21,9 @@ create table if not exists public.vendors (
   location text default '',
   whatsapp text default '',
   delivery_areas text default '',
-  description text default '',
+  tagline text default '',           -- one-line profile tagline
+  cover text default '',             -- profile cover colour: rose|plum|gold|olive (blank = auto)
+  description text default '',       -- profile bio
   photo text default '',             -- compressed data URL (test scale) or image URL
   image_key text default '',         -- seed catalogue photo key, e.g. p34
   status text not null default 'pending' check (status in ('pending','approved','suspended','rejected')),
@@ -60,6 +62,10 @@ alter table public.combos   enable row level security;
 -- No anon/authenticated policies on purpose: the service role used by the
 -- Vercel functions bypasses RLS; browsers never talk to these tables directly.
 
+-- Existing installs: add profile fields if the table predates them.
+alter table public.vendors add column if not exists tagline text default '';
+alter table public.vendors add column if not exists cover text default '';
+
 create index if not exists vendors_status_idx  on public.vendors(status);
 create index if not exists products_vendor_idx on public.products(vendor_id);
 create index if not exists combos_vendor_idx   on public.combos(vendor_id);
@@ -67,13 +73,15 @@ create index if not exists combos_vendor_idx   on public.combos(vendor_id);
 -- Optional: seed Licia Stores so the live catalogue has a shop.
 -- Her 44 products/combos live in data/seed.js and are shown until
 -- real approved vendor data exists.
-insert into public.vendors (slug, name, location, whatsapp, delivery_areas, description, image_key, status)
+insert into public.vendors (slug, name, location, whatsapp, delivery_areas, tagline, cover, description, image_key, status)
 values (
   'licia-stores',
   'Licia Stores',
   '',
   '2349159464796',
   '',
+  'Clothes, perfumes, bags and gift items for surprises',
+  'rose',
   'Clothes, bags, perfumes, teddies and gadgets for gift combos.',
   'p34',
   'approved'

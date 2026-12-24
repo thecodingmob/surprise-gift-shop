@@ -3,23 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vendor shop — Surprise!!</title>
+<title>Vendor profile — Surprise!!</title>
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="apple-touch-icon" href="/assets/favicon.svg">
 <link rel="canonical" href="https://usesurprise.cv/vendors.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
-<meta property="og:title" content="Vendor shop — Surprise!!">
-<meta property="og:description" content="A Surprise!! vendor shop page.">
+<meta property="og:title" content="Vendor profile — Surprise!!">
+<meta property="og:description" content="A Surprise!! vendor profile: gift combos, products and WhatsApp ordering.">
 <meta property="og:url" content="https://usesurprise.cv/vendors.html">
 <meta property="og:image" content="https://usesurprise.cv/assets/og-cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Vendor shop — Surprise!!">
-<meta name="twitter:description" content="A Surprise!! vendor shop page.">
+<meta name="twitter:title" content="Vendor profile — Surprise!!">
+<meta name="twitter:description" content="A Surprise!! vendor profile: gift combos, products and WhatsApp ordering.">
 <meta name="twitter:image" content="https://usesurprise.cv/assets/og-cover.jpg">
-<meta name="description" content="A Surprise!! vendor shop page.">
+<meta name="description" content="A Surprise!! vendor profile: gift combos, products and WhatsApp ordering.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -27,9 +27,10 @@
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
+<div class="mini-bar" id="mini-bar" aria-hidden="true"></div>
 <main>
-<section class="section"><div class="wrap" id="vendor-page">
-<p class="muted">Loading vendor shop…</p>
+<section class="section profile-section"><div class="wrap" id="vendor-page">
+<p class="muted">Loading vendor profile…</p>
 </div></section>
 </main>
 <footer class="site-footer" id="site-footer"></footer>
@@ -46,28 +47,120 @@ document.addEventListener("DOMContentLoaded", function () {
     var vendor = data.vendors.filter(function (v) { return v.slug === slug || String(v.id) === slug; })[0];
     var el = document.getElementById("vendor-page");
     if (!vendor) {
-      el.innerHTML = '<p class="eyebrow">Vendor</p><h1>Shop not found</h1><p class="lead">This vendor page does not exist yet, or the vendor is still awaiting approval.</p><p><a class="btn btn-ghost" href="/vendors.html">Browse all vendors</a></p>';
+      el.innerHTML = '<p class="eyebrow">Vendor profile</p><h1>Profile not found</h1><p class="lead">This vendor profile does not exist yet, or the vendor is still awaiting approval.</p><p><a class="btn btn-ghost" href="/vendors.html">Browse vendor profiles</a></p>';
       return;
     }
-    document.title = vendor.name + " — Surprise!!";
-    var products = data.products.filter(function (p) { return String(p.vendorId) === String(vendor.id); });
-    var combos = data.combos.filter(function (c) { return String(c.vendorId) === String(vendor.id); });
-    var cats = ["All"];
-    products.forEach(function (p) { if (p.category && cats.indexOf(p.category) === -1) cats.push(p.category); });
-    var initials = vendor.name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("");
+    document.title = vendor.name + " (@" + (vendor.slug || vendor.id) + ") — Surprise!!";
+    var st = S.vendorStats(data, vendor);
+    var products = st.products, combos = st.combos, cats = ["All"].concat(st.categories);
+    var profileLink = location.origin + S.profileUrl(vendor);
+    var orderLink = S.vendorOrderLink(vendor);
+
     el.innerHTML =
-      '<div class="vendor-hero"><div class="monogram" aria-hidden="true">' + S.esc(initials) + "</div><div>" +
-      '<p class="eyebrow">Vendor shop</p><h1>' + S.esc(vendor.name) + "</h1>" +
-      '<p class="vendor-meta">' + S.esc([vendor.location, vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask on WhatsApp", products.length + " products", combos.length + " gift combos"].filter(Boolean).join(" · ")) + "</p>" +
-      (vendor.description ? '<p class="lead">' + S.esc(vendor.description) + "</p>" : "") +
-      '<p><a class="btn btn-wa" href="' + S.waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.\nRecipient city/area: ") + '">Order from ' + S.esc(vendor.name) + ' on WhatsApp</a></p>' +
-      "</div></div>" +
-      (combos.length ? '<h2 style="margin-top:36px">Gift combos</h2><div class="grid grid-3" style="margin-top:18px">' +
-        combos.map(function (c) { return S.comboCard(data, c); }).join("") + "</div>" : "") +
-      '<h2 style="margin-top:36px">All products</h2>' +
-      '<div class="toolbar" style="margin-top:18px"><input class="search" id="vendor-search" type="search" placeholder="Search ' + S.esc(vendor.name) + ' items" aria-label="Search vendor items"></div>' +
+      S.coverHtml(vendor) +
+      '<div class="profile-head" id="profile-head">' +
+      '<div class="profile-top">' + S.avatarHtml(vendor) + "</div>" +
+      '<div class="profile-name"><h1>' + S.esc(vendor.name) + "</h1>" + S.foundingBadge() + "</div>" +
+      '<p class="handle">@' + S.esc(vendor.slug || vendor.id) + "</p>" +
+      '<p class="profile-bio">' + S.esc(S.vendorBio(data, vendor)) + "</p>" +
+      (vendor.description && vendor.tagline ? '<p class="profile-bio">' + S.esc(vendor.description) + "</p>" : "") +
+      '<div class="profile-meta">' +
+      "<span><strong>Location:</strong> " + S.esc(vendor.location || "ask on WhatsApp") + "</span>" +
+      "<span><strong>Delivers:</strong> " + S.esc(vendor.deliveryAreas || "ask on WhatsApp") + "</span>" +
+      "<span><strong>Status:</strong> Founding vendor on Surprise!!</span></div>" +
+      '<div class="profile-stats">' +
+      '<span class="stat-item"><span class="num">' + products.length + '</span><span class="lbl">Products</span></span>' +
+      '<span class="stat-item"><span class="num">' + combos.length + '</span><span class="lbl">Gift combos</span></span>' +
+      '<span class="stat-item"><span class="num">' + st.categories.length + '</span><span class="lbl">Categories</span></span></div>' +
+      '<div class="profile-actions">' +
+      '<a class="btn btn-wa" href="' + orderLink + '">Order on WhatsApp</a>' +
+      '<a class="btn btn-rose" href="/shuffle.html">Shuffle a surprise</a>' +
+      '<button class="btn btn-ghost" type="button" id="share-profile">Share profile</button>' +
+      '<button class="btn btn-ghost" type="button" id="copy-profile">Copy profile link</button>' +
+      "</div>" +
+      '<p class="muted" id="share-feedback" role="status" style="margin-top:10px"></p>' +
+      "</div>" +
+      '<nav class="profile-tabs" role="tablist" aria-label="Vendor profile sections">' +
+      '<button class="profile-tab" type="button" role="tab" data-tab="combos">Combos <span class="count">' + combos.length + "</span></button>" +
+      '<button class="profile-tab" type="button" role="tab" data-tab="products">Products <span class="count">' + products.length + "</span></button>" +
+      '<button class="profile-tab" type="button" role="tab" data-tab="about">About</button></nav>' +
+      '<div class="profile-panel" id="panel-combos">' +
+      (combos.length
+        ? '<div class="grid grid-3">' + combos.map(function (c) { return S.comboCard(data, c); }).join("") + "</div>"
+        : S.emptyState("No gift combos yet. Browse the products tab or ask on WhatsApp.")) +
+      "</div>" +
+      '<div class="profile-panel hidden" id="panel-products">' +
+      '<div class="toolbar"><input class="search" id="vendor-search" type="search" placeholder="Search ' + S.esc(vendor.name) + ' items" aria-label="Search vendor items"></div>' +
       '<div class="toolbar" id="vendor-filters"></div>' +
-      '<div class="grid" id="vendor-products"></div>';
+      '<div class="grid" id="vendor-products"></div></div>' +
+      '<div class="profile-panel hidden" id="panel-about"><div class="about-card">' +
+      "<h3>About " + S.esc(vendor.name) + "</h3>" +
+      "<p>" + S.esc(S.vendorBio(data, vendor)) + "</p>" +
+      (vendor.description && vendor.tagline ? "<p>" + S.esc(vendor.description) + "</p>" : "") +
+      "<h3>How ordering works</h3>" +
+      "<p>Pick a combo or a single item, tap Order, and WhatsApp opens with your pick already typed. Add your personal message and the recipient city/area. Price and delivery are confirmed on WhatsApp before you pay, then " + S.esc(vendor.name) + " packages it and it is delivered as a surprise.</p>" +
+      "<h3>Location and delivery</h3>" +
+      "<p><strong>Location:</strong> " + S.esc(vendor.location || "ask on WhatsApp") + "<br>" +
+      "<strong>Delivery areas:</strong> " + S.esc(vendor.deliveryAreas || "ask on WhatsApp") + "</p>" +
+      "<p>Surprise!! starts in Ado and grows nationwide through local vendors near the recipient. If the recipient is in another city, tell us on WhatsApp and we will confirm coverage.</p>" +
+      "<h3>Prices</h3>" +
+      "<p>Items without a listed price show Get price on WhatsApp. Nothing is charged until the price and delivery fee are confirmed with you.</p>" +
+      "<h3>Founding vendor</h3>" +
+      "<p>" + S.esc(vendor.name) + " is a founding vendor on Surprise!!, one of the first shops helping us test and grow the platform.</p>" +
+      '<p style="margin-top:18px"><a class="btn btn-wa" href="' + orderLink + '">Order from ' + S.esc(vendor.name) + " on WhatsApp</a></p>" +
+      "</div></div>";
+
+    // Sticky mini profile bar
+    var mini = document.getElementById("mini-bar");
+    mini.innerHTML = '<div class="inner">' + S.avatarHtml(vendor, "mini") +
+      '<div class="who"><strong>' + S.esc(vendor.name) + "</strong><span>@" + S.esc(vendor.slug || vendor.id) + "</span></div>" +
+      '<a class="btn btn-wa btn-small" href="' + orderLink + '">Order on WhatsApp</a></div>';
+    var head = document.getElementById("profile-head");
+    if ("IntersectionObserver" in window && head) {
+      new IntersectionObserver(function (entries) {
+        var show = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
+        mini.classList.toggle("show", show);
+        mini.setAttribute("aria-hidden", show ? "false" : "true");
+      }, { rootMargin: "-70px 0px 0px 0px" }).observe(head);
+    }
+
+    // Share / copy
+    var feedback = document.getElementById("share-feedback");
+    function copied() { feedback.textContent = "Profile link copied: " + profileLink; }
+    function copyLink() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(profileLink).then(copied, function () { feedback.textContent = profileLink; });
+      } else { feedback.textContent = profileLink; }
+    }
+    document.getElementById("copy-profile").addEventListener("click", copyLink);
+    document.getElementById("share-profile").addEventListener("click", function () {
+      var shareData = { title: vendor.name + " on Surprise!!", text: "See " + vendor.name + " gift combos and products on Surprise!!", url: profileLink };
+      if (navigator.share) { navigator.share(shareData).catch(function () {}); }
+      else copyLink();
+    });
+
+    // Tabs
+    var tabs = Array.prototype.slice.call(el.querySelectorAll(".profile-tab"));
+    function showTab(name) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-tab") === name;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      ["combos", "products", "about"].forEach(function (n) {
+        document.getElementById("panel-" + n).classList.toggle("hidden", n !== name);
+      });
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener("click", function () {
+        showTab(t.getAttribute("data-tab"));
+        if (history.replaceState) history.replaceState(null, "", "#" + t.getAttribute("data-tab"));
+      });
+    });
+    var startTab = (location.hash || "").replace("#", "");
+    showTab(["combos", "products", "about"].indexOf(startTab) !== -1 ? startTab : (combos.length ? "combos" : "products"));
+
+    // Products search + filters
     var active = "All";
     var filters = document.getElementById("vendor-filters");
     var grid = document.getElementById("vendor-products");

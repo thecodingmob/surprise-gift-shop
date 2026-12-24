@@ -10,6 +10,8 @@ window.SEED = {
       location: "",
       whatsapp: "2349159464796",
       deliveryAreas: "",
+      tagline: "Clothes, perfumes, bags and gift items for surprises",
+      cover: "rose",
       description: "Clothes, bags, perfumes, teddies and gadgets for birthday and special-occasion gift combos. Browse the photos, pick a combo or single item, and order on WhatsApp.",
       photo: "",
       imageKey: "p34",

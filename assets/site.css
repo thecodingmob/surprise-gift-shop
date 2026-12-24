@@ -153,3 +153,59 @@ th{color:var(--ink);font-size:.82rem;text-transform:uppercase;letter-spacing:.06
 .vendor-hero{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
 .vendor-hero .monogram{width:72px;height:72px;font-size:1.7rem;flex:none}
 @media (max-width:560px){.hero-art{min-height:300px}.hero-art .gift{width:118px}}
+
+/* Vendor profiles: directory cards + profile page */
+.profile-section{padding:28px 0 56px}
+.profile-cover{position:relative;height:150px;border-radius:24px;overflow:hidden;border:1px solid var(--line)}
+.profile-cover .cover-logo{position:absolute;right:22px;top:50%;transform:translateY(-50%) rotate(6deg);height:104px;width:auto;opacity:.28}
+.profile-cover::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1.6px,transparent 1.7px);background-size:22px 22px;opacity:.5}
+.cover-rose{background:linear-gradient(120deg,#F6DDE6 0%,#EFA9C0 45%,#D14E78 100%)}
+.cover-plum{background:linear-gradient(120deg,#4A2B52 0%,#2B1B2E 55%,#705C2A 130%)}
+.cover-gold{background:linear-gradient(120deg,#FBF3DE 0%,#EAD28E 50%,#C9A24B 100%)}
+.cover-olive{background:linear-gradient(120deg,#EFE8D2 0%,#B9A45F 55%,#705C2A 100%)}
+.profile-head{padding:0 6px}
+.profile-top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.avatar{width:104px;height:104px;border-radius:50%;margin-top:-52px;position:relative;z-index:2;background:linear-gradient(145deg,var(--ink),var(--rose-deep));color:#fff;border:5px solid #fff;box-shadow:0 8px 24px rgba(43,27,46,.18);font-family:"Playfair Display",Georgia,serif;font-size:2.1rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.avatar.small{width:64px;height:64px;margin-top:-32px;font-size:1.35rem;border-width:4px}
+.avatar.mini{width:38px;height:38px;margin:0;font-size:.95rem;border-width:2px;box-shadow:none}
+.profile-name{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.profile-name h1,.profile-name h3{margin:0}
+.handle{color:var(--muted);font-weight:600}
+.badge-founding{display:inline-flex;align-items:center;gap:5px;background:#FBF3DE;color:#705C2A;border:1px solid var(--gold);border-radius:999px;padding:3px 11px;font-size:.76rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.profile-bio{max-width:40rem;margin:8px 0 0;color:var(--body)}
+.profile-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;color:var(--muted);font-size:.93rem}
+.profile-meta strong{color:var(--ink);font-weight:700}
+.profile-stats{display:flex;gap:34px;flex-wrap:wrap;margin-top:18px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.profile-stats .stat-item{display:flex;flex-direction:column}
+.profile-stats .num{font-family:"Playfair Display",Georgia,serif;font-size:1.45rem;font-weight:700;color:var(--ink);line-height:1.1}
+.profile-stats .lbl{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.profile-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.profile-actions .btn{flex:0 1 auto}
+@media (max-width:560px){.profile-actions .btn{flex:1 1 44%}.profile-cover{height:118px}.profile-cover .cover-logo{height:80px}.avatar{width:88px;height:88px;margin-top:-44px;font-size:1.8rem}.profile-stats{gap:24px}}
+.profile-tabs{position:sticky;top:64px;z-index:40;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:26px;overflow-x:auto;scrollbar-width:none}
+.profile-tabs::-webkit-scrollbar{display:none}
+.profile-tab{appearance:none;background:none;border:0;border-bottom:3px solid transparent;padding:13px 18px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.profile-tab .count{color:var(--rose);font-weight:700}
+.profile-tab.active{color:var(--ink);border-bottom-color:var(--rose)}
+.profile-panel{padding-top:26px}
+.about-card{border:1px solid var(--line);border-radius:var(--radius);padding:24px;background:#fff;max-width:46rem}
+.about-card h3{margin-top:18px}
+.about-card h3:first-child{margin-top:0}
+.mini-bar{position:fixed;left:0;right:0;top:64px;z-index:45;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);box-shadow:0 6px 18px rgba(43,27,46,.07);transform:translateY(-130%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none}
+.mini-bar.show{transform:translateY(0);opacity:1;pointer-events:auto}
+.mini-bar .inner{max-width:var(--max);margin:0 auto;padding:8px 20px;display:flex;align-items:center;gap:12px}
+.mini-bar .who{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.mini-bar .who strong{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-bar .who span{color:var(--muted);font-size:.85rem}
+.mini-bar .btn{margin-left:auto;flex:none}
+.profile-card{overflow:hidden}
+.profile-card .profile-cover{height:92px;border:0;border-radius:0}
+.profile-card .profile-cover .cover-logo{height:64px;right:14px}
+.profile-card .card-body{padding-top:0;gap:6px}
+.profile-card .profile-name{margin-top:8px}
+.profile-card .profile-bio{font-size:.95rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.profile-card .profile-stats{gap:22px;margin-top:10px;padding:10px 0}
+.profile-card .profile-stats .num{font-size:1.15rem}
+.profile-card .card-foot .btn{flex:1}
+.recruit-card{border:1.5px dashed var(--line-strong);border-radius:var(--radius);background:var(--band);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:26px}
+.recruit-card .avatar{background:linear-gradient(145deg,#D14E78,#705C2A)}

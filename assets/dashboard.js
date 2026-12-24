@@ -139,7 +139,7 @@
     var vendor = {
       id: uid("vendor"), slug: slugify(form.businessName), name: form.businessName,
       location: form.location, whatsapp: form.whatsapp, deliveryAreas: form.deliveryAreas,
-      description: form.description || "", photo: "", image: "", imageKey: "", status: "pending", ownerEmail: email
+      tagline: form.tagline || "", cover: form.cover || "", description: form.description || "", photo: "", image: "", imageKey: "", status: "pending", ownerEmail: email
     };
     if (state.db.vendors.some(function (v) { return v.slug === vendor.slug; })) vendor.slug += "-" + Math.random().toString(36).slice(2, 5);
     state.db.vendors.push(vendor);
@@ -172,7 +172,8 @@
       '<div class="form-row"><div class="field"><label for="su-location">City / State</label><input id="su-location" required maxlength="80" placeholder="e.g. Ado, Nasarawa State"></div>' +
       '<div class="field"><label for="su-whatsapp">WhatsApp number</label><input id="su-whatsapp" required maxlength="20" placeholder="0803 000 0000"></div></div>' +
       '<div class="field"><label for="su-delivery">Areas you deliver to</label><input id="su-delivery" maxlength="120" placeholder="e.g. Ado, Mararaba, Masaka — or nationwide shipping"></div>' +
-      '<div class="field"><label for="su-desc">About your shop</label><textarea id="su-desc" rows="2" maxlength="300"></textarea></div>' +
+      '<div class="field"><label for="su-tagline">Profile tagline</label><input id="su-tagline" maxlength="90" placeholder="e.g. Cakes and gift boxes for birthdays"></div>' +
+      '<div class="field"><label for="su-desc">About your shop (profile bio)</label><textarea id="su-desc" rows="2" maxlength="300"></textarea></div>' +
       '<div class="field"><label for="su-email">Email</label><input id="su-email" type="email" required autocomplete="email"></div>' +
       '<div class="field"><label for="su-password">Password (8+ characters)</label><input id="su-password" type="password" required minlength="8" autocomplete="new-password"></div>' +
       '<button class="btn btn-rose" type="submit">Create vendor account</button></form></div>' +
@@ -191,6 +192,7 @@
         location: document.getElementById("su-location").value.trim(),
         whatsapp: document.getElementById("su-whatsapp").value.trim(),
         deliveryAreas: document.getElementById("su-delivery").value.trim(),
+        tagline: document.getElementById("su-tagline").value.trim(),
         description: document.getElementById("su-desc").value.trim(),
         email: document.getElementById("su-email").value.trim(),
         password: document.getElementById("su-password").value
@@ -280,7 +282,12 @@
         '<div class="form-row"><div class="field"><label>City / State</label><input name="location" maxlength="80" value="' + esc(v.location || "") + '"></div>' +
         '<div class="field"><label>WhatsApp number</label><input name="whatsapp" maxlength="20" value="' + esc(v.whatsapp || "") + '"></div></div>' +
         '<div class="field"><label>Areas you deliver to</label><input name="deliveryAreas" maxlength="120" value="' + esc(v.deliveryAreas || "") + '"></div>' +
-        '<div class="field"><label>About the shop</label><textarea name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
+        '<div class="field"><label>Profile tagline</label><input name="tagline" maxlength="90" placeholder="One line shown on your profile" value="' + esc(v.tagline || "") + '"></div>' +
+        '<div class="field"><label>Profile cover colour</label><select name="cover">' +
+          [["", "Auto"], ["rose", "Rose"], ["plum", "Plum"], ["gold", "Gold"], ["olive", "Olive"]].map(function (o) {
+            return '<option value="' + o[0] + '"' + ((v.cover || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+          }).join("") + "</select></div>" +
+        '<div class="field"><label>About the shop (profile bio)</label><textarea name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
         (isAdmin() ? '<div class="field"><label>Status</label><select name="status">' +
           ["pending", "approved", "suspended", "rejected"].map(function (s) {
             return '<option value="' + s + '"' + ((v.status || "approved") === s ? " selected" : "") + ">" + s + "</option>";
@@ -400,6 +407,8 @@
         location: String(fd.get("location") || "").trim(),
         whatsapp: String(fd.get("whatsapp") || "").trim(),
         deliveryAreas: String(fd.get("deliveryAreas") || "").trim(),
+        tagline: String(fd.get("tagline") || "").trim(),
+        cover: String(fd.get("cover") || "").trim(),
         description: String(fd.get("description") || "").trim()
       };
       if (isAdmin()) data.status = String(fd.get("status") || "approved");

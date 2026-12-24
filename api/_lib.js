@@ -104,7 +104,7 @@ function mapVendor(row) {
   return {
     id: row.id, slug: row.slug, name: row.name, location: row.location || "",
     whatsapp: row.whatsapp || "", deliveryAreas: row.delivery_areas || "",
-    description: row.description || "", photo: row.photo || "", image: row.photo || "",
+    tagline: row.tagline || "", cover: row.cover || "", description: row.description || "", photo: row.photo || "", image: row.photo || "",
     imageKey: row.image_key || "", status: row.status, ownerEmail: row.owner_email || ""
   };
 }

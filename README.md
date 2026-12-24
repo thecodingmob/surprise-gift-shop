@@ -22,8 +22,10 @@ Live: https://usesurprise.cv (also https://surprise-gift-shop-six.vercel.app)
   slot-machine photo cycling, confetti reveal, lock items and reshuffle the rest,
   order the exact mix on WhatsApp; ready-made combos listed below
 - `shop.html` — catalogue with category filters and search
-- `vendors.html` — vendor directory
-- `vendor.html?slug=...` (also `/vendors/:slug`) — individual vendor shop page;
+- `vendors.html` — vendor profile directory (profile cards, search, founding-vendor card)
+- `vendor.html?slug=...` (also `/vendors/:slug`) — individual vendor profile page
+  (cover, avatar, @handle, founding badge, stats, WhatsApp/share actions,
+  Combos / Products / About tabs, sticky mini profile bar);
   Licia Stores lives at `/vendors/licia-stores` with all 44 product photos,
   44 products and 10 combos (old `/vendors/featured-vendor-test` redirects there)
 - `how-it-works.html` — ordering, delivery, payment, FAQ
@@ -72,6 +74,11 @@ Do these steps once. Never paste secret values into chat or code.
 6. Open `/dashboard.html`. The "Local test mode" notice should be gone.
    Sign up with the email you put in `ADMIN_EMAILS` to get admin access,
    then approve the first vendor from the Vendors tab.
+
+Vendor profiles use optional `tagline` and `cover` fields (dashboard: profile
+tagline, cover colour, bio). If Supabase was set up before these existed,
+re-run `supabase-schema.sql` once; it adds the columns with
+`add column if not exists` and changes nothing else.
 
 How live mode works: vendors sign up with email + password (Supabase Auth,
 passwords hashed by Supabase), their shop starts **pending**, an admin

@@ -61,6 +61,8 @@ module.exports = async (req, res) => {
         location: cleanText(data.location, 80),
         whatsapp: cleanWhatsapp(data.whatsapp),
         delivery_areas: cleanText(data.deliveryAreas, 120),
+        tagline: cleanText(data.tagline, 90),
+        cover: ["rose", "plum", "gold", "olive"].indexOf(data.cover) !== -1 ? data.cover : "",
         description: cleanText(data.description, 300)
       };
       if (action === "create") {

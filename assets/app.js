@@ -129,6 +129,47 @@
     }
   }
 
+
+  // ---- Vendor profiles
+  var COVERS = ["rose", "plum", "gold", "olive"];
+  function coverName(vendor) {
+    if (vendor && COVERS.indexOf(vendor.cover) !== -1) return vendor.cover;
+    var key = String((vendor && (vendor.slug || vendor.id || vendor.name)) || "vendor");
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    return COVERS[h % COVERS.length];
+  }
+  function vendorStats(data, vendor) {
+    var products = (data.products || []).filter(function (p) { return String(p.vendorId) === String(vendor.id); });
+    var combos = (data.combos || []).filter(function (c) { return String(c.vendorId) === String(vendor.id); });
+    var cats = [];
+    products.forEach(function (p) { if (p.category && cats.indexOf(p.category) === -1) cats.push(p.category); });
+    return { products: products, combos: combos, categories: cats };
+  }
+  function vendorBio(data, vendor) {
+    if (vendor.tagline) return vendor.tagline;
+    if (vendor.description) return vendor.description;
+    var cats = vendorStats(data, vendor).categories;
+    if (cats.length) {
+      var list = cats.slice(0, 4).map(function (c) { return c.toLowerCase(); }).join(", ");
+      return list.charAt(0).toUpperCase() + list.slice(1) + " for birthday and special-occasion gift combos. Order on WhatsApp.";
+    }
+    return "Gift items and combos for birthdays and special occasions. Order on WhatsApp.";
+  }
+  function avatarHtml(vendor, cls) {
+    return '<div class="avatar' + (cls ? " " + cls : "") + '" aria-hidden="true">' + esc(initials(vendor.name)) + "</div>";
+  }
+  function coverHtml(vendor) {
+    return '<div class="profile-cover cover-' + coverName(vendor) + '" aria-hidden="true">' +
+      '<img class="cover-logo" src="/assets/logo-icon.svg" alt=""></div>';
+  }
+  function foundingBadge() { return '<span class="badge-founding">Founding vendor</span>'; }
+  function profileUrl(vendor) { return "/vendors/" + encodeURIComponent(vendor.slug || vendor.id); }
+  function vendorOrderLink(vendor) {
+    return waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name +
+      ". Please send me prices and delivery details.\nRecipient city/area: ");
+  }
+
   // ---- Cards
   function comboCard(data, combo) {
     var vendor = vendorById(data, combo.vendorId);
@@ -160,13 +201,20 @@
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
   function vendorCard(data, vendor) {
-    var count = (data.products || []).filter(function (p) { return String(p.vendorId) === String(vendor.id); }).length;
-    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(vendor)) + '" alt="' + esc(vendor.name) + '" loading="lazy">' +
-      '<span class="tag">Vendor</span></div><div class="card-body"><h3>' + esc(vendor.name) + "</h3>" +
-      '<p class="vendor-meta">' + esc([vendor.location, vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask on WhatsApp", count ? count + " products" : ""].filter(Boolean).join(" · ")) + "</p>" +
-      (vendor.description ? "<p>" + esc(vendor.description) + "</p>" : "") +
-      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">View shop</a>' +
-      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.\nRecipient city/area: ") + '">WhatsApp</a></div></div></article>';
+    var st = vendorStats(data, vendor);
+    return '<article class="card profile-card">' + coverHtml(vendor) +
+      '<div class="card-body">' + avatarHtml(vendor, "small") +
+      '<div class="profile-name"><h3>' + esc(vendor.name) + "</h3>" + foundingBadge() + "</div>" +
+      '<p class="handle">@' + esc(vendor.slug || vendor.id) + "</p>" +
+      '<p class="profile-bio">' + esc(vendorBio(data, vendor)) + "</p>" +
+      '<p class="vendor-meta">' + esc([vendor.location || "Location: ask on WhatsApp",
+        vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask on WhatsApp"].join(" · ")) + "</p>" +
+      '<div class="profile-stats">' +
+      '<span class="stat-item"><span class="num">' + st.products.length + '</span><span class="lbl">Products</span></span>' +
+      '<span class="stat-item"><span class="num">' + st.combos.length + '</span><span class="lbl">Combos</span></span>' +
+      '<span class="stat-item"><span class="num">' + st.categories.length + '</span><span class="lbl">Categories</span></span></div>' +
+      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="' + profileUrl(vendor) + '">View profile</a>' +
+      '<a class="btn btn-wa btn-small" href="' + vendorOrderLink(vendor) + '">WhatsApp</a></div></div></article>';
   }
 
   function initials(name) {
@@ -194,15 +242,19 @@
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
   function vendorTextCard(data, vendor) {
-    var count = (data.products || []).filter(function (p) { return String(p.vendorId) === String(vendor.id); }).length;
-    var comboCount = (data.combos || []).filter(function (c) { return String(c.vendorId) === String(vendor.id); }).length;
-    return '<article class="card text-card"><div class="card-body">' +
-      '<div class="monogram" aria-hidden="true">' + esc(initials(vendor.name)) + "</div>" +
-      '<span class="tag-inline">Vendor shop</span><h3>' + esc(vendor.name) + "</h3>" +
-      (vendor.description ? "<p>" + esc(vendor.description) + "</p>" : "") +
-      '<p class="vendor-meta">' + esc([vendor.location, vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask on WhatsApp", count ? count + " products" : "", comboCount ? comboCount + " gift combos" : ""].filter(Boolean).join(" · ")) + "</p>" +
-      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">View shop &amp; photos</a>' +
-      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.\nRecipient city/area: ") + '">WhatsApp</a></div></div></article>';
+    var st = vendorStats(data, vendor);
+    return '<article class="card profile-card">' + coverHtml(vendor) +
+      '<div class="card-body">' + avatarHtml(vendor, "small") +
+      '<div class="profile-name"><h3>' + esc(vendor.name) + "</h3>" + foundingBadge() + "</div>" +
+      '<p class="handle">@' + esc(vendor.slug || vendor.id) + "</p>" +
+      '<p class="profile-bio">' + esc(vendorBio(data, vendor)) + "</p>" +
+      '<p class="vendor-meta">' + esc([vendor.location || "Location: ask on WhatsApp",
+        vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask on WhatsApp"].join(" · ")) + "</p>" +
+      '<div class="profile-stats">' +
+      '<span class="stat-item"><span class="num">' + st.products.length + '</span><span class="lbl">Products</span></span>' +
+      '<span class="stat-item"><span class="num">' + st.combos.length + '</span><span class="lbl">Combos</span></span></div>' +
+      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="' + profileUrl(vendor) + '">View profile</a>' +
+      '<a class="btn btn-wa btn-small" href="' + vendorOrderLink(vendor) + '">WhatsApp</a></div></div></article>';
   }
   function emptyState(text) { return '<div class="empty">' + esc(text) + "</div>"; }
 
@@ -211,7 +263,9 @@
     vendorById: vendorById, productById: productById, loadData: loadData,
     comboCard: comboCard, productCard: productCard, vendorCard: vendorCard,
     comboTextCard: comboTextCard, vendorTextCard: vendorTextCard,
-    emptyState: emptyState, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
+    emptyState: emptyState, initials: initials, vendorStats: vendorStats, vendorBio: vendorBio,
+    coverName: coverName, avatarHtml: avatarHtml, coverHtml: coverHtml, foundingBadge: foundingBadge,
+    profileUrl: profileUrl, vendorOrderLink: vendorOrderLink, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
   };
 
   document.addEventListener("DOMContentLoaded", renderChrome);
