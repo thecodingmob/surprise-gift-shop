@@ -70,9 +70,10 @@ create index if not exists vendors_status_idx  on public.vendors(status);
 create index if not exists products_vendor_idx on public.products(vendor_id);
 create index if not exists combos_vendor_idx   on public.combos(vendor_id);
 
--- Optional: seed Licia Stores so the live catalogue has a shop.
--- Her 44 products/combos live in data/seed.js and are shown until
--- real approved vendor data exists.
+-- Seed Licia Stores (approved, unowned until the owner claims it by
+-- signing up with the owner_email an admin sets for her in the dashboard).
+-- Running this whole file again is safe: seeds use on-conflict guards and
+-- never overwrite owner, prices or edits made in the dashboard.
 insert into public.vendors (slug, name, location, whatsapp, delivery_areas, tagline, cover, description, image_key, status)
 values (
   'licia-stores',
@@ -82,8 +83,142 @@ values (
   '',
   'Clothes, perfumes, bags and gift items for surprises',
   'rose',
-  'Clothes, bags, perfumes, teddies and gadgets for gift combos.',
+  'Clothes, bags, perfumes, teddies and gadgets for birthday and special-occasion gift combos. Browse the photos, pick a combo or single item, and order on WhatsApp.',
   'p34',
   'approved'
 )
 on conflict (slug) do nothing;
+
+-- Licia Stores seed catalogue: 44 products + 10 combos (idempotent).
+-- Prices stay NULL on purpose: site shows "Get price on WhatsApp".
+-- image_key points at data/images.js photos (p01-p44) so pictures render.
+-- Combo items are product UUIDs resolved by image_key, in combo order.
+create unique index if not exists products_vendor_name_uidx on public.products(vendor_id, name);
+create unique index if not exists combos_vendor_name_uidx on public.combos(vendor_id, name);
+create index if not exists vendors_owner_email_idx on public.vendors(lower(owner_email));
+
+insert into public.products (vendor_id, name, category, price, image, image_key)
+select v.id, p.name, p.category, null, '', p.image_key
+from public.vendors v
+cross join (values
+  ('Beaded charm bracelets', 'Jewellery & accessories', 'p01'),
+  ('Stainless steel necklaces', 'Jewellery & accessories', 'p02'),
+  ('Cross beanies', 'Clothes', 'p03'),
+  ('Bow wide-leg jeans — light blue', 'Clothes', 'p04'),
+  ('Bow wide-leg jeans — dark', 'Clothes', 'p05'),
+  ('24K Pour Homme perfume 100ml', 'Perfumes & sprays', 'p06'),
+  ('Afnan 9pm Rebel perfume 30ml', 'Perfumes & sprays', 'p07'),
+  ('Mousuf body spray 200ml', 'Perfumes & sprays', 'p08'),
+  ('Mousuf & Mousuf Wardi sprays', 'Perfumes & sprays', 'p09'),
+  ('Fogg fragrance body sprays', 'Perfumes & sprays', 'p10'),
+  ('Riggs London body sprays 250ml', 'Perfumes & sprays', 'p11'),
+  ('Riggs London — Power, Voyage, Chief, The One', 'Perfumes & sprays', 'p12'),
+  ('Dove anti-perspirant sprays', 'Perfumes & sprays', 'p13'),
+  ('Nivea roll-ons — Men Fresh Active & Black & White', 'Perfumes & sprays', 'p14'),
+  ('Nivea Black & White roll-ons', 'Perfumes & sprays', 'p15'),
+  ('Tumblers with charms', 'Gadgets & lifestyle', 'p16'),
+  ('Hello Kitty & glitter tumbler cups', 'Gadgets & lifestyle', 'p17'),
+  ('Mini handheld fans', 'Gadgets & lifestyle', 'p18'),
+  ('Mini fans — strawberry & carrot', 'Gadgets & lifestyle', 'p19'),
+  ('Star patches', 'Gadgets & lifestyle', 'p20'),
+  ('Turbo handheld fan with display', 'Gadgets & lifestyle', 'p21'),
+  ('Menstrual heating belt', 'Gadgets & lifestyle', 'p22'),
+  ('Ultra 3 smartwatch set with earbuds & 7 straps', 'Gadgets & lifestyle', 'p23'),
+  ('Ring light with tripod & phone holder', 'Gadgets & lifestyle', 'p24'),
+  ('Mea Culpa beanies', 'Clothes', 'p25'),
+  ('Paisley head scarves', 'Clothes', 'p26'),
+  ('Square chain sunglasses', 'Jewellery & accessories', 'p27'),
+  ('That Girl beanies', 'Clothes', 'p28'),
+  ('Foldable desk fans', 'Gadgets & lifestyle', 'p29'),
+  ('Football jerseys', 'Clothes', 'p30'),
+  ('Logo ringer crop tops', 'Clothes', 'p31'),
+  ('Boxed quilted handbags', 'Bags & luggage', 'p32'),
+  ('Giant brown teddy bear with scarf', 'Gifts & plush', 'p33'),
+  ('I Love You teddy bears', 'Gifts & plush', 'p34'),
+  ('Pink hard-shell luggage set with vanity case', 'Bags & luggage', 'p35'),
+  ('Plain fitted crop tops', 'Clothes', 'p36'),
+  ('Giant red teddy bear with bow', 'Gifts & plush', 'p37'),
+  ('Giant panda plush', 'Gifts & plush', 'p38'),
+  ('Fur-handle handbag & purse sets', 'Bags & luggage', 'p39'),
+  ('Portable rechargeable blenders', 'Gadgets & lifestyle', 'p40'),
+  ('Smart temperature-display vacuum flasks', 'Gadgets & lifestyle', 'p41'),
+  ('Teddy bears — cream & pink with bows', 'Gifts & plush', 'p42'),
+  ('Portable blenders with fruit', 'Gadgets & lifestyle', 'p43'),
+  ('Red I Love You heart teddy bear', 'Gifts & plush', 'p44')
+) as p(name, category, image_key)
+where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Her Birthday Glow', 'A soft, pretty birthday surprise.', '', 'p34',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p34','p32','p06','p01']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Soft Girl Surprise', 'Cute, cosy and camera-ready.', '', 'p17',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p36','p25','p17','p20']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'For Him', 'Sharp picks he will actually use.', '', 'p06',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p06','p02','p41','p30']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Tech Lover', 'For the gadget person in your life.', '', 'p23',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p23','p24','p21']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Travel Ready', 'Everything for her next trip.', '', 'p35',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p35','p27','p41','p40']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Self-Care Day', 'A gentle reset in a box.', '', 'p22',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p22','p13','p15','p18']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Content Creator', 'Ring light, watch and main-character energy.', '', 'p24',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p24','p23','p16','p27']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Big Love', 'Go big or go home.', '', 'p37',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p33','p39','p07']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Fresh and Fit', 'Smoothies, hydration and match day.', '', 'p43',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p43','p41','p30','p10']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+insert into public.combos (vendor_id, name, description, image, image_key, items)
+select v.id, 'Sweet and Simple', 'Small, sweet and thoughtful.', '', 'p42',
+  (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p42','p09','p01','p28']) with ordinality as u(k, ord)
+   join public.products p on p.vendor_id = v.id and p.image_key = u.k)
+from public.vendors v where v.slug = 'licia-stores'
+on conflict (vendor_id, name) do nothing;
+
+-- Check after running (expect licia products = 44, combos = 10):
+-- select count(*) from public.products p join public.vendors v on v.id=p.vendor_id where v.slug='licia-stores';
+-- select count(*) from public.combos c join public.vendors v on v.id=c.vendor_id where v.slug='licia-stores';

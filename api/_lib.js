@@ -73,13 +73,43 @@ async function currentUser(req) {
   if (!authUser || !authUser.id || !authUser.email) return null;
   const email = String(authUser.email).toLowerCase();
   const profiles = await supa("/rest/v1/profiles?id=eq." + encodeURIComponent(authUser.id) + "&select=*");
-  const profile = Array.isArray(profiles) && profiles[0] ? profiles[0] : null;
+  let profile = Array.isArray(profiles) && profiles[0] ? profiles[0] : null;
   const isAdmin = ADMIN_EMAILS.indexOf(email) !== -1 || (profile && profile.role === "admin");
+  let vendorId = profile ? profile.vendor_id : null;
+  // Claim-on-login: an unowned shop whose owner_email an admin pre-set to
+  // this exact email links to this account. Never links an owned shop.
+  if (!isAdmin && !vendorId) {
+    try {
+      const claimable = await supa("/rest/v1/vendors?owner_email=eq." + encodeURIComponent(email) + "&owner_id=is.null&select=*");
+      if (Array.isArray(claimable) && claimable.length === 1) {
+        vendorId = claimable[0].id;
+        await supa("/rest/v1/vendors?id=eq." + encodeURIComponent(vendorId), {
+          method: "PATCH", body: { owner_id: authUser.id, owner_email: email }
+        });
+        const saved = await supa("/rest/v1/profiles", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+          body: { id: authUser.id, email, role: "vendor", vendor_id: vendorId }
+        });
+        profile = Array.isArray(saved) && saved[0] ? saved[0] : profile;
+      }
+    } catch (e) { /* linking is best-effort; login still succeeds */ }
+  }
+  // Admin with no profile yet (e.g. confirmed email after signup): create it.
+  if (isAdmin && !profile) {
+    try {
+      await supa("/rest/v1/profiles", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        body: { id: authUser.id, email, role: "admin", vendor_id: null }
+      });
+    } catch (e) { /* ADMIN_EMAILS still grants admin below */ }
+  }
   return {
     id: authUser.id,
     email,
     role: isAdmin ? "admin" : "vendor",
-    vendorId: profile ? profile.vendor_id : null,
+    vendorId: isAdmin ? (profile ? profile.vendor_id : null) : vendorId,
     token
   };
 }

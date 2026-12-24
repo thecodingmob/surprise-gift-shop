@@ -136,6 +136,22 @@
     }
     var email = form.email.toLowerCase();
     if (state.db.users.some(function (u) { return u.email === email; })) return Promise.reject(new Error("That email already has a demo account. Log in instead."));
+    // Demo claim: same rule as live. An unowned shop whose owner email an
+    // admin pre-set to this email links instead of creating a duplicate.
+    var claim = state.db.vendors.filter(function (v) {
+      return !v.ownerId && String(v.ownerEmail || "").toLowerCase() === email;
+    })[0];
+    if (claim) {
+      claim.ownerId = email;
+      if (form.location && !claim.location) claim.location = form.location;
+      if (form.whatsapp && (!claim.whatsapp || claim.whatsapp === "2349159464796")) claim.whatsapp = form.whatsapp;
+      state.db.users.push({ email: email, passwordHash: demoHash(form.password), role: "vendor", vendorId: claim.id });
+      saveDemo();
+      state.session = { token: "demo", email: email, role: "vendor", vendorId: claim.id };
+      persistSession();
+      notice("success", "Welcome! " + claim.name + " is now linked to your account" + (claim.status === "approved" ? " and stays approved." : "."));
+      return Promise.resolve();
+    }
     var vendor = {
       id: uid("vendor"), slug: slugify(form.businessName), name: form.businessName,
       location: form.location, whatsapp: form.whatsapp, deliveryAreas: form.deliveryAreas,
@@ -167,10 +183,10 @@
       '<button class="btn btn-wa" type="submit">Log in</button></form>' +
 
       '<form class="form-card" id="signup-form"><h2>Vendor sign up</h2>' +
-      '<p class="muted">Vendors anywhere in Nigeria can join as founding vendors for their city. Your shop page stays pending until an admin approves it.</p>' +
-      '<div class="field"><label for="su-business">Business name</label><input id="su-business" required maxlength="80"></div>' +
-      '<div class="form-row"><div class="field"><label for="su-location">City / State</label><input id="su-location" required maxlength="80" placeholder="e.g. Ado, Nasarawa State"></div>' +
-      '<div class="field"><label for="su-whatsapp">WhatsApp number</label><input id="su-whatsapp" required maxlength="20" placeholder="0803 000 0000"></div></div>' +
+      '<p class="muted">Vendors anywhere in Nigeria can join as founding vendors for their city. Your shop page stays pending until an admin approves it. <strong>Claiming a shop the admin set up for you?</strong> Sign up with the exact email the admin gave you and your business name, and the shop links to you. <strong>Admin?</strong> Sign up with the admin email and leave business fields blank.</p>' +
+      '<div class="field"><label for="su-business">Business name</label><input id="su-business" maxlength="80"></div>' +
+      '<div class="form-row"><div class="field"><label for="su-location">City / State</label><input id="su-location" maxlength="80" placeholder="e.g. Ado, Nasarawa State"></div>' +
+      '<div class="field"><label for="su-whatsapp">WhatsApp number</label><input id="su-whatsapp" maxlength="20" placeholder="0803 000 0000"></div></div>' +
       '<div class="field"><label for="su-delivery">Areas you deliver to</label><input id="su-delivery" maxlength="120" placeholder="e.g. Ado, Mararaba, Masaka — or nationwide shipping"></div>' +
       '<div class="field"><label for="su-tagline">Profile tagline</label><input id="su-tagline" maxlength="90" placeholder="e.g. Cakes and gift boxes for birthdays"></div>' +
       '<div class="field"><label for="su-desc">About your shop (profile bio)</label><textarea id="su-desc" rows="2" maxlength="300"></textarea></div>' +
@@ -269,7 +285,7 @@
       actions += '<button class="btn btn-ghost btn-small" data-act="edit-vendor" data-id="' + esc(v.id) + '">Edit</button>';
       if (isAdmin()) actions += '<button class="btn btn-ghost btn-small" data-act="delete-vendor" data-id="' + esc(v.id) + '">Delete</button>';
       return "<tr><td><strong>" + esc(v.name) + '</strong><br><span class="muted">/vendors/' + esc(v.slug) + "</span></td>" +
-        "<td>" + esc(v.location || "") + "<br>" + esc(v.whatsapp || "") + "</td><td>" + badge(v.status) + "</td>" +
+        "<td>" + esc(v.location || "") + "<br>" + esc(v.whatsapp || "") + (isAdmin() ? '<br><span class="muted">Owner: ' + esc(v.ownerEmail || "not set") + "</span>" : "") + "</td><td>" + badge(v.status) + "</td>" +
         '<td><div class="row-actions">' + actions + "</div></td></tr>";
     }).join("");
     var editing = state.editing && state.editing.entity === "vendor"
@@ -288,6 +304,7 @@
             return '<option value="' + o[0] + '"' + ((v.cover || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
           }).join("") + "</select></div>" +
         '<div class="field"><label>About the shop (profile bio)</label><textarea name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
+        (isAdmin() ? '<div class="field"><label>Owner email (for claiming this shop)</label><input name="ownerEmail" type="email" maxlength="160" placeholder="owner@example.com" value="' + esc(v.ownerEmail || "") + '"><p class="muted">The owner signs up with this exact email to take over this shop. Leave blank until you know it. Changing it unlinks the previous owner.</p></div>' : "") +
         (isAdmin() ? '<div class="field"><label>Status</label><select name="status">' +
           ["pending", "approved", "suspended", "rejected"].map(function (s) {
             return '<option value="' + s + '"' + ((v.status || "approved") === s ? " selected" : "") + ">" + s + "</option>";
@@ -411,7 +428,7 @@
         cover: String(fd.get("cover") || "").trim(),
         description: String(fd.get("description") || "").trim()
       };
-      if (isAdmin()) data.status = String(fd.get("status") || "approved");
+      if (isAdmin()) { data.status = String(fd.get("status") || "approved"); data.ownerEmail = String(fd.get("ownerEmail") || "").trim().toLowerCase(); }
       if (editing) data.id = state.editing.id;
       else { data.id = uid("vendor"); data.slug = slugify(data.name); data.photo = ""; data.image = ""; data.imageKey = ""; }
       mutate("vendor", editing ? "update" : "create", data)

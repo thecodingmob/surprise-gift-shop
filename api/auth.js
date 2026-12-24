@@ -70,20 +70,92 @@ module.exports = async (req, res) => {
     }
 
     if (body.action === "signup") {
+      const isAdminEmail = ADMIN_EMAILS.indexOf(email) !== -1;
       const businessName = cleanText(body.businessName, 80);
       const location = cleanText(body.location, 80);
       const whatsapp = cleanWhatsapp(body.whatsapp);
+
+      // Admin signup: no shop is created, business fields are not required.
+      if (isAdminEmail) {
+        const createdAdmin = await authRequest("/auth/v1/signup", { email, password });
+        const adminUser = createdAdmin.user || createdAdmin;
+        if (!adminUser || !adminUser.id) throw new Error("Signup failed. Please try again.");
+        await supa("/rest/v1/profiles", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+          body: { id: adminUser.id, email, role: "admin", vendor_id: null }
+        });
+        if (createdAdmin.access_token) {
+          return send(res, 200, {
+            token: createdAdmin.access_token,
+            user: { email, role: "admin", vendorId: null },
+            message: "Admin account ready. You can approve vendors and edit every shop."
+          });
+        }
+        return send(res, 200, {
+          user: { email, role: "admin", vendorId: null },
+          message: "Admin account created. Check your email to confirm it, then log in."
+        });
+      }
+
       if (!businessName || !location || whatsapp.replace(/\D/g, "").length < 10) {
         return send(res, 400, { error: "Business name, location and a valid WhatsApp number are required." });
       }
+
+      // Claim check BEFORE creating the auth account, so a wrong email
+      // cannot take over an existing unowned shop or leave an orphan login.
+      // A shop is claimable only when an admin pre-set its owner_email to
+      // this exact email and it has no owner yet.
+      const slugWanted = slugify(businessName);
+      const byEmail = await supa("/rest/v1/vendors?owner_email=eq." + encodeURIComponent(email) + "&owner_id=is.null&select=*");
+      let claimVendor = Array.isArray(byEmail) && byEmail.length === 1 ? byEmail[0] : null;
+      const bySlug = await supa("/rest/v1/vendors?slug=eq." + encodeURIComponent(slugWanted) + "&select=*");
+      const slugVendor = Array.isArray(bySlug) && bySlug[0] ? bySlug[0] : null;
+      if (!claimVendor && slugVendor && !slugVendor.owner_id &&
+          String(slugVendor.owner_email || "").toLowerCase() === email) {
+        claimVendor = slugVendor;
+      }
+      if (!claimVendor && slugVendor && !slugVendor.owner_id && slugVendor.status === "approved") {
+        return send(res, 409, {
+          error: "That shop already exists on Surprise!!. To claim it, sign up with the exact email the admin set for the shop owner, or contact the admin on WhatsApp."
+        });
+      }
+
       const created = await authRequest("/auth/v1/signup", { email, password });
       const authUser = created.user || created;
       if (!authUser || !authUser.id) throw new Error("Signup failed. Please try again.");
 
-      let slug = slugify(businessName);
-      const existing = await supa("/rest/v1/vendors?slug=eq." + encodeURIComponent(slug) + "&select=id");
-      if (Array.isArray(existing) && existing.length) slug += "-" + Math.random().toString(36).slice(2, 6);
+      // Claim: attach to the existing shop, keep its status and catalogue.
+      if (claimVendor) {
+        const patch = { owner_id: authUser.id, owner_email: email };
+        if (location && !claimVendor.location) patch.location = location;
+        if (whatsapp && (!claimVendor.whatsapp || claimVendor.whatsapp === "2349159464796")) patch.whatsapp = whatsapp;
+        const delivery = cleanText(body.deliveryAreas, 120);
+        if (delivery && !claimVendor.delivery_areas) patch.delivery_areas = delivery;
+        await supa("/rest/v1/vendors?id=eq." + encodeURIComponent(claimVendor.id), { method: "PATCH", body: patch });
+        await supa("/rest/v1/profiles", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+          body: { id: authUser.id, email, role: "vendor", vendor_id: claimVendor.id }
+        });
+        const claimMsg = claimVendor.status === "approved"
+          ? "Welcome! " + claimVendor.name + " is now linked to your account and stays approved. Add your prices, location and delivery areas in My shop."
+          : "Welcome! " + claimVendor.name + " is now linked to your account. It stays " + claimVendor.status + " until an admin approves it.";
+        if (created.access_token) {
+          return send(res, 200, {
+            token: created.access_token,
+            user: { email, role: "vendor", vendorId: claimVendor.id },
+            message: claimMsg
+          });
+        }
+        return send(res, 200, {
+          user: { email, role: "vendor", vendorId: claimVendor.id },
+          message: "Account created and shop linked. Check your email to confirm it, then log in."
+        });
+      }
 
+      let slug = slugWanted;
+      if (slugVendor) slug += "-" + Math.random().toString(36).slice(2, 6);
       const vendorRows = await supa("/rest/v1/vendors", {
         method: "POST",
         body: {
@@ -98,13 +170,12 @@ module.exports = async (req, res) => {
       await supa("/rest/v1/profiles", {
         method: "POST",
         headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-        body: { id: authUser.id, email, role: ADMIN_EMAILS.indexOf(email) !== -1 ? "admin" : "vendor", vendor_id: vendor.id }
+        body: { id: authUser.id, email, role: "vendor", vendor_id: vendor.id }
       });
-
       if (created.access_token) {
         return send(res, 200, {
           token: created.access_token,
-          user: { email, role: ADMIN_EMAILS.indexOf(email) !== -1 ? "admin" : "vendor", vendorId: vendor.id },
+          user: { email, role: "vendor", vendorId: vendor.id },
           message: "Shop created and pending admin approval."
         });
       }

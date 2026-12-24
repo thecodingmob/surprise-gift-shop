@@ -72,8 +72,18 @@ Do these steps once. Never paste secret values into chat or code.
 5. **Redeploy** the Vercel project (Deployments → ⋯ → Redeploy), or push any
    commit to `main`.
 6. Open `/dashboard.html`. The "Local test mode" notice should be gone.
-   Sign up with the email you put in `ADMIN_EMAILS` to get admin access,
-   then approve the first vendor from the Vendors tab.
+   Sign up with the email you put in `ADMIN_EMAILS` (business fields can
+   stay blank) to get the admin page; no shop is created for the admin.
+
+The SQL file also seeds Licia Stores as an approved shop with all
+44 products and 10 combos (prices empty). It starts unowned: in the admin
+dashboard, edit Licia Stores and set **Owner email (for claiming this
+shop)** to the owner's email. She then signs up at `/dashboard.html` with
+that exact email and business name "Licia Stores", sets her own password,
+and the existing approved shop (with its catalogue) links to her account.
+Signing up with a different email cannot claim the shop. Re-running the
+SQL file is safe and does not overwrite owner, prices or dashboard edits.
+Full chunked phone guide: `surprise-database-setup.md` in the project files.
 
 Vendor profiles use optional `tagline` and `cover` fields (dashboard: profile
 tagline, cover colour, bio). If Supabase was set up before these existed,

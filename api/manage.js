@@ -54,27 +54,46 @@ module.exports = async (req, res) => {
 
     let row = {};
     if (entity === "vendor") {
-      const name = cleanText(data.name, 80);
+      // Partial updates (approve/reject/suspend buttons send only id+status)
+      // keep the existing values for every field not supplied.
+      const base = existing || {};
+      const pick = (key, fallback) => (data[key] === undefined ? fallback : data[key]);
+      const name = cleanText(pick("name", base.name), 80);
       if (!name) return send(res, 400, { error: "Business name is required." });
       row = {
         name,
-        location: cleanText(data.location, 80),
-        whatsapp: cleanWhatsapp(data.whatsapp),
-        delivery_areas: cleanText(data.deliveryAreas, 120),
-        tagline: cleanText(data.tagline, 90),
-        cover: ["rose", "plum", "gold", "olive"].indexOf(data.cover) !== -1 ? data.cover : "",
-        description: cleanText(data.description, 300)
+        location: cleanText(pick("location", base.location), 80),
+        whatsapp: cleanWhatsapp(pick("whatsapp", base.whatsapp)),
+        delivery_areas: cleanText(pick("deliveryAreas", base.delivery_areas), 120),
+        tagline: cleanText(pick("tagline", base.tagline), 90),
+        cover: ["rose", "plum", "gold", "olive"].indexOf(pick("cover", base.cover)) !== -1 ? pick("cover", base.cover) : "",
+        description: cleanText(pick("description", base.description), 300)
       };
       if (action === "create") {
         row.slug = slugify(name);
         const clash = await supa("/rest/v1/vendors?slug=eq." + encodeURIComponent(row.slug) + "&select=id");
         if (Array.isArray(clash) && clash.length) row.slug += "-" + Math.random().toString(36).slice(2, 6);
         row.status = isAdmin && STATUSES.indexOf(data.status) !== -1 ? data.status : "pending";
-        row.owner_email = user.email;
+        // Admin-created shops stay unowned until the owner claims them by
+        // signing up with this owner_email. Blank = not claimable yet.
+        row.owner_email = "";
+        row.owner_id = null;
       } else if (isAdmin && STATUSES.indexOf(data.status) !== -1) {
         row.status = data.status;
       }
-      // Vendors can never change their own status or slug.
+      // Only an admin may set the claiming owner email. Changing it to a
+      // different person unlinks the previous owner so the new owner can claim.
+      if (isAdmin && data.ownerEmail !== undefined) {
+        const ownerEmail = cleanText(data.ownerEmail, 160).toLowerCase();
+        if (ownerEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ownerEmail)) {
+          return send(res, 400, { error: "Owner email must be a valid email address, or left blank." });
+        }
+        row.owner_email = ownerEmail;
+        if (existing && ownerEmail !== String(existing.owner_email || "").toLowerCase()) {
+          row.owner_id = null;
+        }
+      }
+      // Vendors can never change their own status, slug or owner email.
     } else if (entity === "product") {
       const name = cleanText(data.name, 100);
       if (!name) return send(res, 400, { error: "Product name is required." });

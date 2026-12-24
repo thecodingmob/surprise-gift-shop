@@ -65,7 +65,8 @@
           return fetch("/api/data", { headers: { Accept: "application/json" } })
             .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
             .then(function (live) {
-              if (live && live.vendors && live.vendors.length) return live;
+              if (live && live.vendors && live.vendors.length &&
+                  ((live.products && live.products.length) || (live.combos && live.combos.length))) return live;
               return window.SEED;
             })
             .catch(function () { return window.SEED; });
