@@ -45,13 +45,16 @@ p{margin:0 0 1rem}
 }
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:12px 22px;font-weight:700;text-decoration:none;border:1px solid transparent;cursor:pointer;font:inherit;font-size:.98rem;transition:background .15s,color .15s}
-.btn-wa{background:var(--ink);color:#fff}
-.btn-wa:hover{background:var(--rose-deep)}
-.btn-rose{background:var(--rose);color:#fff}
-.btn-rose:hover{background:var(--rose-deep)}
-.btn-ghost{background:#fff;color:var(--ink);border-color:var(--line-strong)}
-.btn-ghost:hover{border-color:var(--rose);color:var(--rose-deep)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:12px 22px;font-weight:700;text-align:center;line-height:1.25;text-decoration:none;border:1px solid transparent;cursor:pointer;font:inherit;font-size:.98rem;transition:background .15s,color .15s}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* Two-class selectors so button colours win over contextual link rules
+   (e.g. .site-footer a) wherever a .btn is used as a link. */
+.btn.btn-wa{background:var(--ink);color:#fff}
+.btn.btn-wa:hover{background:var(--rose-deep);color:#fff}
+.btn.btn-rose{background:var(--rose);color:#fff}
+.btn.btn-rose:hover{background:var(--rose-deep);color:#fff}
+.btn.btn-ghost{background:#fff;color:var(--ink);border-color:var(--line-strong)}
+.btn.btn-ghost:hover{border-color:var(--rose);color:var(--rose-deep)}
 .btn-small{padding:9px 16px;font-size:.9rem}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
 
@@ -102,8 +105,9 @@ details.faq summary{cursor:pointer;font-weight:700;color:var(--ink)}
 /* Footer + sticky bar */
 .site-footer{background:var(--band);border-top:1px solid var(--line);padding:44px 0 110px;margin-top:20px}
 .footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px}
-.site-footer a{display:block;text-decoration:none;padding:4px 0;color:var(--body)}
-.site-footer a:hover{color:var(--rose-deep)}
+.site-footer a:not(.btn){display:block;text-decoration:none;padding:4px 0;color:var(--body)}
+.site-footer a:not(.btn):hover{color:var(--rose-deep)}
+.site-footer .btn{display:flex;width:100%;margin-top:6px;padding:12px 22px}
 .sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 .sticky-bar .inner{max-width:var(--max);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .sticky-bar .label{font-weight:700;color:var(--ink)}
@@ -213,8 +217,8 @@ th{color:var(--ink);font-size:.82rem;text-transform:uppercase;letter-spacing:.06
 /* Buttons everywhere + dashboard/admin polish */
 button{font:inherit;cursor:pointer}
 .btn-block{width:100%}
-.btn-danger{background:#FDF0F0;color:#7A2020;border-color:#E5B4B4}
-.btn-danger:hover{background:#7A2020;color:#fff;border-color:#7A2020}
+.btn.btn-danger{background:#FDF0F0;color:#7A2020;border-color:#E5B4B4}
+.btn.btn-danger:hover{background:#7A2020;color:#fff;border-color:#7A2020}
 .form-card .btn{min-height:48px}
 .row-actions .btn{min-height:40px}
 .dashboard-section{padding-bottom:72px}
