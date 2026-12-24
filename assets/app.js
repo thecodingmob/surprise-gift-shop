@@ -81,13 +81,14 @@
 
   // ---- Chrome: header, footer, sticky bar
   var NAV = [
-    ["index.html", "Home"], ["landing.html", "Why Surprise!!"], ["combos.html", "Combos"], ["shop.html", "Shop"],
+    ["index.html", "Home"], ["landing.html", "Why Surprise!!"], ["combos.html", "Combos"], ["shuffle.html", "Shuffle"], ["shop.html", "Shop"],
     ["vendors.html", "Vendors"], ["how-it-works.html", "How it works"], ["dashboard.html", "Dashboard"]
   ];
   function currentPage() {
     var path = location.pathname.split("/").pop() || "index.html";
     if (location.pathname.indexOf("/vendors/") === 0) return "vendors.html";
     if (path === "landing") return "landing.html";
+    if (path === "shuffle") return "shuffle.html";
     return path;
   }
   function renderChrome() {

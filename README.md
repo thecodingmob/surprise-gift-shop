@@ -13,6 +13,10 @@ Live: https://surprise-gift-shop-six.vercel.app
 - `landing.html` (also `/landing`) — animated landing page explaining the main goal of
   the platform (CSS/SVG/JS motion graphics, no photo bundle, reduced-motion safe)
 - `combos.html` — all gift combinations
+- `shuffle.html` (also `/shuffle`) — animated shuffle page: pick a surprise type
+  (for her, for him, birthday, self-care, tech, travel, big love, sweet & simple),
+  slot-machine photo cycling, confetti reveal, lock items and reshuffle the rest,
+  order the exact mix on WhatsApp; ready-made combos listed below
 - `shop.html` — catalogue with category filters and search
 - `vendors.html` — vendor directory
 - `vendor.html?slug=...` (also `/vendors/:slug`) — individual vendor shop page;

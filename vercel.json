@@ -1,1 +1,1 @@
-{"redirects": [{"source": "/vendors/featured-vendor-test", "destination": "/vendors/licia-stores", "permanent": true}], "rewrites": [{"source": "/vendors/:slug", "destination": "/vendor.html?slug=:slug"}, {"source": "/landing", "destination": "/landing.html"}]}
+{"redirects": [{"source": "/vendors/featured-vendor-test", "destination": "/vendors/licia-stores", "permanent": true}], "rewrites": [{"source": "/vendors/:slug", "destination": "/vendor.html?slug=:slug"}, {"source": "/landing", "destination": "/landing.html"}, {"source": "/shuffle", "destination": "/shuffle.html"}]}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shuffle a surprise — Surprise!!</title>
+<meta name="description" content="Shuffle different types of Surprise!! gift combos — for her, for him, birthday, self-care, tech and more — then order your mix on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/shuffle.css">
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<main>
+<section class="section shuffle-hero"><div class="wrap">
+<div class="floaties" aria-hidden="true">
+<span class="floaty f1">♥</span><span class="floaty f2">✦</span><span class="floaty f3">♥</span>
+<span class="floaty f4">✦</span><span class="floaty f5">♥</span><span class="floaty f6">✦</span>
+</div>
+<p class="eyebrow">Feeling lucky?</p>
+<h1 class="shuffle-title">Shuffle a <span class="shimmer">surprise</span></h1>
+<p class="lead">Pick a type of surprise, tap shuffle, and Surprise!! mixes 3 to 4 gift items into a combo for you. Lock any item you love, shuffle the rest, then order the exact mix on WhatsApp.</p>
+
+<div class="type-chips" id="type-chips" role="tablist" aria-label="Type of surprise"></div>
+
+<div class="shuffle-stage" id="shuffle-stage">
+<div class="stage-head">
+<div>
+<p class="eyebrow" id="combo-type-label">Any surprise</p>
+<h2 id="combo-name">Your surprise is loading…</h2>
+<p class="vendor-meta" id="combo-vendor"></p>
+</div>
+<span class="price-pill">Get price on WhatsApp</span>
+</div>
+<div class="slots" id="slots" aria-live="polite"></div>
+<div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+<div class="shuffle-actions">
+<button class="btn btn-rose btn-shuffle" id="shuffle-btn" type="button"><span class="btn-label">Shuffle again</span></button>
+<a class="btn btn-wa" id="order-btn" href="#" target="_blank" rel="noopener">Order this surprise on WhatsApp</a>
+<button class="btn btn-ghost" id="copy-btn" type="button">Copy combo</button>
+</div>
+<p class="muted shuffle-note" id="shuffle-note">Prices are confirmed on WhatsApp before you pay. Tap the lock on any item to keep it while you shuffle the rest.</p>
+</div>
+</div></section>
+
+<section class="section band"><div class="wrap">
+<p class="eyebrow">How shuffle works</p>
+<h2>Three taps to a surprise</h2>
+<div class="steps" style="margin-top:22px">
+<div class="step"><div class="num">1</div><h3>Pick a type</h3><p>For her, for him, birthday, self-care, tech lover and more — each type shuffles from its own gift pool.</p></div>
+<div class="step"><div class="num">2</div><h3>Shuffle &amp; lock</h3><p>Keep shuffling until it feels right. Lock the items you love and only the rest will change.</p></div>
+<div class="step"><div class="num">3</div><h3>Order on WhatsApp</h3><p>Your exact mix is already typed in WhatsApp. Confirm the price and delivery, add your message, and we deliver the surprise.</p></div>
+</div>
+</div></section>
+
+<section class="section"><div class="wrap">
+<div class="section-head"><div><p class="eyebrow">No luck needed</p><h2>Ready-made combos</h2></div><a class="btn btn-ghost btn-small" href="combos.html">All combos</a></div>
+<p class="lead" style="margin-bottom:22px">Prefer a combo that is already curated? These ready-made surprises from <a href="/vendors/licia-stores"><strong>Licia Stores</strong></a> are ready to order.</p>
+<div class="grid grid-3" id="ready-combos"></div>
+<p style="margin-top:24px"><a class="btn btn-ghost" href="/vendors/licia-stores">See all Licia Stores photos</a></p>
+</div></section>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="sticky-bar" id="sticky-bar"></div>
+<script src="data/images.js"></script>
+<script src="data/seed.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/shuffle.js"></script>
+</body>
+</html>
