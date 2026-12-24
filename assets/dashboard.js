@@ -167,11 +167,11 @@
       '<button class="btn btn-wa" type="submit">Log in</button></form>' +
 
       '<form class="form-card" id="signup-form"><h2>Vendor sign up</h2>' +
-      '<p class="muted">Create your shop page. It stays pending until an admin approves it.</p>' +
+      '<p class="muted">Vendors anywhere in Nigeria can join as founding vendors for their city. Your shop page stays pending until an admin approves it.</p>' +
       '<div class="field"><label for="su-business">Business name</label><input id="su-business" required maxlength="80"></div>' +
-      '<div class="form-row"><div class="field"><label for="su-location">Location</label><input id="su-location" required maxlength="80" placeholder="Ado, Nasarawa State"></div>' +
+      '<div class="form-row"><div class="field"><label for="su-location">City / State</label><input id="su-location" required maxlength="80" placeholder="e.g. Ado, Nasarawa State"></div>' +
       '<div class="field"><label for="su-whatsapp">WhatsApp number</label><input id="su-whatsapp" required maxlength="20" placeholder="0803 000 0000"></div></div>' +
-      '<div class="field"><label for="su-delivery">Delivery areas</label><input id="su-delivery" maxlength="120" placeholder="Ado and nearby areas"></div>' +
+      '<div class="field"><label for="su-delivery">Areas you deliver to</label><input id="su-delivery" maxlength="120" placeholder="e.g. Ado, Mararaba, Masaka — or nationwide shipping"></div>' +
       '<div class="field"><label for="su-desc">About your shop</label><textarea id="su-desc" rows="2" maxlength="300"></textarea></div>' +
       '<div class="field"><label for="su-email">Email</label><input id="su-email" type="email" required autocomplete="email"></div>' +
       '<div class="field"><label for="su-password">Password (8+ characters)</label><input id="su-password" type="password" required minlength="8" autocomplete="new-password"></div>' +
@@ -238,7 +238,7 @@
         (isAdmin() ? '<div class="stat"><div class="value">' + pending + '</div><div class="muted">Pending approvals</div></div>' : "") +
         "</div>" +
         '<div class="steps">' +
-        '<div class="step"><h3>1. Set up the shop</h3><p>Check the business name, location, WhatsApp number and delivery areas.</p></div>' +
+        '<div class="step"><h3>1. Set up the shop</h3><p>Check the business name, city/state, WhatsApp number and the areas you deliver to.</p></div>' +
         '<div class="step"><h3>2. Add products</h3><p>Upload a photo, name, category and price. Leave price empty to show “Get price on WhatsApp”.</p></div>' +
         '<div class="step"><h3>3. Build combos</h3><p>Combine products into gift packages customers can order in one tap.</p></div>' +
         "</div>" +
@@ -277,9 +277,9 @@
       var v = editing || {};
       form = '<form class="form-card" id="vendor-form" style="margin-top:24px"><h2>' + (editing ? "Edit vendor" : "Add vendor") + "</h2>" +
         '<div class="field"><label>Business name</label><input name="name" required maxlength="80" value="' + esc(v.name || "") + '"></div>' +
-        '<div class="form-row"><div class="field"><label>Location</label><input name="location" maxlength="80" value="' + esc(v.location || "") + '"></div>' +
+        '<div class="form-row"><div class="field"><label>City / State</label><input name="location" maxlength="80" value="' + esc(v.location || "") + '"></div>' +
         '<div class="field"><label>WhatsApp number</label><input name="whatsapp" maxlength="20" value="' + esc(v.whatsapp || "") + '"></div></div>' +
-        '<div class="field"><label>Delivery areas</label><input name="deliveryAreas" maxlength="120" value="' + esc(v.deliveryAreas || "") + '"></div>' +
+        '<div class="field"><label>Areas you deliver to</label><input name="deliveryAreas" maxlength="120" value="' + esc(v.deliveryAreas || "") + '"></div>' +
         '<div class="field"><label>About the shop</label><textarea name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
         (isAdmin() ? '<div class="field"><label>Status</label><select name="status">' +
           ["pending", "approved", "suspended", "rejected"].map(function (s) {
@@ -288,7 +288,7 @@
         '<div class="row-actions"><button class="btn btn-wa" type="submit">' + (editing ? "Save vendor" : "Add vendor") + "</button>" +
         (editing ? '<button class="btn btn-ghost" type="button" id="cancel-edit">Cancel</button>' : "") + "</div></form>";
     }
-    return '<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Location / WhatsApp</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+    return '<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>City / WhatsApp</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="4">No vendors yet.</td></tr>') + "</tbody></table></div>" + form;
   }
 

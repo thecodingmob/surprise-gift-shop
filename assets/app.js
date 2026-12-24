@@ -114,18 +114,18 @@
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html">Surprise<span>!!</span></a>' +
-        "<p>Surprise gift combos for birthdays and special occasions in Ado and nearby areas. Pick a combo, order on WhatsApp, we package and deliver the surprise.</p></div>" +
+        "<p>Surprise gift combos for birthdays and special occasions, starting in Ado and rolling out nationwide across Nigeria. Pick a combo, order on WhatsApp, a local vendor near your person packages and delivers the surprise.</p></div>" +
         "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
-        "<div><h3>Sell with us</h3><p>Are you a vendor in Ado? Open a free test shop page and reach gift buyers.</p>" +
+        "<div><h3>Sell with us</h3><p>Are you a vendor anywhere in Nigeria? Open a free founding-vendor shop page for your city and reach gift buyers.</p>" +
         '<a href="/dashboard.html">Vendor dashboard</a><a href="/how-it-works.html">How it works</a></div>' +
         "<div><h3>Order</h3><p>Orders and prices are confirmed on WhatsApp before payment.</p>" +
-        '<a class="btn btn-wa btn-small" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.") + '">Order on WhatsApp</a></div>' +
+        '<a class="btn btn-wa btn-small" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>' +
         "</div>";
     }
     var bar = document.getElementById("sticky-bar");
     if (bar) {
-      bar.innerHTML = '<div class="inner"><span class="label">Surprise!! gift combos in Ado</span>' +
-        '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.") + '">Order on WhatsApp</a></div>';
+      bar.innerHTML = '<div class="inner"><span class="label">Surprise!! — starting in Ado, delivering nationwide</span>' +
+        '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>';
     }
   }
 
@@ -139,7 +139,7 @@
     if (!names.length && combo.itemNames) names = combo.itemNames;
     var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
     var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
-      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.";
+      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.\nRecipient city/area: ";
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' gift combo" loading="lazy">' +
       '<span class="tag">Combo</span></div><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
@@ -152,7 +152,7 @@
     var vendor = vendorById(data, product.vendorId);
     var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
     var msg = "Hello Surprise!! I want the " + product.name +
-      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.";
+      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.\nRecipient city/area: ";
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
       '<span class="tag">' + esc(product.category || "Gift item") + '</span></div><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
       (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
@@ -163,10 +163,10 @@
     var count = (data.products || []).filter(function (p) { return String(p.vendorId) === String(vendor.id); }).length;
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(vendor)) + '" alt="' + esc(vendor.name) + '" loading="lazy">' +
       '<span class="tag">Vendor</span></div><div class="card-body"><h3>' + esc(vendor.name) + "</h3>" +
-      (vendor.location || count ? '<p class="vendor-meta">' + esc([vendor.location, count ? count + " products" : ""].filter(Boolean).join(" · ")) + "</p>" : "") +
+      '<p class="vendor-meta">' + esc([vendor.location, vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask on WhatsApp", count ? count + " products" : ""].filter(Boolean).join(" · ")) + "</p>" +
       (vendor.description ? "<p>" + esc(vendor.description) + "</p>" : "") +
       '<div class="card-foot"><a class="btn btn-ghost btn-small" href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">View shop</a>' +
-      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">WhatsApp</a></div></div></article>';
+      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.\nRecipient city/area: ") + '">WhatsApp</a></div></div></article>';
   }
 
   function initials(name) {
@@ -184,7 +184,7 @@
     if (!names.length && combo.itemNames) names = combo.itemNames;
     var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
     var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
-      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.";
+      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.\nRecipient city/area: ";
     return '<article class="card text-card"><div class="card-body">' +
       '<span class="tag-inline">Combo</span><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
@@ -200,9 +200,9 @@
       '<div class="monogram" aria-hidden="true">' + esc(initials(vendor.name)) + "</div>" +
       '<span class="tag-inline">Vendor shop</span><h3>' + esc(vendor.name) + "</h3>" +
       (vendor.description ? "<p>" + esc(vendor.description) + "</p>" : "") +
-      '<p class="vendor-meta">' + esc([count ? count + " products" : "", comboCount ? comboCount + " gift combos" : ""].filter(Boolean).join(" · ")) + "</p>" +
+      '<p class="vendor-meta">' + esc([vendor.location, vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask on WhatsApp", count ? count + " products" : "", comboCount ? comboCount + " gift combos" : ""].filter(Boolean).join(" · ")) + "</p>" +
       '<div class="card-foot"><a class="btn btn-ghost btn-small" href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">View shop &amp; photos</a>' +
-      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">WhatsApp</a></div></div></article>';
+      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.\nRecipient city/area: ") + '">WhatsApp</a></div></div></article>';
   }
   function emptyState(text) { return '<div class="empty">' + esc(text) + "</div>"; }
 

@@ -150,7 +150,7 @@
       var msg = "Hello Surprise!! I shuffled a " + currentType.label + " surprise" +
         (vendor ? " from " + vendor.name : "") + " called \"" + currentName + "\": " +
         currentItems.map(function (p) { return p.name; }).join(" + ") +
-        ". Please send me the price and delivery details.";
+        ". Please send me the price and delivery details.\nRecipient city/area: ";
       orderBtn.href = S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, msg);
       vendorEl.innerHTML = vendor
         ? 'by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '"><strong>' + S.esc(vendor.name) + "</strong></a> · " + currentItems.length + " items"

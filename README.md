@@ -1,10 +1,14 @@
 # Surprise!! Gift Shop
 
 Minimalist gifting platform for **Surprise!!** — gift combinations for birthdays and
-special occasions in Ado and nearby areas. Customers pick a combo (or shuffle a random
-one), order on WhatsApp, and the gift is packaged and delivered as a surprise.
+special occasions, **starting in Ado and delivering nationwide across Nigeria**.
+Customers anywhere pick a combo (or shuffle a random one) and order on WhatsApp;
+a partner vendor near the recipient supplies and packages the gift locally, so
+fresh items stay fresh. Ado is live now (first vendor: Licia Stores); other
+cities open as founding vendors join, and each vendor page shows the areas that
+vendor delivers to. Gifters can request their city on WhatsApp.
 
-Live: https://surprise-gift-shop-six.vercel.app
+Live: https://usesurprise.cv (also https://surprise-gift-shop-six.vercel.app)
 
 ## Pages
 
@@ -80,5 +84,6 @@ Storage buckets when catalogue volume grows.
 
 - Prices are never invented: empty price shows "Get price on WhatsApp".
 - Order buttons go to the vendor's WhatsApp number when set, otherwise the
-  Surprise!! line, with the combo/item name prefilled.
+  Surprise!! line, with the combo/item name and a "Recipient city/area:" line
+  prefilled so nationwide orders capture the delivery location.
 - Pushes to `main` auto-deploy on Vercel.

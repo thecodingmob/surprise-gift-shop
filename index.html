@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Surprise!! Gift Shop — Surprise gift combos in Ado</title>
-<meta name="description" content="Surprise!! gift combinations for birthdays and special occasions in Ado. Pick a combo, order on WhatsApp, we deliver the surprise.">
+<title>Surprise!! Gift Shop — Starting in Ado, delivering surprises nationwide</title>
+<meta name="description" content="Surprise!! gift combinations for birthdays and special occasions. Starting in Ado, delivering surprises nationwide across Nigeria through local vendor partners. Pick a combo, order on WhatsApp, we deliver the surprise.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -15,15 +15,15 @@
 <main>
 <section class="hero"><div class="wrap hero-grid">
 <div>
-<p class="eyebrow">Surprise gifts in Ado</p>
+<p class="eyebrow">Starting in Ado · Delivering nationwide</p>
 <h1>Surprise!! Send a gift they will never forget.</h1>
-<p class="lead">Pick a ready-made gift combo, or shuffle a random one. Order on WhatsApp, add your personal message, and we package and deliver the surprise in Ado and nearby areas.</p>
+<p class="lead">Pick a ready-made gift combo, or shuffle a random one. Order on WhatsApp, add your personal message, and a local vendor near your person packages and delivers the surprise. We start in Ado and are rolling out city by city across Nigeria.</p>
 <div class="hero-ctas">
 <a class="btn btn-rose" href="combos.html">See gift combos</a>
 <a class="btn btn-ghost" href="/vendors/licia-stores">Visit Licia Stores</a>
 </div>
 <hr class="gold-rule">
-<p class="muted" style="margin-top:14px">Birthdays first. Prices are confirmed on WhatsApp before you pay.</p>
+<p class="muted" style="margin-top:14px">Birthdays first. Ado is live now; other cities open as founding vendors join. Prices are confirmed on WhatsApp before you pay.</p>
 </div>
 <div class="hero-art" aria-label="Surprise!! gift illustration">
 <svg class="gift" viewBox="0 0 160 140" role="img" aria-label="Gift box">
@@ -67,9 +67,9 @@
 <div class="steps" style="margin-top:22px">
 <div class="step"><div class="num">1</div><h3>Pick a combo</h3><p>Choose a ready-made combo, shuffle a random mix, or browse single items in the shop.</p></div>
 <div class="step"><div class="num">2</div><h3>Order on WhatsApp</h3><p>Tap Order and the combo name is already typed for you. Confirm the price, delivery area and your message for the recipient.</p></div>
-<div class="step"><div class="num">3</div><h3>We deliver the surprise</h3><p>Pay to confirm, and the gift is packaged and delivered in Ado and nearby areas.</p></div>
+<div class="step"><div class="num">3</div><h3>We deliver the surprise</h3><p>Pay to confirm, and a vendor near the recipient packages and delivers it — live in Ado now, nationwide as partners join.</p></div>
 </div>
-<p style="margin-top:20px"><a class="btn btn-ghost" href="how-it-works.html">Read the full guide</a></p>
+<p style="margin-top:20px"><a class="btn btn-ghost" href="how-it-works.html">Read the full guide</a> <a class="btn btn-wa" href="https://wa.me/2349159464796?text=Hello%20Surprise!!%20I%20want%20to%20send%20a%20surprise.%0ARecipient%20city%2Farea%3A%20">Request your city on WhatsApp</a></p><p class="muted" style="margin-top:12px">Not in Ado? Tell us the recipient's city on WhatsApp and we will confirm if a partner covers it, or invite a vendor there.</p>
 </div></section>
 </main>
 <footer class="site-footer" id="site-footer"></footer>
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var vendor = picked.length ? S.vendorById(data, picked[0].vendorId) : null;
       var shopLink = vendor ? ' <a class="btn btn-ghost" href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">See photos at ' + S.esc(vendor.name) + "</a>" : "";
       document.getElementById("shuffle-action").innerHTML =
-        '<a class="btn btn-wa" href="' + S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, "Hello Surprise!! I shuffled a random combo" + (vendor ? " from " + vendor.name : "") + ": " + names + ". Please send me the price and delivery details.") + '">Order this combo on WhatsApp</a>' + shopLink;
+        '<a class="btn btn-wa" href="' + S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, "Hello Surprise!! I shuffled a random combo" + (vendor ? " from " + vendor.name : "") + ": " + names + ". Please send me the price and delivery details.\nRecipient city/area: ") + '">Order this combo on WhatsApp</a>' + shopLink;
     });
   });
 });
