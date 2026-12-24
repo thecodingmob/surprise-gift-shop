@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var DEFAULT_WA = "2349159464796";
-  var DEMO_KEY = "surprise_demo_db_v1";
+  var DEMO_KEY = "surprise_demo_db_v2";
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -162,9 +162,45 @@
     var count = (data.products || []).filter(function (p) { return String(p.vendorId) === String(vendor.id); }).length;
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(vendor)) + '" alt="' + esc(vendor.name) + '" loading="lazy">' +
       '<span class="tag">Vendor</span></div><div class="card-body"><h3>' + esc(vendor.name) + "</h3>" +
-      '<p class="vendor-meta">' + esc(vendor.location || "") + (count ? " · " + count + " products" : "") + "</p>" +
+      (vendor.location || count ? '<p class="vendor-meta">' + esc([vendor.location, count ? count + " products" : ""].filter(Boolean).join(" · ")) + "</p>" : "") +
       (vendor.description ? "<p>" + esc(vendor.description) + "</p>" : "") +
       '<div class="card-foot"><a class="btn btn-ghost btn-small" href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">View shop</a>' +
+      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">WhatsApp</a></div></div></article>';
+  }
+
+  function initials(name) {
+    return String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(function (w) { return w.charAt(0).toUpperCase(); }).join("") || "?";
+  }
+  // Photo-free cards for the home page: all product photos live on the
+  // vendor page, so home stays light and typographic.
+  function comboTextCard(data, combo) {
+    var vendor = vendorById(data, combo.vendorId);
+    var names = (combo.items || []).map(function (id) {
+      var p = productById(data, id);
+      return p ? p.name : null;
+    }).filter(Boolean);
+    if (!names.length && combo.itemNames) names = combo.itemNames;
+    var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
+    var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
+      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.";
+    return '<article class="card text-card"><div class="card-body">' +
+      '<span class="tag-inline">Combo</span><h3>' + esc(combo.name) + "</h3>" +
+      (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
+      '<p class="items">' + esc(names.join(" + ")) + "</p>" +
+      (vendor ? '<p class="vendor-meta">by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a> — see photos on the shop page</p>" : "") +
+      '<div class="card-foot"><span class="price">Get price on WhatsApp</span>' +
+      '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
+  }
+  function vendorTextCard(data, vendor) {
+    var count = (data.products || []).filter(function (p) { return String(p.vendorId) === String(vendor.id); }).length;
+    var comboCount = (data.combos || []).filter(function (c) { return String(c.vendorId) === String(vendor.id); }).length;
+    return '<article class="card text-card"><div class="card-body">' +
+      '<div class="monogram" aria-hidden="true">' + esc(initials(vendor.name)) + "</div>" +
+      '<span class="tag-inline">Vendor shop</span><h3>' + esc(vendor.name) + "</h3>" +
+      (vendor.description ? "<p>" + esc(vendor.description) + "</p>" : "") +
+      '<p class="vendor-meta">' + esc([count ? count + " products" : "", comboCount ? comboCount + " gift combos" : ""].filter(Boolean).join(" · ")) + "</p>" +
+      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">View shop &amp; photos</a>' +
       '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">WhatsApp</a></div></div></article>';
   }
   function emptyState(text) { return '<div class="empty">' + esc(text) + "</div>"; }
@@ -173,6 +209,7 @@
     esc: esc, imgSrc: imgSrc, waLink: waLink, priceLabel: priceLabel,
     vendorById: vendorById, productById: productById, loadData: loadData,
     comboCard: comboCard, productCard: productCard, vendorCard: vendorCard,
+    comboTextCard: comboTextCard, vendorTextCard: vendorTextCard,
     emptyState: emptyState, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
   };
 

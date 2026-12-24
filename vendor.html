@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -19,9 +19,9 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script src="data/images.js"></script>
-<script src="data/seed.js"></script>
-<script src="assets/app.js"></script>
+<script src="/data/images.js"></script>
+<script src="/data/seed.js"></script>
+<script src="/assets/app.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
@@ -31,23 +31,49 @@ document.addEventListener("DOMContentLoaded", function () {
     var vendor = data.vendors.filter(function (v) { return v.slug === slug || String(v.id) === slug; })[0];
     var el = document.getElementById("vendor-page");
     if (!vendor) {
-      el.innerHTML = '<p class="eyebrow">Vendor</p><h1>Shop not found</h1><p class="lead">This vendor page does not exist yet, or the vendor is still awaiting approval.</p><p><a class="btn btn-ghost" href="vendors.html">Browse all vendors</a></p>';
+      el.innerHTML = '<p class="eyebrow">Vendor</p><h1>Shop not found</h1><p class="lead">This vendor page does not exist yet, or the vendor is still awaiting approval.</p><p><a class="btn btn-ghost" href="/vendors.html">Browse all vendors</a></p>';
       return;
     }
     document.title = vendor.name + " — Surprise!!";
     var products = data.products.filter(function (p) { return String(p.vendorId) === String(vendor.id); });
     var combos = data.combos.filter(function (c) { return String(c.vendorId) === String(vendor.id); });
+    var cats = ["All"];
+    products.forEach(function (p) { if (p.category && cats.indexOf(p.category) === -1) cats.push(p.category); });
+    var initials = vendor.name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("");
     el.innerHTML =
+      '<div class="vendor-hero"><div class="monogram" aria-hidden="true">' + S.esc(initials) + "</div><div>" +
       '<p class="eyebrow">Vendor shop</p><h1>' + S.esc(vendor.name) + "</h1>" +
-      '<p class="vendor-meta">' + S.esc(vendor.location || "") +
-      (vendor.deliveryAreas ? " · Delivers: " + S.esc(vendor.deliveryAreas) : "") + "</p>" +
+      '<p class="vendor-meta">' + S.esc([vendor.location, vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "", products.length + " products", combos.length + " gift combos"].filter(Boolean).join(" · ")) + "</p>" +
       (vendor.description ? '<p class="lead">' + S.esc(vendor.description) + "</p>" : "") +
-      '<p><a class="btn btn-wa" href="' + S.waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">Order from this vendor on WhatsApp</a></p>' +
+      '<p><a class="btn btn-wa" href="' + S.waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">Order from ' + S.esc(vendor.name) + ' on WhatsApp</a></p>' +
+      "</div></div>" +
       (combos.length ? '<h2 style="margin-top:36px">Gift combos</h2><div class="grid grid-3" style="margin-top:18px">' +
         combos.map(function (c) { return S.comboCard(data, c); }).join("") + "</div>" : "") +
-      '<h2 style="margin-top:36px">Products</h2><div class="grid" style="margin-top:18px">' +
-      (products.map(function (p) { return S.productCard(data, p); }).join("") || S.emptyState("This vendor has not added products yet.")) +
-      "</div>";
+      '<h2 style="margin-top:36px">All products</h2>' +
+      '<div class="toolbar" style="margin-top:18px"><input class="search" id="vendor-search" type="search" placeholder="Search ' + S.esc(vendor.name) + ' items" aria-label="Search vendor items"></div>' +
+      '<div class="toolbar" id="vendor-filters"></div>' +
+      '<div class="grid" id="vendor-products"></div>';
+    var active = "All";
+    var filters = document.getElementById("vendor-filters");
+    var grid = document.getElementById("vendor-products");
+    var search = document.getElementById("vendor-search");
+    function renderProducts() {
+      filters.innerHTML = cats.map(function (c) {
+        return '<button type="button" class="chip' + (c === active ? " active" : "") + '" data-cat="' + S.esc(c) + '">' + S.esc(c) + "</button>";
+      }).join("");
+      Array.prototype.forEach.call(filters.querySelectorAll(".chip"), function (chip) {
+        chip.addEventListener("click", function () { active = chip.getAttribute("data-cat"); renderProducts(); });
+      });
+      var q = (search.value || "").trim().toLowerCase();
+      var items = products.filter(function (p) {
+        return (active === "All" || p.category === active) &&
+          (!q || p.name.toLowerCase().indexOf(q) !== -1 || (p.category || "").toLowerCase().indexOf(q) !== -1);
+      });
+      grid.innerHTML = items.map(function (p) { return S.productCard(data, p); }).join("") ||
+        S.emptyState("No items match your search yet.");
+    }
+    search.addEventListener("input", renderProducts);
+    renderProducts();
   });
 });
 </script>

@@ -1,1 +1,1 @@
-{"rewrites":[{"destination":"/vendor.html?slug=:slug","source":"/vendors/:slug"},{"destination":"/landing.html","source":"/landing"}]}
+{"redirects": [{"source": "/vendors/featured-vendor-test", "destination": "/vendors/licia-stores", "permanent": true}], "rewrites": [{"source": "/vendors/:slug", "destination": "/vendor.html?slug=:slug"}, {"source": "/landing", "destination": "/landing.html"}]}

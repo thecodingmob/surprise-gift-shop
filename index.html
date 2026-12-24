@@ -20,12 +20,24 @@
 <p class="lead">Pick a ready-made gift combo, or shuffle a random one. Order on WhatsApp, add your personal message, and we package and deliver the surprise in Ado and nearby areas.</p>
 <div class="hero-ctas">
 <a class="btn btn-rose" href="combos.html">See gift combos</a>
-<a class="btn btn-ghost" href="shop.html">Browse the shop</a>
+<a class="btn btn-ghost" href="/vendors/licia-stores">Visit Licia Stores</a>
 </div>
 <hr class="gold-rule">
 <p class="muted" style="margin-top:14px">Birthdays first. Prices are confirmed on WhatsApp before you pay.</p>
 </div>
-<div class="hero-collage" id="hero-collage"></div>
+<div class="hero-art" aria-label="Surprise!! gift illustration">
+<svg class="gift" viewBox="0 0 160 140" role="img" aria-label="Gift box">
+<rect x="25" y="58" width="110" height="70" rx="10" fill="#2B1B2E"/>
+<rect x="18" y="42" width="124" height="24" rx="8" fill="#C4577A"/>
+<rect x="72" y="42" width="16" height="86" fill="#C9A24B"/>
+<path d="M80 42c-18 0-30-8-30-18 0-8 7-13 15-11 10 3 15 15 15 29z" fill="none" stroke="#C9A24B" stroke-width="6"/>
+<path d="M80 42c18 0 30-8 30-18 0-8-7-13-15-11-10 3-15 15-15 29z" fill="none" stroke="#C9A24B" stroke-width="6"/>
+</svg>
+<div class="art-title">Pick a combo.<br>We deliver the surprise.</div>
+<p class="art-sub">Product photos live on each vendor shop page — start with Licia Stores.</p>
+<div class="chip-row"><span>Birthdays</span><span>Anniversaries</span><span>Just because</span></div>
+<span class="spark" style="top:18px;left:22px">✦</span><span class="spark" style="top:26px;right:28px">✦</span><span class="spark" style="bottom:22px;left:34px">✦</span><span class="spark" style="bottom:30px;right:22px">✦</span>
+</div>
 </div></section>
 
 <section class="section band"><div class="wrap">
@@ -45,8 +57,8 @@
 </div></section>
 
 <section class="section band"><div class="wrap">
-<div class="section-head"><div><p class="eyebrow">Our sellers</p><h2>Featured vendors</h2></div><a class="btn btn-ghost btn-small" href="vendors.html">All vendors</a></div>
-<div class="grid grid-3" id="featured-vendors"></div>
+<div class="section-head"><div><p class="eyebrow">Our sellers</p><h2>Vendor shops</h2></div><a class="btn btn-ghost btn-small" href="vendors.html">All vendors</a></div>
+<div class="grid grid-3" id="vendor-shops"></div>
 </div></section>
 
 <section class="section"><div class="wrap">
@@ -61,21 +73,16 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script src="data/images.js"></script>
 <script src="data/seed.js"></script>
 <script src="assets/app.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
   S.loadData().then(function (data) {
-    var heroKeys = ["p34","p32","p06"];
-    document.getElementById("hero-collage").innerHTML = heroKeys.map(function (k) {
-      return '<img src="' + S.esc(window.IMG[k] || "") + '" alt="Surprise!! gift item">';
-    }).join("");
     document.getElementById("featured-combos").innerHTML =
-      data.combos.slice(0, 6).map(function (c) { return S.comboCard(data, c); }).join("") || S.emptyState("Combos are coming soon.");
-    document.getElementById("featured-vendors").innerHTML =
-      data.vendors.slice(0, 3).map(function (v) { return S.vendorCard(data, v); }).join("") || S.emptyState("Vendors are coming soon.");
+      data.combos.slice(0, 6).map(function (c) { return S.comboTextCard(data, c); }).join("") || S.emptyState("Combos are coming soon.");
+    document.getElementById("vendor-shops").innerHTML =
+      data.vendors.slice(0, 3).map(function (v) { return S.vendorTextCard(data, v); }).join("") || S.emptyState("Vendors are coming soon.");
     var btn = document.getElementById("shuffle-btn");
     btn.addEventListener("click", function () {
       var pool = data.products.slice();
@@ -85,11 +92,13 @@ document.addEventListener("DOMContentLoaded", function () {
         picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
       }
       document.getElementById("shuffle-result").innerHTML = picked.map(function (p) {
-        return '<div class="shuffle-item"><img src="' + S.esc(S.imgSrc(p)) + '" alt="' + S.esc(p.name) + '"><span>' + S.esc(p.name) + "</span></div>";
+        return '<div class="shuffle-item text-only"><span class="cat">' + S.esc(p.category || "Gift item") + '</span><span>' + S.esc(p.name) + "</span></div>";
       }).join("");
       var names = picked.map(function (p) { return p.name; }).join(" + ");
+      var vendor = picked.length ? S.vendorById(data, picked[0].vendorId) : null;
+      var shopLink = vendor ? ' <a class="btn btn-ghost" href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">See photos at ' + S.esc(vendor.name) + "</a>" : "";
       document.getElementById("shuffle-action").innerHTML =
-        '<a class="btn btn-wa" href="' + S.waLink(S.DEFAULT_WA, "Hello Surprise!! I shuffled a random combo: " + names + ". Please send me the price and delivery details.") + '">Order this combo on WhatsApp</a>';
+        '<a class="btn btn-wa" href="' + S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, "Hello Surprise!! I shuffled a random combo" + (vendor ? " from " + vendor.name : "") + ": " + names + ". Please send me the price and delivery details.") + '">Order this combo on WhatsApp</a>' + shopLink;
     });
   });
 });

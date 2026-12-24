@@ -199,7 +199,7 @@
     });
     var reset = document.getElementById("reset-demo");
     if (reset) reset.addEventListener("click", function () {
-      localStorage.removeItem(S.DEMO_KEY); loadDemo(); notice("success", "Demo data reset to the test catalogue."); render();
+      localStorage.removeItem(S.DEMO_KEY); loadDemo(); notice("success", "Demo data reset to the Licia Stores catalogue."); render();
     });
   }
 
@@ -242,7 +242,7 @@
         '<div class="step"><h3>2. Add products</h3><p>Upload a photo, name, category and price. Leave price empty to show “Get price on WhatsApp”.</p></div>' +
         '<div class="step"><h3>3. Build combos</h3><p>Combine products into gift packages customers can order in one tap.</p></div>' +
         "</div>" +
-        (vendor ? '<p style="margin-top:20px"><a class="btn btn-ghost" href="vendor.html?slug=' + encodeURIComponent(vendor.slug) + '">View my public shop page</a></p>' : "");
+        (vendor ? '<p style="margin-top:20px"><a class="btn btn-ghost" href="/vendors/' + encodeURIComponent(vendor.slug) + '">View my public shop page</a></p>' : "");
     }
     if (state.tab === "vendors") html += vendorsTab();
     if (state.tab === "products") html += productsTab();

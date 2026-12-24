@@ -64,17 +64,17 @@ create index if not exists vendors_status_idx  on public.vendors(status);
 create index if not exists products_vendor_idx on public.products(vendor_id);
 create index if not exists combos_vendor_idx   on public.combos(vendor_id);
 
--- Optional: seed the test vendor so the live catalogue has a shop.
--- The 44 test products/combos live in data/seed.js and are shown until
+-- Optional: seed Licia Stores so the live catalogue has a shop.
+-- Her 44 products/combos live in data/seed.js and are shown until
 -- real approved vendor data exists.
 insert into public.vendors (slug, name, location, whatsapp, delivery_areas, description, image_key, status)
 values (
-  'featured-vendor-test',
-  'Featured Vendor (Test)',
-  'Ado, Nasarawa State',
+  'licia-stores',
+  'Licia Stores',
+  '',
   '2349159464796',
-  'Ado and nearby areas',
-  'Test vendor page with the first Surprise!! catalogue.',
+  '',
+  'Clothes, bags, perfumes, teddies and gadgets for gift combos.',
   'p34',
   'approved'
 )

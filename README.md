@@ -8,18 +8,21 @@ Live: https://surprise-gift-shop-six.vercel.app
 
 ## Pages
 
-- `index.html` — Home: hero, featured combos, shuffle generator, featured vendors
+- `index.html` — Home (photo-free): typographic hero, featured combos as text cards,
+  text shuffle generator, vendor shop cards; does not load the photo bundle
 - `landing.html` (also `/landing`) — animated landing page explaining the main goal of
   the platform (CSS/SVG/JS motion graphics, no photo bundle, reduced-motion safe)
 - `combos.html` — all gift combinations
 - `shop.html` — catalogue with category filters and search
 - `vendors.html` — vendor directory
-- `vendor.html?slug=...` (also `/vendors/:slug`) — individual vendor shop page
+- `vendor.html?slug=...` (also `/vendors/:slug`) — individual vendor shop page;
+  Licia Stores lives at `/vendors/licia-stores` with all 44 product photos,
+  44 products and 10 combos (old `/vendors/featured-vendor-test` redirects there)
 - `how-it-works.html` — ordering, delivery, payment, FAQ
 - `dashboard.html` — admin + vendor dashboard
 
 Shared code: `assets/site.css`, `assets/app.js`, `assets/dashboard.js`.
-Seed catalogue: `data/seed.js` + `data/images.js` (44 test product photos).
+Seed catalogue: `data/seed.js` + `data/images.js` (Licia Stores, 44 product photos).
 Backend: Vercel serverless functions in `api/` backed by Supabase.
 
 Colours: white `#FFFFFF`, warm off-white `#FAF7F5`, deep plum-ink `#2B1B2E`,
@@ -30,7 +33,7 @@ gold `#C9A24B`. Fonts: Playfair Display headings, DM Sans body.
 
 Until the database env vars below are set, the dashboard runs in a clearly
 labelled **local test mode**: data saves only in that browser (localStorage),
-and the public pages show the seed test catalogue plus any demo changes made
+and the public pages show the Licia Stores seed catalogue plus any demo changes made
 in the same browser.
 
 Demo admin login (test mode only): `admin@surprise.test` / `surprise-admin`
