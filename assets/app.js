@@ -99,7 +99,7 @@
     var header = document.getElementById("site-header");
     if (header) {
       header.innerHTML =
-        '<div class="wrap nav"><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="150" height="66"></a>' +
+        '<div class="wrap nav"><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img header-logo" src="/assets/logo-icon.svg" alt="Surprise!!" width="28" height="40"></a>' +
         '<button class="menu-btn" id="menu-btn" aria-expanded="false" aria-label="Open menu">Menu</button>' +
         '<nav class="nav-links" id="nav-links">' + links + "</nav></div>";
       var btn = document.getElementById("menu-btn");

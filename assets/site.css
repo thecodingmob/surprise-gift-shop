@@ -30,8 +30,9 @@ p{margin:0 0 1rem}
 .logo span{color:var(--rose)}
 .logo{display:inline-flex;align-items:center;flex:none}
 .logo-img{height:46px;width:auto;max-width:150px;object-fit:contain}
+.header-logo{height:40px;width:auto;max-width:none;display:block}
 .footer-logo{height:54px;max-width:170px;margin-bottom:10px}
-@media (max-width:480px){.logo-img{height:40px;max-width:128px}}
+@media (max-width:480px){.logo-img{height:40px;max-width:128px}.header-logo{height:36px;max-width:none}}
 .nav-links{display:flex;gap:22px;align-items:center}
 .nav-links a{text-decoration:none;font-weight:500;color:var(--body);padding:6px 2px;border-bottom:2px solid transparent}
 .nav-links a:hover,.nav-links a.active{color:var(--ink);border-bottom-color:var(--gold)}
