@@ -1,0 +1,1 @@
+{"cleanUrls":true,"rewrites":[{"destination":"/vendor.html?slug=:slug","source":"/vendors/:slug"}]}

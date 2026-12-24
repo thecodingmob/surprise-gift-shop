@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendor shop — Surprise!!</title>
+<meta name="description" content="A Surprise!! vendor shop page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<main>
+<section class="section"><div class="wrap" id="vendor-page">
+<p class="muted">Loading vendor shop…</p>
+</div></section>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="sticky-bar" id="sticky-bar"></div>
+<script src="data/images.js"></script>
+<script src="data/seed.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var S = window.Surprise;
+  var params = new URLSearchParams(location.search);
+  var slug = params.get("slug") || location.pathname.split("/").filter(Boolean).pop() || "";
+  S.loadData().then(function (data) {
+    var vendor = data.vendors.filter(function (v) { return v.slug === slug || String(v.id) === slug; })[0];
+    var el = document.getElementById("vendor-page");
+    if (!vendor) {
+      el.innerHTML = '<p class="eyebrow">Vendor</p><h1>Shop not found</h1><p class="lead">This vendor page does not exist yet, or the vendor is still awaiting approval.</p><p><a class="btn btn-ghost" href="vendors.html">Browse all vendors</a></p>';
+      return;
+    }
+    document.title = vendor.name + " — Surprise!!";
+    var products = data.products.filter(function (p) { return String(p.vendorId) === String(vendor.id); });
+    var combos = data.combos.filter(function (c) { return String(c.vendorId) === String(vendor.id); });
+    el.innerHTML =
+      '<p class="eyebrow">Vendor shop</p><h1>' + S.esc(vendor.name) + "</h1>" +
+      '<p class="vendor-meta">' + S.esc(vendor.location || "") +
+      (vendor.deliveryAreas ? " · Delivers: " + S.esc(vendor.deliveryAreas) : "") + "</p>" +
+      (vendor.description ? '<p class="lead">' + S.esc(vendor.description) + "</p>" : "") +
+      '<p><a class="btn btn-wa" href="' + S.waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">Order from this vendor on WhatsApp</a></p>' +
+      (combos.length ? '<h2 style="margin-top:36px">Gift combos</h2><div class="grid grid-3" style="margin-top:18px">' +
+        combos.map(function (c) { return S.comboCard(data, c); }).join("") + "</div>" : "") +
+      '<h2 style="margin-top:36px">Products</h2><div class="grid" style="margin-top:18px">' +
+      (products.map(function (p) { return S.productCard(data, p); }).join("") || S.emptyState("This vendor has not added products yet.")) +
+      "</div>";
+  });
+});
+</script>
+</body>
+</html>

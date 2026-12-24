@@ -1,7 +1,75 @@
 # Surprise!! Gift Shop
 
-Minimalist gift shop for Surprise!! — gift combinations for birthdays and special occasions in Ado and nearby areas. Customers pick a combo or shuffle a random one, then order on WhatsApp.
+Minimalist gifting platform for **Surprise!!** — gift combinations for birthdays and
+special occasions in Ado and nearby areas. Customers pick a combo (or shuffle a random
+one), order on WhatsApp, and the gift is packaged and delivered as a surprise.
 
-Single-file static site (`index.html`, product photos inlined). Deployed on Vercel.
+Live: https://surprise-gift-shop-six.vercel.app
 
-Colours: white #FFFFFF, warm off-white #FAF7F5, deep plum-ink #2B1B2E, rose #C4577A, gold #C9A24B.
+## Pages
+
+- `index.html` — Home: hero, featured combos, shuffle generator, featured vendors
+- `combos.html` — all gift combinations
+- `shop.html` — catalogue with category filters and search
+- `vendors.html` — vendor directory
+- `vendor.html?slug=...` (also `/vendors/:slug`) — individual vendor shop page
+- `how-it-works.html` — ordering, delivery, payment, FAQ
+- `dashboard.html` — admin + vendor dashboard
+
+Shared code: `assets/site.css`, `assets/app.js`, `assets/dashboard.js`.
+Seed catalogue: `data/seed.js` + `data/images.js` (44 test product photos).
+Backend: Vercel serverless functions in `api/` backed by Supabase.
+
+Colours: white `#FFFFFF`, warm off-white `#FAF7F5`, deep plum-ink `#2B1B2E`,
+body `#57465C`, muted `#8D7C92`, rose `#C4577A`, deep rose `#A83E63`,
+gold `#C9A24B`. Fonts: Playfair Display headings, DM Sans body.
+
+## Test / demo mode (works right now, no setup)
+
+Until the database env vars below are set, the dashboard runs in a clearly
+labelled **local test mode**: data saves only in that browser (localStorage),
+and the public pages show the seed test catalogue plus any demo changes made
+in the same browser.
+
+Demo admin login (test mode only): `admin@surprise.test` / `surprise-admin`
+
+Full test flow: sign up as a vendor → shop is pending → log out → log in as
+demo admin → approve the vendor → log back in as the vendor → add products and
+combos → they appear on the vendor's public page in that browser.
+
+## Switch on live multi-user mode (Supabase)
+
+Do these steps once. Never paste secret values into chat or code.
+
+1. Create a **separate Supabase project** for Surprise!! at supabase.com
+   (do not reuse another product's project).
+2. In Supabase, open **SQL Editor**, paste the whole `supabase-schema.sql`
+   file from this repo, and run it.
+3. In Supabase **Authentication → Providers**, keep Email enabled.
+   For fastest testing you may turn **off** "Confirm email"; if you leave it
+   on, vendors must click the confirmation link in their email before login.
+4. In **Vercel → surprise-gift-shop project → Settings → Environment
+   Variables**, add these variables (Production, and Preview if you want):
+   - `SUPABASE_URL` — your Supabase project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` — the service role key from
+     Supabase → Settings → API (server-only secret, never expose it)
+   - `ADMIN_EMAILS` — comma-separated admin emails, e.g. your own email
+5. **Redeploy** the Vercel project (Deployments → ⋯ → Redeploy), or push any
+   commit to `main`.
+6. Open `/dashboard.html`. The "Local test mode" notice should be gone.
+   Sign up with the email you put in `ADMIN_EMAILS` to get admin access,
+   then approve the first vendor from the Vendors tab.
+
+How live mode works: vendors sign up with email + password (Supabase Auth,
+passwords hashed by Supabase), their shop starts **pending**, an admin
+approves it, and the vendor then manages only their own profile, products and
+combos. Product photos are compressed in the browser and stored as data URLs
+in Postgres for test scale (size-capped server-side); move to Supabase
+Storage buckets when catalogue volume grows.
+
+## Notes
+
+- Prices are never invented: empty price shows "Get price on WhatsApp".
+- Order buttons go to the vendor's WhatsApp number when set, otherwise the
+  Surprise!! line, with the combo/item name prefilled.
+- Pushes to `main` auto-deploy on Vercel.

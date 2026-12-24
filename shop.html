@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop gift items — Surprise!!</title>
+<meta name="description" content="Browse gift items from Surprise!! vendors in Ado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<main>
+<section class="section"><div class="wrap">
+<p class="eyebrow">Catalogue</p><h1>Shop gift items</h1>
+<p class="lead">Browse every item from Surprise!! vendors. Filter by category or search by name.</p>
+<div class="toolbar" id="shop-toolbar" style="margin-top:24px">
+<input class="search" id="shop-search" type="search" placeholder="Search items, e.g. teddy, perfume, jeans" aria-label="Search items">
+</div>
+<div class="toolbar" id="shop-filters"></div>
+<div class="grid" id="shop-grid"></div>
+</div></section>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="sticky-bar" id="sticky-bar"></div>
+<script src="data/images.js"></script>
+<script src="data/seed.js"></script>
+<script src="assets/app.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var S = window.Surprise;
+  S.loadData().then(function (data) {
+    var cats = ["All"];
+    data.products.forEach(function (p) { if (cats.indexOf(p.category) === -1) cats.push(p.category); });
+    var active = "All";
+    var filters = document.getElementById("shop-filters");
+    var grid = document.getElementById("shop-grid");
+    var search = document.getElementById("shop-search");
+    function render() {
+      filters.innerHTML = cats.map(function (c) {
+        return '<button type="button" class="chip' + (c === active ? " active" : "") + '" data-cat="' + S.esc(c) + '">' + S.esc(c) + "</button>";
+      }).join("");
+      Array.prototype.forEach.call(filters.querySelectorAll(".chip"), function (chip) {
+        chip.addEventListener("click", function () { active = chip.getAttribute("data-cat"); render(); });
+      });
+      var q = (search.value || "").trim().toLowerCase();
+      var items = data.products.filter(function (p) {
+        return (active === "All" || p.category === active) &&
+          (!q || p.name.toLowerCase().indexOf(q) !== -1 || (p.category || "").toLowerCase().indexOf(q) !== -1);
+      });
+      grid.innerHTML = items.map(function (p) { return S.productCard(data, p); }).join("") ||
+        S.emptyState("No items match your search yet.");
+    }
+    search.addEventListener("input", render);
+    render();
+  });
+});
+</script>
+</body>
+</html>

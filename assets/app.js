@@ -1,0 +1,179 @@
+// Surprise!! shared site logic: navigation, data loading, rendering.
+(function () {
+  "use strict";
+  var DEFAULT_WA = "2349159464796";
+  var DEMO_KEY = "surprise_demo_db_v1";
+
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function imgSrc(item) {
+    if (!item) return "";
+    if (item.image) return item.image;
+    if (item.imageKey && window.IMG && window.IMG[item.imageKey]) return window.IMG[item.imageKey];
+    if (item.photo) return item.photo;
+    return "";
+  }
+  function waLink(number, message) {
+    var digits = String(number || DEFAULT_WA).replace(/\D/g, "");
+    if (digits.length === 11 && digits.charAt(0) === "0") digits = "234" + digits.slice(1);
+    if (!digits) digits = DEFAULT_WA;
+    return "https://wa.me/" + digits + "?text=" + encodeURIComponent(message);
+  }
+  function priceLabel(product) {
+    var p = product && product.price;
+    if (p === null || p === undefined || p === "" || Number(p) <= 0) return "Get price on WhatsApp";
+    return "₦" + Number(p).toLocaleString("en-NG");
+  }
+  function vendorById(data, id) {
+    return (data.vendors || []).filter(function (v) { return String(v.id) === String(id); })[0] || null;
+  }
+  function productById(data, id) {
+    return (data.products || []).filter(function (p) { return String(p.id) === String(id); })[0] || null;
+  }
+  function approvedVendors(data) {
+    return (data.vendors || []).filter(function (v) { return v.status === "approved"; });
+  }
+  function publicData(data) {
+    var ok = {};
+    approvedVendors(data).forEach(function (v) { ok[String(v.id)] = true; });
+    return {
+      vendors: approvedVendors(data),
+      products: (data.products || []).filter(function (p) { return ok[String(p.vendorId)]; }),
+      combos: (data.combos || []).filter(function (c) { return ok[String(c.vendorId)]; })
+    };
+  }
+
+  // ---- Data loading: live API when configured, demo localStorage, else seed.
+  var cache = null;
+  function demoDb() {
+    try {
+      var raw = localStorage.getItem(DEMO_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function loadData() {
+    if (cache) return Promise.resolve(cache);
+    return fetch("/api/config", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : { configured: false }; })
+      .catch(function () { return { configured: false }; })
+      .then(function (cfg) {
+        window.SURPRISE_CONFIGURED = !!(cfg && cfg.configured);
+        if (window.SURPRISE_CONFIGURED) {
+          return fetch("/api/data", { headers: { Accept: "application/json" } })
+            .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
+            .then(function (live) {
+              if (live && live.vendors && live.vendors.length) return live;
+              return window.SEED;
+            })
+            .catch(function () { return window.SEED; });
+        }
+        var demo = demoDb();
+        return demo && demo.vendors ? demo : window.SEED;
+      })
+      .then(function (data) {
+        cache = publicData(data);
+        return cache;
+      });
+  }
+
+  // ---- Chrome: header, footer, sticky bar
+  var NAV = [
+    ["index.html", "Home"], ["combos.html", "Combos"], ["shop.html", "Shop"],
+    ["vendors.html", "Vendors"], ["how-it-works.html", "How it works"], ["dashboard.html", "Dashboard"]
+  ];
+  function currentPage() {
+    var path = location.pathname.split("/").pop() || "index.html";
+    if (location.pathname.indexOf("/vendors/") === 0) return "vendors.html";
+    return path;
+  }
+  function renderChrome() {
+    var page = currentPage();
+    var links = NAV.map(function (item) {
+      return '<a href="' + item[0] + '"' + (item[0] === page ? ' class="active"' : "") + ">" + item[1] + "</a>";
+    }).join("");
+    var header = document.getElementById("site-header");
+    if (header) {
+      header.innerHTML =
+        '<div class="wrap nav"><a class="logo" href="index.html">Surprise<span>!!</span></a>' +
+        '<button class="menu-btn" id="menu-btn" aria-expanded="false" aria-label="Open menu">Menu</button>' +
+        '<nav class="nav-links" id="nav-links">' + links + "</nav></div>";
+      var btn = document.getElementById("menu-btn");
+      var nav = document.getElementById("nav-links");
+      btn.addEventListener("click", function () {
+        var open = nav.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    }
+    var footer = document.getElementById("site-footer");
+    if (footer) {
+      footer.innerHTML =
+        '<div class="wrap footer-grid">' +
+        '<div><a class="logo" href="index.html">Surprise<span>!!</span></a>' +
+        "<p>Surprise gift combos for birthdays and special occasions in Ado and nearby areas. Pick a combo, order on WhatsApp, we package and deliver the surprise.</p></div>" +
+        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Sell with us</h3><p>Are you a vendor in Ado? Open a free test shop page and reach gift buyers.</p>" +
+        '<a href="dashboard.html">Vendor dashboard</a><a href="how-it-works.html">How it works</a></div>' +
+        "<div><h3>Order</h3><p>Orders and prices are confirmed on WhatsApp before payment.</p>" +
+        '<a class="btn btn-wa btn-small" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.") + '">Order on WhatsApp</a></div>' +
+        "</div>";
+    }
+    var bar = document.getElementById("sticky-bar");
+    if (bar) {
+      bar.innerHTML = '<div class="inner"><span class="label">Surprise!! gift combos in Ado</span>' +
+        '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.") + '">Order on WhatsApp</a></div>';
+    }
+  }
+
+  // ---- Cards
+  function comboCard(data, combo) {
+    var vendor = vendorById(data, combo.vendorId);
+    var names = (combo.items || []).map(function (id) {
+      var p = productById(data, id);
+      return p ? p.name : null;
+    }).filter(Boolean);
+    if (!names.length && combo.itemNames) names = combo.itemNames;
+    var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
+    var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
+      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.";
+    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' gift combo" loading="lazy">' +
+      '<span class="tag">Combo</span></div><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
+      (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
+      '<p class="items">' + esc(names.join(" + ")) + "</p>" +
+      (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
+      '<div class="card-foot"><span class="price">Get price on WhatsApp</span>' +
+      '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
+  }
+  function productCard(data, product) {
+    var vendor = vendorById(data, product.vendorId);
+    var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
+    var msg = "Hello Surprise!! I want the " + product.name +
+      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.";
+    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
+      '<span class="tag">' + esc(product.category || "Gift item") + '</span></div><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
+      (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
+      '<div class="card-foot"><span class="price">' + esc(priceLabel(product)) + "</span>" +
+      '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
+  }
+  function vendorCard(data, vendor) {
+    var count = (data.products || []).filter(function (p) { return String(p.vendorId) === String(vendor.id); }).length;
+    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(vendor)) + '" alt="' + esc(vendor.name) + '" loading="lazy">' +
+      '<span class="tag">Vendor</span></div><div class="card-body"><h3>' + esc(vendor.name) + "</h3>" +
+      '<p class="vendor-meta">' + esc(vendor.location || "") + (count ? " · " + count + " products" : "") + "</p>" +
+      (vendor.description ? "<p>" + esc(vendor.description) + "</p>" : "") +
+      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">View shop</a>' +
+      '<a class="btn btn-wa btn-small" href="' + waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name + ". Please send me prices and delivery details.") + '">WhatsApp</a></div></div></article>';
+  }
+  function emptyState(text) { return '<div class="empty">' + esc(text) + "</div>"; }
+
+  window.Surprise = {
+    esc: esc, imgSrc: imgSrc, waLink: waLink, priceLabel: priceLabel,
+    vendorById: vendorById, productById: productById, loadData: loadData,
+    comboCard: comboCard, productCard: productCard, vendorCard: vendorCard,
+    emptyState: emptyState, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
+  };
+
+  document.addEventListener("DOMContentLoaded", renderChrome);
+})();
