@@ -138,6 +138,16 @@ function mapVendor(row) {
     imageKey: row.image_key || "", status: row.status, ownerEmail: row.owner_email || ""
   };
 }
+// Public catalogue view: never expose owner email/id. Authenticated
+// dashboard responses use mapVendor, which keeps ownerEmail for admin
+// edit and the vendor's own view.
+function mapPublicVendor(row) {
+  const vendor = mapVendor(row);
+  delete vendor.ownerEmail;
+  delete vendor.owner_id;
+  delete vendor.ownerId;
+  return vendor;
+}
 function mapProduct(row) {
   return {
     id: row.id, vendorId: row.vendor_id, name: row.name, category: row.category || "Other",
@@ -156,5 +166,5 @@ function mapCombo(row) {
 module.exports = {
   SUPABASE_URL, SERVICE_KEY, ADMIN_EMAILS, configured, send, readBody,
   rateLimited, supa, currentUser, cleanText, cleanWhatsapp, slugify,
-  validImage, mapVendor, mapProduct, mapCombo
+  validImage, mapVendor, mapPublicVendor, mapProduct, mapCombo
 };

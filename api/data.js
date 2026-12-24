@@ -1,10 +1,10 @@
-const { configured, send, supa, mapVendor, mapProduct, mapCombo } = require("./_lib");
+const { configured, send, supa, mapPublicVendor, mapProduct, mapCombo } = require("./_lib");
 
 // Public catalogue: approved vendors and their products/combos only.
 module.exports = async (req, res) => {
   if (!configured()) return send(res, 200, { vendors: [], products: [], combos: [], configured: false });
   try {
-    const vendors = await supa("/rest/v1/vendors?status=eq.approved&select=*&order=created_at.asc");
+    const vendors = await supa("/rest/v1/vendors?status=eq.approved&select=id,slug,name,location,whatsapp,delivery_areas,tagline,cover,description,photo,image_key,status,created_at&order=created_at.asc");
     const ids = vendors.map((v) => v.id);
     let products = [];
     let combos = [];
@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
     }
     send(res, 200, {
       configured: true,
-      vendors: vendors.map(mapVendor),
+      vendors: vendors.map(mapPublicVendor),
       products: products.map(mapProduct),
       combos: combos.map(mapCombo)
     });
