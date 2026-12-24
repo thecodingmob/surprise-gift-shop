@@ -59,13 +59,46 @@ module.exports = async (req, res) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res, 400, { error: "Enter a valid email address." });
     if (password.length < 8) return send(res, 400, { error: "Password must be at least 8 characters." });
 
-    if (body.action === "login") {
+    if (body.action === "login" || body.action === "admin-login") {
       const session = await authRequest("/auth/v1/token?grant_type=password", { email, password });
       const user = await currentUser({ headers: { authorization: "Bearer " + session.access_token } });
       if (!user) return send(res, 401, { error: "Login failed. Please try again." });
+      if (body.action === "admin-login" && user.role !== "admin") {
+        return send(res, 403, { error: "This account is not an admin. Vendors log in at usesurprise.cv/dashboard.html." });
+      }
+      if (body.action === "login" && user.role === "admin") {
+        return send(res, 403, { error: "Admin accounts sign in at usesurprise.cv/admin, not the vendor dashboard." });
+      }
       return send(res, 200, {
         token: session.access_token,
         user: { email: user.email, role: user.role, vendorId: user.vendorId }
+      });
+    }
+
+    if (body.action === "admin-signup") {
+      // Locked: only pre-approved ADMIN_EMAILS may create an admin account.
+      // Reject before contacting Supabase Auth so no account is created.
+      if (ADMIN_EMAILS.indexOf(email) === -1) {
+        return send(res, 403, { error: "Admin sign up is locked. This email is not approved for admin access. Vendors sign up at usesurprise.cv/dashboard.html." });
+      }
+      const createdAdmin = await authRequest("/auth/v1/signup", { email, password });
+      const adminUser = createdAdmin.user || createdAdmin;
+      if (!adminUser || !adminUser.id) throw new Error("Signup failed. Please try again.");
+      await supa("/rest/v1/profiles", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+        body: { id: adminUser.id, email, role: "admin", vendor_id: null }
+      });
+      if (createdAdmin.access_token) {
+        return send(res, 200, {
+          token: createdAdmin.access_token,
+          user: { email, role: "admin", vendorId: null },
+          message: "Admin account ready. You can approve vendors and edit every shop."
+        });
+      }
+      return send(res, 200, {
+        user: { email, role: "admin", vendorId: null },
+        message: "Admin account created. Check your email to confirm it, then sign in at usesurprise.cv/admin."
       });
     }
 
@@ -75,27 +108,8 @@ module.exports = async (req, res) => {
       const location = cleanText(body.location, 80);
       const whatsapp = cleanWhatsapp(body.whatsapp);
 
-      // Admin signup: no shop is created, business fields are not required.
       if (isAdminEmail) {
-        const createdAdmin = await authRequest("/auth/v1/signup", { email, password });
-        const adminUser = createdAdmin.user || createdAdmin;
-        if (!adminUser || !adminUser.id) throw new Error("Signup failed. Please try again.");
-        await supa("/rest/v1/profiles", {
-          method: "POST",
-          headers: { Prefer: "resolution=merge-duplicates,return=representation" },
-          body: { id: adminUser.id, email, role: "admin", vendor_id: null }
-        });
-        if (createdAdmin.access_token) {
-          return send(res, 200, {
-            token: createdAdmin.access_token,
-            user: { email, role: "admin", vendorId: null },
-            message: "Admin account ready. You can approve vendors and edit every shop."
-          });
-        }
-        return send(res, 200, {
-          user: { email, role: "admin", vendorId: null },
-          message: "Admin account created. Check your email to confirm it, then log in."
-        });
+        return send(res, 403, { error: "Admin accounts are created and used at usesurprise.cv/admin, not the vendor dashboard." });
       }
 
       if (!businessName || !location || whatsapp.replace(/\D/g, "").length < 10) {

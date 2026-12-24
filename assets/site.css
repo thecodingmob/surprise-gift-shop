@@ -5,7 +5,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--body);font-family:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;padding-bottom:96px;background:var(--bg);color:var(--body);font-family:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 ::selection{background:var(--selection)}
 img{max-width:100%;display:block}
 a{color:inherit}
@@ -209,3 +209,19 @@ th{color:var(--ink);font-size:.82rem;text-transform:uppercase;letter-spacing:.06
 .profile-card .card-foot .btn{flex:1}
 .recruit-card{border:1.5px dashed var(--line-strong);border-radius:var(--radius);background:var(--band);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:26px}
 .recruit-card .avatar{background:linear-gradient(145deg,#D14E78,#705C2A)}
+
+/* Buttons everywhere + dashboard/admin polish */
+button{font:inherit;cursor:pointer}
+.btn-block{width:100%}
+.btn-danger{background:#FDF0F0;color:#7A2020;border-color:#E5B4B4}
+.btn-danger:hover{background:#7A2020;color:#fff;border-color:#7A2020}
+.form-card .btn{min-height:48px}
+.row-actions .btn{min-height:40px}
+.dashboard-section{padding-bottom:72px}
+.dashboard-foot-actions{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
+.field input[type="file"]{padding:8px 10px;background:var(--band);cursor:pointer}
+.field input[type="file"]::file-selector-button{appearance:none;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;margin-right:12px;font:inherit;font-weight:700;cursor:pointer}
+.field input[type="file"]::file-selector-button:hover{border-color:var(--rose);color:var(--rose-deep)}
+.field input[type="checkbox"]{width:20px;height:20px;accent-color:var(--rose);flex:none}
+.sticky-bar .btn{min-height:48px;padding-left:26px;padding-right:26px}
+@media (max-width:560px){body{padding-bottom:104px}.form-card{padding:22px 18px}.form-card .btn{width:100%}.row-actions .btn{flex:1 1 auto}}

@@ -1,10 +1,14 @@
-// Surprise!! dashboard: admin + vendor self-signup.
+// Surprise!! dashboards: vendor self-signup on dashboard.html,
+// locked admin sign-in/sign-up + admin UI on admin.html (/admin).
 // Live mode uses /api/* (Supabase) when configured; otherwise a clearly
 // labelled local test/demo mode stored in this browser only.
 (function () {
   "use strict";
   var S = window.Surprise;
   var root = document.getElementById("dashboard-root");
+  var PAGE_MODE = (document.body && document.body.getAttribute("data-dashboard-mode")) ||
+    (/\/admin(\.html)?$/.test(location.pathname) ? "admin" : "vendor");
+  var ADMIN_PAGE = PAGE_MODE === "admin";
   var SESSION_KEY = "surprise_session_v1";
   var CATEGORIES = ["Clothes", "Bags & luggage", "Jewellery & accessories", "Perfumes & sprays", "Gifts & plush", "Gadgets & lifestyle", "Cakes & snacks", "Other"];
 
@@ -116,14 +120,35 @@
   // ---------- Auth ----------
   function doLogin(email, password) {
     if (state.mode === "live") {
-      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "login", email: email, password: password }) })
-        .then(function (body) { state.session = Object.assign({ token: body.token }, body.user); persistSession(); return loadLive(); });
+      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: ADMIN_PAGE ? "admin-login" : "login", email: email, password: password }) })
+        .then(function (body) {
+          if (ADMIN_PAGE && body.user.role !== "admin") throw new Error("This account is not an admin. Vendors log in on the vendor dashboard.");
+          if (!ADMIN_PAGE && body.user.role === "admin") throw new Error("Admin accounts sign in at /admin, not the vendor dashboard.");
+          state.session = Object.assign({ token: body.token }, body.user); persistSession(); return loadLive();
+        });
     }
     var user = state.db.users.filter(function (u) { return u.email === email.toLowerCase(); })[0];
     if (!user || user.passwordHash !== demoHash(password)) return Promise.reject(new Error("Wrong email or password for this demo account."));
+    if (ADMIN_PAGE && user.role !== "admin") return Promise.reject(new Error("This account is not an admin. Vendors log in on the vendor dashboard."));
+    if (!ADMIN_PAGE && user.role === "admin") return Promise.reject(new Error("Admin accounts sign in at /admin, not the vendor dashboard."));
     state.session = { token: "demo", email: user.email, role: user.role, vendorId: user.vendorId };
     persistSession();
     return Promise.resolve();
+  }
+  function doAdminSignup(form) {
+    if (state.mode === "live") {
+      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "admin-signup", email: form.email, password: form.password }) })
+        .then(function (body) {
+          if (body.token) { state.session = Object.assign({ token: body.token }, body.user); persistSession(); return loadLive(); }
+          notice("success", body.message || "Admin account created. Check your email to confirm, then sign in here.");
+          render();
+        });
+    }
+    // Demo admin is locked to the seeded demo admin email only.
+    if (form.email.toLowerCase() !== "admin@surprise.test") {
+      return Promise.reject(new Error("Admin sign up is locked. This email is not approved for admin access."));
+    }
+    return doLogin(form.email, form.password);
   }
   function doSignup(form) {
     if (state.mode === "live") {
@@ -135,6 +160,10 @@
         });
     }
     var email = form.email.toLowerCase();
+    if (email === "admin@surprise.test") return Promise.reject(new Error("Admin accounts are created and used at /admin, not the vendor dashboard."));
+    if (!form.businessName || !form.location || String(form.whatsapp || "").replace(/\D/g, "").length < 10) {
+      return Promise.reject(new Error("Business name, city / state and a valid WhatsApp number are required."));
+    }
     if (state.db.users.some(function (u) { return u.email === email; })) return Promise.reject(new Error("That email already has a demo account. Log in instead."));
     // Demo claim: same rule as live. An unowned shop whose owner email an
     // admin pre-set to this email links instead of creating a duplicate.
@@ -171,29 +200,44 @@
   // ---------- Rendering: auth ----------
   function renderAuth() {
     var demoNote = state.mode === "demo"
-      ? '<div class="notice"><strong>Local test mode.</strong> Live accounts are not switched on yet, so this dashboard saves only in this browser. ' +
-        'Demo admin login: <strong>admin@surprise.test</strong> / <strong>surprise-admin</strong>. ' +
-        'Try the full flow: sign up as a vendor, log out, approve as admin, log back in as the vendor and add products.</div>'
+      ? '<div class="notice"><strong>Local test mode.</strong> Live accounts are not switched on yet, so this dashboard saves only in this browser.' +
+        (ADMIN_PAGE
+          ? ' Demo admin login: <strong>admin@surprise.test</strong> / <strong>surprise-admin</strong>.'
+          : ' Sign up as a vendor here, then approve the shop from the admin page.') + "</div>"
       : '<div class="notice info"><strong>Live mode.</strong> Accounts and shop data are stored securely on the server.</div>';
-    root.innerHTML = noticeHtml() + demoNote +
-      '<div class="form-row" style="align-items:start">' +
-      '<form class="form-card" id="login-form"><h2>Log in</h2>' +
-      '<div class="field"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
-      '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
-      '<button class="btn btn-wa" type="submit">Log in</button></form>' +
-
-      '<form class="form-card" id="signup-form"><h2>Vendor sign up</h2>' +
-      '<p class="muted">Vendors anywhere in Nigeria can join as founding vendors for their city. Your shop page stays pending until an admin approves it. <strong>Claiming a shop the admin set up for you?</strong> Sign up with the exact email the admin gave you and your business name, and the shop links to you. <strong>Admin?</strong> Sign up with the admin email and leave business fields blank.</p>' +
-      '<div class="field"><label for="su-business">Business name</label><input id="su-business" maxlength="80"></div>' +
-      '<div class="form-row"><div class="field"><label for="su-location">City / State</label><input id="su-location" maxlength="80" placeholder="e.g. Ado, Nasarawa State"></div>' +
-      '<div class="field"><label for="su-whatsapp">WhatsApp number</label><input id="su-whatsapp" maxlength="20" placeholder="0803 000 0000"></div></div>' +
-      '<div class="field"><label for="su-delivery">Areas you deliver to</label><input id="su-delivery" maxlength="120" placeholder="e.g. Ado, Mararaba, Masaka — or nationwide shipping"></div>' +
-      '<div class="field"><label for="su-tagline">Profile tagline</label><input id="su-tagline" maxlength="90" placeholder="e.g. Cakes and gift boxes for birthdays"></div>' +
-      '<div class="field"><label for="su-desc">About your shop (profile bio)</label><textarea id="su-desc" rows="2" maxlength="300"></textarea></div>' +
-      '<div class="field"><label for="su-email">Email</label><input id="su-email" type="email" required autocomplete="email"></div>' +
-      '<div class="field"><label for="su-password">Password (8+ characters)</label><input id="su-password" type="password" required minlength="8" autocomplete="new-password"></div>' +
-      '<button class="btn btn-rose" type="submit">Create vendor account</button></form></div>' +
-      (state.mode === "demo" ? '<p style="margin-top:18px"><button class="btn btn-ghost btn-small" id="reset-demo" type="button">Reset demo data</button></p>' : "");
+    if (ADMIN_PAGE) {
+      root.innerHTML = noticeHtml() + demoNote +
+        '<div class="notice error"><strong>Admin only.</strong> This page is locked to approved Surprise!! admin accounts. Regular users and vendors cannot create an admin account here. Vendors use the <a href="/dashboard.html">vendor dashboard</a>.</div>' +
+        '<div class="form-row" style="align-items:start">' +
+        '<form class="form-card" id="login-form"><h2>Admin sign in</h2>' +
+        '<div class="field"><label for="login-email">Admin email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
+        '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
+        '<button class="btn btn-wa btn-block" type="submit">Sign in as admin</button></form>' +
+        '<form class="form-card" id="admin-signup-form"><h2>Admin sign up</h2>' +
+        '<p class="muted">Only an email already approved by the platform owner can create an admin account. Any other email is rejected and no account is created.</p>' +
+        '<div class="field"><label for="asu-email">Approved admin email</label><input id="asu-email" type="email" required autocomplete="email"></div>' +
+        '<div class="field"><label for="asu-password">Password (8+ characters)</label><input id="asu-password" type="password" required minlength="8" autocomplete="new-password"></div>' +
+        '<button class="btn btn-rose btn-block" type="submit">Create admin account</button></form></div>';
+    } else {
+      root.innerHTML = noticeHtml() + demoNote +
+        '<div class="form-row" style="align-items:start">' +
+        '<form class="form-card" id="login-form"><h2>Vendor log in</h2>' +
+        '<div class="field"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
+        '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
+        '<button class="btn btn-wa btn-block" type="submit">Log in</button></form>' +
+        '<form class="form-card" id="signup-form"><h2>Vendor sign up</h2>' +
+        '<p class="muted">Vendors anywhere in Nigeria can join as founding vendors for their city. Your shop page stays pending until an admin approves it. <strong>Claiming a shop the admin set up for you?</strong> Sign up with the exact email the admin gave you and your business name, and the shop links to you.</p>' +
+        '<div class="field"><label for="su-business">Business name</label><input id="su-business" required maxlength="80"></div>' +
+        '<div class="form-row"><div class="field"><label for="su-location">City / State</label><input id="su-location" required maxlength="80" placeholder="e.g. Ado, Nasarawa State"></div>' +
+        '<div class="field"><label for="su-whatsapp">WhatsApp number</label><input id="su-whatsapp" required maxlength="20" placeholder="0803 000 0000"></div></div>' +
+        '<div class="field"><label for="su-delivery">Areas you deliver to</label><input id="su-delivery" maxlength="120" placeholder="e.g. Ado, Mararaba, Masaka, or nationwide shipping"></div>' +
+        '<div class="field"><label for="su-tagline">Profile tagline</label><input id="su-tagline" maxlength="90" placeholder="e.g. Cakes and gift boxes for birthdays"></div>' +
+        '<div class="field"><label for="su-desc">About your shop (profile bio)</label><textarea id="su-desc" rows="2" maxlength="300"></textarea></div>' +
+        '<div class="field"><label for="su-email">Email</label><input id="su-email" type="email" required autocomplete="email"></div>' +
+        '<div class="field"><label for="su-password">Password (8+ characters)</label><input id="su-password" type="password" required minlength="8" autocomplete="new-password"></div>' +
+        '<button class="btn btn-rose btn-block" type="submit">Create vendor account</button></form></div>' +
+        (state.mode === "demo" ? '<p class="dashboard-foot-actions"><button class="btn btn-ghost btn-small" id="reset-demo" type="button">Reset demo data</button></p>' : "");
+    }
 
     document.getElementById("login-form").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -201,7 +245,17 @@
         .then(function () { state.notice = null; render(); })
         .catch(function (err) { notice("error", err.message); render(); });
     });
-    document.getElementById("signup-form").addEventListener("submit", function (e) {
+    var adminSignup = document.getElementById("admin-signup-form");
+    if (adminSignup) adminSignup.addEventListener("submit", function (e) {
+      e.preventDefault();
+      doAdminSignup({
+        email: document.getElementById("asu-email").value.trim(),
+        password: document.getElementById("asu-password").value
+      }).then(function () { render(); })
+        .catch(function (err) { notice("error", err.message); render(); });
+    });
+    var signup = document.getElementById("signup-form");
+    if (signup) signup.addEventListener("submit", function (e) {
       e.preventDefault();
       doSignup({
         businessName: document.getElementById("su-business").value.trim(),
@@ -283,7 +337,7 @@
         if (v.status === "approved") actions += '<button class="btn btn-ghost btn-small" data-act="suspend" data-id="' + esc(v.id) + '">Suspend</button>';
       }
       actions += '<button class="btn btn-ghost btn-small" data-act="edit-vendor" data-id="' + esc(v.id) + '">Edit</button>';
-      if (isAdmin()) actions += '<button class="btn btn-ghost btn-small" data-act="delete-vendor" data-id="' + esc(v.id) + '">Delete</button>';
+      if (isAdmin()) actions += '<button class="btn btn-danger btn-small" data-act="delete-vendor" data-id="' + esc(v.id) + '">Delete</button>';
       return "<tr><td><strong>" + esc(v.name) + '</strong><br><span class="muted">/vendors/' + esc(v.slug) + "</span></td>" +
         "<td>" + esc(v.location || "") + "<br>" + esc(v.whatsapp || "") + (isAdmin() ? '<br><span class="muted">Owner: ' + esc(v.ownerEmail || "not set") + "</span>" : "") + "</td><td>" + badge(v.status) + "</td>" +
         '<td><div class="row-actions">' + actions + "</div></td></tr>";
@@ -323,7 +377,7 @@
         "<td><strong>" + esc(p.name) + '</strong><br><span class="muted">' + esc(p.category || "") + (vendor ? " · " + esc(vendor.name) : "") + "</span></td>" +
         "<td>" + esc(S.priceLabel(p)) + '</td><td><div class="row-actions">' +
         '<button class="btn btn-ghost btn-small" data-act="edit-product" data-id="' + esc(p.id) + '">Edit</button>' +
-        '<button class="btn btn-ghost btn-small" data-act="delete-product" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
+        '<button class="btn btn-danger btn-small" data-act="delete-product" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
     }).join("");
     var editing = state.editing && state.editing.entity === "product"
       ? state.db.products.filter(function (p) { return String(p.id) === String(state.editing.id); })[0] : null;
@@ -348,7 +402,7 @@
       return '<tr><td><img class="thumb" src="' + esc(S.imgSrc(c)) + '" alt=""></td>' +
         "<td><strong>" + esc(c.name) + '</strong><br><span class="muted">' + esc(names.join(" + ")) + "</span></td>" +
         '<td><div class="row-actions"><button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '">Edit</button>' +
-        '<button class="btn btn-ghost btn-small" data-act="delete-combo" data-id="' + esc(c.id) + '">Delete</button></div></td></tr>';
+        '<button class="btn btn-danger btn-small" data-act="delete-combo" data-id="' + esc(c.id) + '">Delete</button></div></td></tr>';
     }).join("");
     var editing = state.editing && state.editing.entity === "combo"
       ? state.db.combos.filter(function (c) { return String(c.id) === String(state.editing.id); })[0] : null;
@@ -482,8 +536,21 @@
     });
   }
 
+  function renderWrongRole() {
+    var adminSession = isAdmin();
+    root.innerHTML = noticeHtml() +
+      '<div class="notice error"><strong>' + (adminSession ? "Admin account." : "Vendor account.") + "</strong> " +
+      (adminSession
+        ? 'Admin tools live on the dedicated admin page. <a href="/admin">Open the admin page</a>.'
+        : 'This page is locked to admins. Your shop tools are on the <a href="/dashboard.html">vendor dashboard</a>.') +
+      '</div><p class="dashboard-foot-actions"><a class="btn btn-wa" href="' + (adminSession ? "/admin" : "/dashboard.html") + '">' +
+      (adminSession ? "Open admin page" : "Open vendor dashboard") + '</a> ' +
+      '<button class="btn btn-ghost" id="logout-btn" type="button">Log out</button></p>';
+    document.getElementById("logout-btn").addEventListener("click", logout);
+  }
   function render() {
     if (!state.session) renderAuth();
+    else if (ADMIN_PAGE !== isAdmin()) renderWrongRole();
     else renderDashboard();
   }
 

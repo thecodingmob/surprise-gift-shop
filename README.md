@@ -29,7 +29,8 @@ Live: https://usesurprise.cv (also https://surprise-gift-shop-six.vercel.app)
   Licia Stores lives at `/vendors/licia-stores` with all 44 product photos,
   44 products and 10 combos (old `/vendors/featured-vendor-test` redirects there)
 - `how-it-works.html` — ordering, delivery, payment, FAQ
-- `dashboard.html` — admin + vendor dashboard
+- `dashboard.html` — vendor dashboard
+- `admin.html` (`/admin`) — locked admin sign-in/sign-up + admin page, not linked publicly
 
 Shared code: `assets/site.css`, `assets/app.js`, `assets/dashboard.js`.
 Seed catalogue: `data/seed.js` + `data/images.js` (Licia Stores, 44 product photos).
@@ -48,9 +49,10 @@ in the same browser.
 
 Demo admin login (test mode only): `admin@surprise.test` / `surprise-admin`
 
-Full test flow: sign up as a vendor → shop is pending → log out → log in as
-demo admin → approve the vendor → log back in as the vendor → add products and
-combos → they appear on the vendor's public page in that browser.
+Full test flow: sign up as a vendor at `/dashboard.html` → shop is pending →
+log out → log in as demo admin at `/admin` → approve the vendor → log back in
+as the vendor → add products and combos → they appear on the vendor's public
+page in that browser.
 
 ## Switch on live multi-user mode (Supabase)
 
@@ -71,13 +73,16 @@ Do these steps once. Never paste secret values into chat or code.
    - `ADMIN_EMAILS` — comma-separated admin emails, e.g. your own email
 5. **Redeploy** the Vercel project (Deployments → ⋯ → Redeploy), or push any
    commit to `main`.
-6. Open `/dashboard.html`. The "Local test mode" notice should be gone.
-   Sign up with the email you put in `ADMIN_EMAILS` (business fields can
-   stay blank) to get the admin page; no shop is created for the admin.
+6. Open `/admin` (usesurprise.cv/admin). The "Local test mode" notice should
+   be gone. Use **Admin sign up** with the email you put in `ADMIN_EMAILS`.
+   Admin sign-up is locked: any email not in `ADMIN_EMAILS` is rejected
+   before an account is created, and no shop is created for the admin.
+   Vendors sign up and log in only at `/dashboard.html`; admin accounts are
+   directed to `/admin` and vendor accounts cannot use the admin page.
 
 The SQL file also seeds Licia Stores as an approved shop with all
-44 products and 10 combos (prices empty). It starts unowned: in the admin
-dashboard, edit Licia Stores and set **Owner email (for claiming this
+44 products and 10 combos (prices empty). It starts unowned: on the admin
+page (`/admin`), edit Licia Stores and set **Owner email (for claiming this
 shop)** to the owner's email. She then signs up at `/dashboard.html` with
 that exact email and business name "Licia Stores", sets her own password,
 and the existing approved shop (with its catalogue) links to her account.
