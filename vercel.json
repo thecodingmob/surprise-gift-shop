@@ -46,6 +46,105 @@
  ],
  "headers": [
   {
+   "source": "/version.json",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/:path*.html",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/vendors/:slug",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/shuffle",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/landing",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/christmas",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/admin",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/c/:slug",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/send-christmas-card",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/cards",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
    "source": "/assets/product-thumbs/(.*)",
    "headers": [
     {

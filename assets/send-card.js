@@ -250,6 +250,7 @@
       $("success-panel").hidden = false;
       updateProgress();
       window.dispatchEvent(new Event("surprise-card-created"));
+      if (window.SurpriseUpdateCheck) window.SurpriseUpdateCheck.check();
       $("success-status").textContent = "";
       $("success-panel").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
     }).catch(function (err) {
@@ -340,6 +341,7 @@
         }));
       } catch (e) {}
     }
+    window.addEventListener("surprise-preserve-draft", saveDraft);
     ["custom-headline", "custom-message", "recipient-name", "sender-name", "memory-line"].forEach(function (id) {
       $(id).addEventListener("input", function () {
         if (id === "custom-headline" || id === "custom-message") state.edited = true;

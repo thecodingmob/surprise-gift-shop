@@ -18,8 +18,15 @@ for page in pathlib.Path(".").glob("*.html"):
         r"\1?v=" + version + '"',
         text,
     )
+    updated = re.sub(
+        r'(<meta name="surprise-version" content=")[^"]*(")',
+        r"\1" + version + r"\2",
+        updated,
+    )
     if updated != text:
         page.write_text(updated)
         print("updated", page)
+pathlib.Path("version.json").write_text('{"version": "' + version + '"}\n')
+print("updated version.json")
 PY
 echo "Asset version set to $version. Commit and push the HTML changes."

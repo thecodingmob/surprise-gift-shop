@@ -304,6 +304,7 @@
         expiresAt: body.expiresAt || 0, user: body.user
       });
       close();
+      if (window.SurpriseUpdateCheck) window.SurpriseUpdateCheck.check();
       var action = pending;
       pending = null;
       if (action) action();
