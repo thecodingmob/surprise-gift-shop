@@ -149,7 +149,8 @@ function mapVendor(row) {
     id: row.id, slug: row.slug, name: row.name, location: row.location || "",
     whatsapp: row.whatsapp || "", deliveryAreas: row.delivery_areas || "",
     tagline: row.tagline || "", cover: row.cover || "", description: row.description || "", photo: row.photo || "", image: row.photo || "",
-    imageKey: row.image_key || "", status: row.status, ownerEmail: row.owner_email || ""
+    imageKey: row.image_key || "", status: row.status, ownerEmail: row.owner_email || "",
+    ownerClaimed: !!row.owner_id
   };
 }
 // Public catalogue view: never expose owner email/id. Authenticated
@@ -158,6 +159,7 @@ function mapVendor(row) {
 function mapPublicVendor(row) {
   const vendor = mapVendor(row);
   delete vendor.ownerEmail;
+  delete vendor.ownerClaimed;
   delete vendor.owner_id;
   delete vendor.ownerId;
   return vendor;

@@ -19,6 +19,9 @@
     tab: "overview",
     cardStats: null, // admin card usage from /api/cards?action=stats
     cardStatsError: "",
+    cardStatsState: "idle", // idle | loading | done | error
+    filters: { vendorStatus: "all", productQ: "", productVendor: "all", comboQ: "" },
+    keepFocus: null,
     modal: null, // {entity, id, confirmDelete, error, busy, draft, trigger}
     modalFocus: false,
     notice: null // {type,text}
@@ -198,26 +201,24 @@
     notice("success", "Demo shop created and pending approval. Log in as the demo admin to approve it, then come back as this vendor.");
     return Promise.resolve();
   }
-  function logout() { state.session = null; state.tab = "overview"; state.modal = null; persistSession(); render(); }
+  function logout() { state.session = null; state.tab = "overview"; state.modal = null; state.cardStats = null; state.cardStatsState = "idle"; state.cardStatsError = ""; persistSession(); render(); }
 
   // ---------- Rendering: auth ----------
   function renderAuth() {
     var demoNote = state.mode === "demo"
-      ? '<div class="notice"><strong>Local test mode.</strong> Live accounts are not switched on yet, so this dashboard saves only in this browser.' +
-        (ADMIN_PAGE
-          ? ' Demo admin login: <strong>admin@surprise.test</strong> / <strong>surprise-admin</strong>.'
-          : ' Sign up as a vendor here, then approve the shop from the admin page.') + "</div>"
-      : '<div class="notice info"><strong>Live mode.</strong> Accounts and shop data are stored securely on the server.</div>';
+      ? '<div class="notice"><strong>Demo mode</strong> · saves in this browser only.' +
+        (ADMIN_PAGE ? ' Login: <strong>admin@surprise.test</strong> / <strong>surprise-admin</strong>' : "") + "</div>"
+      : "";
     if (ADMIN_PAGE) {
       root.innerHTML = noticeHtml() + demoNote +
-        '<div class="notice error"><strong>Admin only.</strong> This page is locked to approved Surprise!! admin accounts. Regular users and vendors cannot create an admin account here. Vendors use the <a href="/dashboard.html">vendor dashboard</a>.</div>' +
+        '<div class="notice error"><strong>Admin only.</strong> Vendors use the <a href="/dashboard.html">vendor dashboard</a>.</div>' +
         '<div class="form-row" style="align-items:start">' +
         '<form class="form-card" id="login-form"><h2>Admin sign in</h2>' +
         '<div class="field"><label for="login-email">Admin email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
         '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
         '<button class="btn btn-wa btn-block" type="submit">Sign in as admin</button></form>' +
         '<form class="form-card" id="admin-signup-form"><h2>Admin sign up</h2>' +
-        '<p class="muted">Only an email already approved by the platform owner can create an admin account. Any other email is rejected and no account is created.</p>' +
+        '<p class="muted">Approved admin emails only.</p>' +
         '<div class="field"><label for="asu-email">Approved admin email</label><input id="asu-email" type="email" required autocomplete="email"></div>' +
         '<div class="field"><label for="asu-password">Password (8+ characters)</label><input id="asu-password" type="password" required minlength="8" autocomplete="new-password"></div>' +
         '<button class="btn btn-rose btn-block" type="submit">Create admin account</button></form></div>';
@@ -229,7 +230,7 @@
         '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
         '<button class="btn btn-wa btn-block" type="submit">Log in</button></form>' +
         '<form class="form-card" id="signup-form"><h2>Vendor sign up</h2>' +
-        '<p class="muted">Vendors anywhere in Nigeria can join as founding vendors for their city. Your shop page stays pending until an admin approves it. <strong>Claiming a shop the admin set up for you?</strong> Sign up with the exact email the admin gave you and your business name, and the shop links to you.</p>' +
+        '<p class="muted">Shop goes live after admin approval. Claiming a shop? Use the exact email the admin set for you.</p>' +
         '<div class="field"><label for="su-business">Business name</label><input id="su-business" required maxlength="80"></div>' +
         '<div class="form-row"><div class="field"><label for="su-location">City / State</label><input id="su-location" required maxlength="80" placeholder="e.g. Ado, Nasarawa State"></div>' +
         '<div class="field"><label for="su-whatsapp">WhatsApp number</label><input id="su-whatsapp" required maxlength="20" placeholder="0803 000 0000"></div></div>' +
@@ -279,148 +280,357 @@
   }
 
   // ---------- Rendering: dashboard ----------
-  function badge(status) { return '<span class="badge ' + esc(status) + '">' + esc(status) + "</span>"; }
+  // Data-first layout: stat cards, short labels, card rows. No long
+  // writeups. Tables become stacked cards so nothing scrolls sideways
+  // on a phone.
+  var STATUS_ICON = { approved: "✓", pending: "◔", suspended: "❚❚", rejected: "✕" };
+  function badge(status) {
+    var label = status ? status.charAt(0).toUpperCase() + status.slice(1) : "";
+    return '<span class="badge ' + esc(status) + '"><span aria-hidden="true">' +
+      (STATUS_ICON[status] || "•") + "</span> " + esc(label) + "</span>";
+  }
   function vendorOptions(selected) {
     return visibleVendors().map(function (v) {
       return '<option value="' + esc(v.id) + '"' + (String(v.id) === String(selected) ? " selected" : "") + ">" + esc(v.name) + "</option>";
     }).join("");
   }
+  function vendorCounts(vendorId) {
+    return {
+      products: state.db.products.filter(function (p) { return String(p.vendorId) === String(vendorId); }).length,
+      combos: state.db.combos.filter(function (c) { return String(c.vendorId) === String(vendorId); }).length
+    };
+  }
+  function ownerState(v) {
+    if (v.ownerClaimed || v.ownerId) return { label: "Owner claimed", cls: "approved" };
+    if (v.ownerEmail) return { label: "Invite set", cls: "pending" };
+    return { label: "Unclaimed", cls: "" };
+  }
+  function priceHtml(label) {
+    return label && label.charAt(0) === "₦"
+      ? '<span class="dash-price">' + esc(label) + "</span>"
+      : '<span class="badge">No price</span>';
+  }
+  function statCard(value, label, tab, extraCls) {
+    var inner = '<span class="value">' + esc(value) + '</span><span class="stat-label">' + esc(label) + "</span>";
+    return tab
+      ? '<button type="button" class="stat stat-btn ' + (extraCls || "") + '" data-goto="' + tab + '">' + inner + "</button>"
+      : '<div class="stat ' + (extraCls || "") + '">' + inner + "</div>";
+  }
+  function emptyState(text, act, actLabel) {
+    return '<div class="empty dash-empty"><p>' + esc(text) + "</p>" +
+      (act ? '<button class="btn btn-rose btn-small" type="button" data-act="' + act + '">' + esc(actLabel) + "</button>" : "") + "</div>";
+  }
+  function goTab(tab) {
+    state.tab = tab; state.modal = null; state.notice = null; render();
+    if (tab === "cards") loadCardStats();
+  }
+
+  function overviewHtml(vendor, pending) {
+    var html = "";
+    if (isAdmin()) {
+      var cs = state.cardStats;
+      html += '<div class="stat-grid" aria-label="Platform numbers">' +
+        statCard(state.db.vendors.length, "Vendors", "vendors") +
+        statCard(pending, "Pending approval", "vendors", pending ? "stat-alert" : "") +
+        statCard(state.db.products.length, "Products", "products") +
+        statCard(state.db.combos.length, "Combos", "combos") +
+        statCard(cs ? cs.totalCards : "—", "Cards sent", "cards") +
+        statCard(cs ? cs.totalViews : "—", "Card views", "cards") +
+        statCard(cs ? cs.uniqueSenders : "—", "Card senders", "cards") +
+        "</div>";
+      html += '<div class="dash-actions" aria-label="Quick actions">' +
+        (pending
+          ? '<button class="btn btn-rose" type="button" data-review-pending>Review ' + pending + " pending</button>"
+          : '<button class="btn btn-ghost" type="button" data-goto="vendors">Vendors</button>') +
+        '<button class="btn btn-ghost" type="button" data-act="add-product">+ Product</button>' +
+        '<button class="btn btn-ghost" type="button" data-act="add-combo">+ Combo</button>' +
+        '<button class="btn btn-ghost" type="button" data-goto="cards">Card usage</button></div>';
+      var waiting = state.db.vendors.filter(function (v) { return v.status === "pending"; }).slice(0, 3);
+      if (waiting.length) {
+        html += '<h2 class="dash-h">Needs approval</h2><div class="dash-list">' +
+          waiting.map(vendorRow).join("") + "</div>";
+      } else {
+        html += '<p class="dash-allclear">✓ No vendors waiting for approval.</p>';
+      }
+      return html;
+    }
+    var mine = visibleProducts();
+    var priced = mine.filter(function (p) { return p.price != null && Number(p.price) > 0; }).length;
+    html += '<div class="stat-grid" aria-label="Shop numbers">' +
+      statCard(mine.length, "Products", "products") +
+      statCard(visibleCombos().length, "Combos", "combos") +
+      statCard(priced + " / " + mine.length, "Priced", "products") +
+      '<div class="stat"><span class="value stat-badge">' + (vendor ? badge(vendor.status) : "—") +
+      '</span><span class="stat-label">Shop status</span></div></div>';
+    html += '<div class="dash-actions" aria-label="Quick actions">' +
+      (vendor ? '<button class="btn btn-rose" type="button" data-act="edit-vendor" data-id="' + esc(vendor.id) + '">Edit shop</button>' : "") +
+      '<button class="btn btn-ghost" type="button" data-act="add-product">+ Product</button>' +
+      '<button class="btn btn-ghost" type="button" data-act="add-combo">+ Combo</button>' +
+      (vendor ? '<a class="btn btn-ghost" href="/vendors/' + encodeURIComponent(vendor.slug) + '">View shop</a>' : "") +
+      "</div>";
+    if (vendor && vendor.status !== "approved") {
+      html += '<div class="notice">' + (vendor.status === "pending"
+        ? "Pending admin approval. You can add products and combos now."
+        : "Shop is " + esc(vendor.status) + ". Contact the Surprise!! admin.") + "</div>";
+    }
+    return html;
+  }
+
   function renderDashboard() {
     var vendor = myVendor();
     var pending = state.db.vendors.filter(function (v) { return v.status === "pending"; }).length;
-    var tabs = [["overview", "Overview"], ["vendors", isAdmin() ? "Vendors" : "My shop"], ["products", "Products"], ["combos", "Combos"]];
-    if (isAdmin()) tabs.push(["cards", "Card usage"]);
+    var tabs = [["overview", "Overview", ""], ["vendors", isAdmin() ? "Vendors" : "My shop", isAdmin() ? state.db.vendors.length : ""],
+      ["products", "Products", visibleProducts().length], ["combos", "Combos", visibleCombos().length]];
+    if (isAdmin()) tabs.push(["cards", "Cards", state.cardStats ? state.cardStats.totalCards : ""]);
     var html = noticeHtml();
-    if (state.mode === "demo") html += '<div class="notice"><strong>Local test mode:</strong> changes save only in this browser and show on the public pages here. Live multi-user mode activates once the server database is connected.</div>';
-    html += '<div class="toolbar"><span class="badge ' + (isAdmin() ? "approved" : "pending") + '">' + esc(state.session.role) + "</span>" +
-      "<strong>" + esc(state.session.email) + "</strong>" +
-      (vendor ? '<span class="muted">' + esc(vendor.name) + "</span> " + badge(vendor.status) : "") +
-      '<span style="flex:1"></span><button class="btn btn-ghost btn-small" id="logout-btn" type="button">Log out</button></div>';
+    if (state.mode === "demo") html += '<div class="notice"><strong>Demo mode</strong> · this browser only.</div>';
+    html += '<div class="dash-topbar">' +
+      '<span class="badge ' + (isAdmin() ? "approved" : "pending") + '">' + (isAdmin() ? "Admin" : "Vendor") + "</span>" +
+      '<span class="dash-who"><strong>' + esc(vendor ? vendor.name : state.session.email) + "</strong>" +
+      (vendor ? '<span class="muted">' + esc(state.session.email) + "</span>" : "") + "</span>" +
+      '<button class="btn btn-ghost btn-small" id="logout-btn" type="button">Log out</button></div>';
 
-    if (!isAdmin() && vendor && vendor.status !== "approved") {
-      html += '<div class="notice">Your shop is <strong>' + esc(vendor.status) + "</strong>. " +
-        (vendor.status === "pending" ? "An admin must approve it before it appears publicly. You can still prepare your profile, products and combos below." : "Contact the Surprise!! admin on WhatsApp about your shop status.") + "</div>";
-    }
-    html += '<div class="tabs">' + tabs.map(function (t) {
-      return '<button type="button" class="chip' + (state.tab === t[0] ? " active" : "") + '" data-tab="' + t[0] + '">' + t[1] +
-        (t[0] === "vendors" && isAdmin() && pending ? " (" + pending + " pending)" : "") + "</button>";
+    html += '<div class="dash-tabs" role="tablist" aria-label="Dashboard sections">' + tabs.map(function (t) {
+      var active = state.tab === t[0];
+      return '<button type="button" role="tab" id="tab-' + t[0] + '" aria-selected="' + active + '"' +
+        ' aria-controls="panel-' + t[0] + '" class="dash-tab' + (active ? " active" : "") + '" data-tab="' + t[0] + '">' +
+        esc(t[1]) +
+        (t[2] !== "" ? ' <span class="tab-count">' + esc(t[2]) + "</span>" : "") +
+        (t[0] === "vendors" && isAdmin() && pending ? ' <span class="tab-alert" aria-label="' + pending + ' pending">' + pending + "</span>" : "") +
+        "</button>";
     }).join("") + "</div>";
 
-    if (state.tab === "overview") {
-      html += '<div class="stat-grid">' +
-        '<div class="stat"><div class="value">' + visibleVendors().length + '</div><div class="muted">Vendors</div></div>' +
-        '<div class="stat"><div class="value">' + visibleProducts().length + '</div><div class="muted">Products</div></div>' +
-        '<div class="stat"><div class="value">' + visibleCombos().length + '</div><div class="muted">Combos</div></div>' +
-        (isAdmin() ? '<div class="stat"><div class="value">' + pending + '</div><div class="muted">Pending approvals</div></div>' : "") +
-        "</div>" +
-        '<div class="steps">' +
-        '<div class="step"><h3>1. Set up the shop</h3><p>Check the business name, city/state, WhatsApp number and the areas you deliver to.</p></div>' +
-        '<div class="step"><h3>2. Add products</h3><p>Upload a photo, name, category and price. Leave price empty to show “Get price on WhatsApp”.</p></div>' +
-        '<div class="step"><h3>3. Build combos</h3><p>Combine products into gift packages customers can order in one tap. Set each combo price yourself, or leave it empty and the item prices are added up automatically.</p></div>' +
-        "</div>" +
-        (vendor ? '<p style="margin-top:20px"><a class="btn btn-ghost" href="/vendors/' + encodeURIComponent(vendor.slug) + '">View my public shop page</a></p>' : "");
-    }
+    html += '<section role="tabpanel" id="panel-' + state.tab + '" aria-labelledby="tab-' + state.tab + '">';
+    if (state.tab === "overview") html += overviewHtml(vendor, pending);
     if (state.tab === "vendors") html += vendorsTab();
     if (state.tab === "products") html += productsTab();
     if (state.tab === "combos") html += combosTab();
     if (state.tab === "cards" && isAdmin()) html += cardsTab();
+    html += "</section>";
 
     root.innerHTML = html + modalHtml();
     document.body.classList.toggle("modal-open", !!state.modal);
     document.getElementById("logout-btn").addEventListener("click", logout);
     Array.prototype.forEach.call(root.querySelectorAll("[data-tab]"), function (btn) {
-      btn.addEventListener("click", function () {
-        state.tab = btn.getAttribute("data-tab"); state.modal = null; state.notice = null; render();
-        if (state.tab === "cards") loadCardStats();
-      });
+      btn.addEventListener("click", function () { goTab(btn.getAttribute("data-tab")); });
     });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-goto]"), function (btn) {
+      btn.addEventListener("click", function () { goTab(btn.getAttribute("data-goto")); });
+    });
+    var review = root.querySelector("[data-review-pending]");
+    if (review) review.addEventListener("click", function () {
+      state.filters.vendorStatus = "pending";
+      goTab("vendors");
+    });
+    bindFilters();
     bindTab();
     bindModal();
+    if (state.keepFocus) {
+      var el = document.getElementById(state.keepFocus.id);
+      if (el) {
+        el.focus();
+        try { el.setSelectionRange(state.keepFocus.start, state.keepFocus.start); } catch (e) {}
+      }
+      state.keepFocus = null;
+    }
+    // Admin overview shows card numbers too, so fetch stats once.
+    if (isAdmin() && state.cardStatsState === "idle") loadCardStats();
+  }
+
+  function bindFilters() {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-filter-status]"), function (btn) {
+      btn.addEventListener("click", function () {
+        state.filters.vendorStatus = btn.getAttribute("data-filter-status");
+        render();
+      });
+    });
+    [["product-search", "productQ"], ["combo-search", "comboQ"]].forEach(function (pair) {
+      var input = document.getElementById(pair[0]);
+      if (!input) return;
+      input.addEventListener("input", function () {
+        state.filters[pair[1]] = input.value;
+        state.keepFocus = { id: pair[0], start: input.selectionStart };
+        render();
+      });
+    });
+    var vendorFilter = document.getElementById("product-vendor-filter");
+    if (vendorFilter) vendorFilter.addEventListener("change", function () {
+      state.filters.productVendor = vendorFilter.value;
+      render();
+    });
   }
 
   function loadCardStats() {
+    if (state.cardStatsState === "loading") return;
     if (state.mode !== "live") {
-      state.cardStatsError = "Card usage tracking works in live mode once the shared_cards table exists. Run supabase-shared-cards.sql in the Supabase SQL Editor.";
+      // Clearly labelled sample so the layout can be checked in demo.
+      state.cardStatsState = "done";
+      state.cardStats = {
+        demoSample: true, totalCards: 128, totalViews: 342, uniqueSenders: 57,
+        recent: [
+          { slug: "demoCard01", group: "friends", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, createdAt: new Date().toISOString() },
+          { slug: "demoCard02", group: "family", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
+          { slug: "demoCard03", group: "lovers", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
+        ]
+      };
       render();
       return;
     }
+    state.cardStatsState = "loading";
     api("/api/cards?action=stats").then(function (body) {
-      state.cardStats = body; state.cardStatsError = ""; render();
+      state.cardStats = body; state.cardStatsError = ""; state.cardStatsState = "done"; render();
     }).catch(function (err) {
-      state.cardStats = null;
+      state.cardStats = null; state.cardStatsState = "error";
       state.cardStatsError = /being set up/i.test(err.message)
-        ? "Card links are not set up yet. Run supabase-shared-cards.sql once in Supabase (project surprise, SQL Editor), then come back here."
+        ? "Run supabase-shared-cards.sql in Supabase, then refresh."
         : err.message;
       render();
     });
   }
+  function fmtDate(value) {
+    if (!value) return "";
+    var d = new Date(value);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString("en-NG", { day: "numeric", month: "short" }) + ", " +
+      d.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+  }
+  function groupLabel(group) {
+    return { friends: "Friends", lovers: "Lovers", "tech-bro": "Tech Bro", family: "Family", others: "Others" }[group] || group || "";
+  }
   function cardsTab() {
     var s = state.cardStats;
-    var html = '<h2 style="margin-top:0">Christmas card usage</h2>' +
-      '<p class="muted">Cards people created at <a href="/send-christmas-card">/send-christmas-card</a>. Sender email is tracking only and is never shown to recipients.</p>';
+    var html = tabHead("Card usage", "", "") +
+      '<p class="dash-sub">Cards sent from <a href="/send-christmas-card">/send-christmas-card</a>' +
+      (s && s.demoSample ? ' <span class="badge pending">Demo sample</span>' : "") + "</p>";
     if (state.cardStatsError) return html + '<div class="notice error">' + esc(state.cardStatsError) + "</div>";
-    if (!s) return html + '<p class="muted">Loading card usage…</p>';
+    if (!s) return html + '<p class="muted" role="status">Loading…</p>';
     html += '<div class="stat-grid">' +
-      '<div class="stat"><div class="value">' + s.totalCards + '</div><div class="muted">Cards created</div></div>' +
-      '<div class="stat"><div class="value">' + s.totalViews + '</div><div class="muted">Card views</div></div>' +
-      '<div class="stat"><div class="value">' + s.uniqueSenders + '</div><div class="muted">Unique senders</div></div></div>';
-    var rows = (s.recent || []).map(function (r) {
-      return "<tr><td><strong>" + esc(r.senderName || "") + '</strong><br><span class="muted">' + esc(r.senderEmail || "") + "</span></td>" +
-        "<td>" + esc(r.group || "") + "<br>" + (r.isCustom ? "Custom" : "Shuffled") + "</td>" +
-        '<td><a href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">/c/' + esc(r.slug) + "</a></td>" +
-        "<td>" + r.views + "</td><td>" + esc(r.createdAt ? new Date(r.createdAt).toLocaleString() : "") + "</td></tr>";
-    }).join("");
-    html += '<div class="table-wrap"><table><thead><tr><th>Sender</th><th>For / type</th><th>Card link</th><th>Views</th><th>Created</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="5">No cards created yet. Share /send-christmas-card to get the first ones.</td></tr>') +
-      "</tbody></table></div>";
+      statCard(s.totalCards, "Cards sent", "") +
+      statCard(s.totalViews, "Card views", "") +
+      statCard(s.uniqueSenders, "Senders", "") + "</div>";
+    html += '<h2 class="dash-h">Recent senders</h2>';
+    if (!(s.recent || []).length) return html + emptyState("No cards sent yet.", "", "");
+    html += '<div class="dash-list">' + s.recent.map(function (r) {
+      return '<article class="dash-row">' +
+        '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(r.senderName || r.senderEmail || "?")) + "</span>" +
+        '<div class="dash-row-main"><strong>' + esc(r.senderName || "Sender") + "</strong>" +
+        '<span class="dash-meta">' + esc(r.senderEmail || "") + "</span>" +
+        '<span class="dash-chips"><span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
+        '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
+        '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span></span></div>" +
+        '<div class="dash-row-side"><span class="dash-big-num">' + esc(r.views) + '</span><span class="stat-label">views</span>' +
+        '<a class="dash-link" href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">Open card</a></div></article>';
+    }).join("") + "</div>";
     return html;
   }
   function tabHead(title, addAct, addLabel) {
     return '<div class="dash-tab-head"><h2>' + esc(title) + "</h2>" +
       (addAct ? '<button class="btn btn-rose" type="button" data-act="' + addAct + '">' + esc(addLabel) + "</button>" : "") + "</div>";
   }
+  function vendorRow(v) {
+    var counts = vendorCounts(v.id);
+    var owner = ownerState(v);
+    var actions = "";
+    if (isAdmin()) {
+      if (v.status !== "approved") actions += '<button class="btn btn-rose btn-small" data-act="approve" data-id="' + esc(v.id) + '">✓ Approve</button>';
+      if (v.status === "pending") actions += '<button class="btn btn-ghost btn-small" data-act="reject" data-id="' + esc(v.id) + '">Reject</button>';
+      if (v.status === "approved") actions += '<button class="btn btn-ghost btn-small" data-act="suspend" data-id="' + esc(v.id) + '">Suspend</button>';
+    }
+    actions += '<button class="btn btn-ghost btn-small" data-act="edit-vendor" data-id="' + esc(v.id) + '">' + (isAdmin() ? "Edit" : "Edit shop") + "</button>";
+    return '<article class="dash-row">' +
+      '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(v.name)) + "</span>" +
+      '<div class="dash-row-main"><span class="dash-row-title"><strong>' + esc(v.name) + "</strong> " + badge(v.status) + "</span>" +
+      '<span class="dash-meta">' + esc([v.location, v.whatsapp].filter(Boolean).join(" · ") || "No location yet") + "</span>" +
+      '<span class="dash-chips"><span class="badge">' + counts.products + " products</span>" +
+      '<span class="badge">' + counts.combos + " combos</span>" +
+      (isAdmin() ? '<span class="badge ' + owner.cls + '">' + owner.label + "</span>" : "") +
+      '<a class="dash-link" href="/vendors/' + encodeURIComponent(v.slug) + '">View shop</a></span>' +
+      (isAdmin() && v.ownerEmail ? '<span class="dash-meta">Owner: ' + esc(v.ownerEmail) + "</span>" : "") +
+      '</div><div class="row-actions dash-row-actions">' + actions + "</div></article>";
+  }
   function vendorsTab() {
-    var rows = visibleVendors().map(function (v) {
-      var actions = "";
-      if (isAdmin()) {
-        if (v.status !== "approved") actions += '<button class="btn btn-rose btn-small" data-act="approve" data-id="' + esc(v.id) + '">Approve</button>';
-        if (v.status === "pending") actions += '<button class="btn btn-ghost btn-small" data-act="reject" data-id="' + esc(v.id) + '">Reject</button>';
-        if (v.status === "approved") actions += '<button class="btn btn-ghost btn-small" data-act="suspend" data-id="' + esc(v.id) + '">Suspend</button>';
+    var list = visibleVendors();
+    var html = tabHead(isAdmin() ? "Vendors" : "My shop", isAdmin() ? "add-vendor" : "", "+ Add vendor");
+    if (isAdmin()) {
+      var counts = { all: list.length };
+      ["pending", "approved", "suspended", "rejected"].forEach(function (st) {
+        counts[st] = list.filter(function (v) { return v.status === st; }).length;
+      });
+      html += '<div class="dash-tools" role="group" aria-label="Filter vendors by status">' +
+        [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["suspended", "Suspended"], ["rejected", "Rejected"]]
+          .filter(function (f) { return f[0] === "all" || counts[f[0]] > 0; })
+          .map(function (f) {
+            var active = state.filters.vendorStatus === f[0];
+            return '<button type="button" class="chip' + (active ? " active" : "") + '" aria-pressed="' + active +
+              '" data-filter-status="' + f[0] + '">' + f[1] + " " + counts[f[0]] + "</button>";
+          }).join("") + "</div>";
+      if (state.filters.vendorStatus !== "all") {
+        list = list.filter(function (v) { return v.status === state.filters.vendorStatus; });
       }
-      actions += '<button class="btn btn-ghost btn-small" data-act="edit-vendor" data-id="' + esc(v.id) + '">' + (isAdmin() ? "Edit" : "Edit shop") + "</button>";
-      return "<tr><td><strong>" + esc(v.name) + '</strong><br><span class="muted">/vendors/' + esc(v.slug) + "</span></td>" +
-        "<td>" + esc(v.location || "") + "<br>" + esc(v.whatsapp || "") + (isAdmin() ? '<br><span class="muted">Owner: ' + esc(v.ownerEmail || "not set") + "</span>" : "") + "</td><td>" + badge(v.status) + "</td>" +
-        '<td><div class="row-actions">' + actions + "</div></td></tr>";
-    }).join("");
-    return tabHead(isAdmin() ? "Vendors" : "My shop", isAdmin() ? "add-vendor" : "", "+ Add vendor") +
-      '<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>City / WhatsApp</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">No vendors yet.</td></tr>') + "</tbody></table></div>";
+    }
+    if (!list.length) return html + emptyState(isAdmin() ? "No vendors here." : "No shop yet.", isAdmin() ? "add-vendor" : "", "+ Add vendor");
+    return html + '<div class="dash-list">' + list.map(vendorRow).join("") + "</div>";
   }
 
   function productsTab() {
-    var rows = visibleProducts().map(function (p) {
+    var list = visibleProducts();
+    var q = state.filters.productQ.trim().toLowerCase();
+    if (isAdmin() && state.filters.productVendor !== "all") {
+      list = list.filter(function (p) { return String(p.vendorId) === String(state.filters.productVendor); });
+    }
+    if (q) {
+      list = list.filter(function (p) {
+        var vendor = S.vendorById(state.db, p.vendorId);
+        return (p.name + " " + (p.category || "") + " " + (vendor ? vendor.name : "")).toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    var html = tabHead("Products", "add-product", "+ Add product") +
+      '<div class="dash-tools"><label class="dash-search"><span class="sr-only">Search products</span>' +
+      '<input id="product-search" type="search" placeholder="Search products…" value="' + esc(state.filters.productQ) + '" autocomplete="off"></label>' +
+      (isAdmin() ? '<label class="dash-select"><span class="sr-only">Filter by vendor</span><select id="product-vendor-filter">' +
+        '<option value="all">All vendors</option>' + vendorOptions(state.filters.productVendor) + "</select></label>" : "") +
+      '<span class="dash-count" role="status">' + list.length + " shown</span></div>";
+    if (!list.length) return html + emptyState(q ? "No products match your search." : "No products yet.", "add-product", "+ Add product");
+    return html + '<div class="dash-list">' + list.map(function (p) {
       var vendor = S.vendorById(state.db, p.vendorId);
-      return '<tr><td><img class="thumb" src="' + esc(S.imgSrc(p)) + '" alt=""></td>' +
-        "<td><strong>" + esc(p.name) + '</strong><br><span class="muted">' + esc(p.category || "") + (vendor ? " · " + esc(vendor.name) : "") + "</span></td>" +
-        "<td>" + esc(S.priceLabel(p)) + '</td><td><div class="row-actions">' +
-        '<button class="btn btn-ghost btn-small" data-act="edit-product" data-id="' + esc(p.id) + '">Edit</button></div></td></tr>';
-    }).join("");
-    return tabHead("Products", "add-product", "+ Add product") +
-      '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Product</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">No products yet. Tap Add product to create your first one.</td></tr>') + "</tbody></table></div>";
+      var src = S.imgSrc(p);
+      return '<article class="dash-row">' +
+        (src ? '<img class="thumb dash-thumb" src="' + esc(src) + '" alt="" loading="lazy">'
+             : '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(p.name)) + "</span>") +
+        '<div class="dash-row-main"><strong>' + esc(p.name) + "</strong>" +
+        '<span class="dash-meta">' + esc([p.category, isAdmin() && vendor ? vendor.name : ""].filter(Boolean).join(" · ")) + "</span></div>" +
+        '<div class="dash-row-side">' + priceHtml(S.priceLabel(p)) +
+        '<button class="btn btn-ghost btn-small" data-act="edit-product" data-id="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">Edit</button></div></article>';
+    }).join("") + "</div>";
   }
 
   function combosTab() {
-    var rows = visibleCombos().map(function (c) {
+    var list = visibleCombos();
+    var q = state.filters.comboQ.trim().toLowerCase();
+    if (q) {
+      list = list.filter(function (c) {
+        var vendor = S.vendorById(state.db, c.vendorId);
+        return (c.name + " " + (vendor ? vendor.name : "")).toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    var html = tabHead("Combos", "add-combo", "+ Add combo") +
+      '<div class="dash-tools"><label class="dash-search"><span class="sr-only">Search combos</span>' +
+      '<input id="combo-search" type="search" placeholder="Search combos…" value="' + esc(state.filters.comboQ) + '" autocomplete="off"></label>' +
+      '<span class="dash-count" role="status">' + list.length + " shown</span></div>";
+    if (!list.length) return html + emptyState(q ? "No combos match your search." : "No combos yet.", "add-combo", "+ Add combo");
+    return html + '<div class="dash-list">' + list.map(function (c) {
+      var vendor = S.vendorById(state.db, c.vendorId);
       var names = (c.items || []).map(function (id) { var p = S.productById(state.db, id); return p ? p.name : null; }).filter(Boolean);
-      return '<tr><td><img class="thumb" src="' + esc(S.imgSrc(c)) + '" alt=""></td>' +
-        "<td><strong>" + esc(c.name) + '</strong><br><span class="muted">' + esc(names.join(" + ")) + "</span></td>" +
-        "<td>" + esc(S.comboPriceLabel(state.db, c)) + "</td>" +
-        '<td><div class="row-actions"><button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '">Edit</button></div></td></tr>';
-    }).join("");
-    return tabHead("Combos", "add-combo", "+ Add combo") +
-      '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Combo</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">No combos yet. Tap Add combo to create your first one.</td></tr>') + "</tbody></table></div>";
+      var src = S.imgSrc(c);
+      return '<article class="dash-row">' +
+        (src ? '<img class="thumb dash-thumb" src="' + esc(src) + '" alt="" loading="lazy">'
+             : '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(c.name)) + "</span>") +
+        '<div class="dash-row-main"><strong>' + esc(c.name) + "</strong>" +
+        '<span class="dash-meta">' + esc([isAdmin() && vendor ? vendor.name : "", names.length + " items"].filter(Boolean).join(" · ")) + "</span>" +
+        '<span class="dash-meta dash-items">' + esc(names.join(" + ")) + "</span></div>" +
+        '<div class="dash-row-side">' + priceHtml(S.comboPriceLabel(state.db, c)) +
+        '<button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '" aria-label="Edit ' + esc(c.name) + '">Edit</button></div></article>';
+    }).join("") + "</div>";
   }
 
   // ---------- One shared edit modal (never nested) ----------
@@ -485,7 +695,7 @@
             return '<option value="' + o[0] + '"' + ((v.cover || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
           }).join("") + "</select></div>" +
         '<div class="field"><label for="m-desc">About the shop (profile bio)</label><textarea id="m-desc" name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
-        (isAdmin() ? '<div class="field"><label for="m-owner">Owner email (for claiming this shop)</label><input id="m-owner" name="ownerEmail" type="email" maxlength="160" placeholder="owner@example.com" value="' + esc(v.ownerEmail || "") + '"><p class="muted">The owner signs up with this exact email to take over this shop. Leave blank until you know it. Changing it unlinks the previous owner.</p></div>' : "") +
+        (isAdmin() ? '<div class="field"><label for="m-owner">Owner email (for claiming this shop)</label><input id="m-owner" name="ownerEmail" type="email" maxlength="160" placeholder="owner@example.com" value="' + esc(v.ownerEmail || "") + '"><p class="muted">Owner signs up with this exact email to claim the shop.</p></div>' : "") +
         (isAdmin() ? '<div class="field"><label for="m-status">Status</label><select id="m-status" name="status">' +
           ["pending", "approved", "suspended", "rejected"].map(function (s) {
             return '<option value="' + s + '"' + ((v.status || "approved") === s ? " selected" : "") + ">" + s + "</option>";
@@ -501,7 +711,7 @@
         '<div class="field"><label for="m-name">Product name</label><input id="m-name" name="name" required maxlength="100" value="' + esc(v.name || "") + '"></div>' +
         '<div class="form-row"><div class="field"><label for="m-category">Category</label><select id="m-category" name="category">' +
         CATEGORIES.map(function (c) { return '<option value="' + esc(c) + '"' + (v.category === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
-        '</select></div><div class="field"><label for="m-price">Price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Leave empty for WhatsApp price"></div></div>';
+        '</select></div><div class="field"><label for="m-price">Price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Optional"></div></div>';
     }
     // combo
     var vendorId = v.vendorId || (isAdmin() ? (visibleVendors()[0] || {}).id : state.session.vendorId);
@@ -513,7 +723,7 @@
     return (isAdmin() ? '<div class="field"><label for="m-vendor">Vendor</label><select id="m-vendor" name="vendorId">' + vendorOptions(vendorId) + "</select></div>" : "") +
       '<div class="field"><label for="m-name">Combo name</label><input id="m-name" name="name" required maxlength="80" value="' + esc(v.name || "") + '" placeholder="Her Birthday Glow"></div>' +
       '<div class="field"><label for="m-desc">Description</label><input id="m-desc" name="description" maxlength="160" value="' + esc(v.description || "") + '"></div>' +
-      '<div class="field"><label for="m-price">Combo price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Leave empty to add up item prices"><p class="muted">Your price for the whole combo. Leave empty and the site adds up the item prices, or shows Get price on WhatsApp if any item has no price yet.</p></div>' +
+      '<div class="field"><label for="m-price">Combo price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Leave empty to add up item prices"><p class="muted">Empty = item prices added up.</p></div>' +
       '<div class="field"><label>Items in this combo (tick 2 or more)</label><div class="modal-check-list">' +
       (checks || '<span class="muted">Add products first, then build combos from them.</span>') + "</div></div>";
   }
