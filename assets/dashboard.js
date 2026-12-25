@@ -19,7 +19,8 @@
     tab: "overview",
     cardStats: null, // admin card usage from /api/cards?action=stats
     cardStatsError: "",
-    editing: null, // {entity, id}
+    modal: null, // {entity, id, confirmDelete, error, busy, draft, trigger}
+    modalFocus: false,
     notice: null // {type,text}
   };
 
@@ -197,7 +198,7 @@
     notice("success", "Demo shop created and pending approval. Log in as the demo admin to approve it, then come back as this vendor.");
     return Promise.resolve();
   }
-  function logout() { state.session = null; state.tab = "overview"; state.editing = null; persistSession(); render(); }
+  function logout() { state.session = null; state.tab = "overview"; state.modal = null; persistSession(); render(); }
 
   // ---------- Rendering: auth ----------
   function renderAuth() {
@@ -324,15 +325,17 @@
     if (state.tab === "combos") html += combosTab();
     if (state.tab === "cards" && isAdmin()) html += cardsTab();
 
-    root.innerHTML = html;
+    root.innerHTML = html + modalHtml();
+    document.body.classList.toggle("modal-open", !!state.modal);
     document.getElementById("logout-btn").addEventListener("click", logout);
     Array.prototype.forEach.call(root.querySelectorAll("[data-tab]"), function (btn) {
       btn.addEventListener("click", function () {
-        state.tab = btn.getAttribute("data-tab"); state.editing = null; state.notice = null; render();
+        state.tab = btn.getAttribute("data-tab"); state.modal = null; state.notice = null; render();
         if (state.tab === "cards") loadCardStats();
       });
     });
     bindTab();
+    bindModal();
   }
 
   function loadCardStats() {
@@ -372,6 +375,10 @@
       "</tbody></table></div>";
     return html;
   }
+  function tabHead(title, addAct, addLabel) {
+    return '<div class="dash-tab-head"><h2>' + esc(title) + "</h2>" +
+      (addAct ? '<button class="btn btn-rose" type="button" data-act="' + addAct + '">' + esc(addLabel) + "</button>" : "") + "</div>";
+  }
   function vendorsTab() {
     var rows = visibleVendors().map(function (v) {
       var actions = "";
@@ -380,38 +387,14 @@
         if (v.status === "pending") actions += '<button class="btn btn-ghost btn-small" data-act="reject" data-id="' + esc(v.id) + '">Reject</button>';
         if (v.status === "approved") actions += '<button class="btn btn-ghost btn-small" data-act="suspend" data-id="' + esc(v.id) + '">Suspend</button>';
       }
-      actions += '<button class="btn btn-ghost btn-small" data-act="edit-vendor" data-id="' + esc(v.id) + '">Edit</button>';
-      if (isAdmin()) actions += '<button class="btn btn-danger btn-small" data-act="delete-vendor" data-id="' + esc(v.id) + '">Delete</button>';
+      actions += '<button class="btn btn-ghost btn-small" data-act="edit-vendor" data-id="' + esc(v.id) + '">' + (isAdmin() ? "Edit" : "Edit shop") + "</button>";
       return "<tr><td><strong>" + esc(v.name) + '</strong><br><span class="muted">/vendors/' + esc(v.slug) + "</span></td>" +
         "<td>" + esc(v.location || "") + "<br>" + esc(v.whatsapp || "") + (isAdmin() ? '<br><span class="muted">Owner: ' + esc(v.ownerEmail || "not set") + "</span>" : "") + "</td><td>" + badge(v.status) + "</td>" +
         '<td><div class="row-actions">' + actions + "</div></td></tr>";
     }).join("");
-    var editing = state.editing && state.editing.entity === "vendor"
-      ? state.db.vendors.filter(function (v) { return String(v.id) === String(state.editing.id); })[0] : null;
-    var form = "";
-    if (isAdmin() || editing) {
-      var v = editing || {};
-      form = '<form class="form-card" id="vendor-form" style="margin-top:24px"><h2>' + (editing ? "Edit vendor" : "Add vendor") + "</h2>" +
-        '<div class="field"><label>Business name</label><input name="name" required maxlength="80" value="' + esc(v.name || "") + '"></div>' +
-        '<div class="form-row"><div class="field"><label>City / State</label><input name="location" maxlength="80" value="' + esc(v.location || "") + '"></div>' +
-        '<div class="field"><label>WhatsApp number</label><input name="whatsapp" maxlength="20" value="' + esc(v.whatsapp || "") + '"></div></div>' +
-        '<div class="field"><label>Areas you deliver to</label><input name="deliveryAreas" maxlength="120" value="' + esc(v.deliveryAreas || "") + '"></div>' +
-        '<div class="field"><label>Profile tagline</label><input name="tagline" maxlength="90" placeholder="One line shown on your profile" value="' + esc(v.tagline || "") + '"></div>' +
-        '<div class="field"><label>Profile cover colour</label><select name="cover">' +
-          [["", "Auto"], ["rose", "Rose"], ["plum", "Plum"], ["gold", "Gold"], ["olive", "Olive"]].map(function (o) {
-            return '<option value="' + o[0] + '"' + ((v.cover || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
-          }).join("") + "</select></div>" +
-        '<div class="field"><label>About the shop (profile bio)</label><textarea name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
-        (isAdmin() ? '<div class="field"><label>Owner email (for claiming this shop)</label><input name="ownerEmail" type="email" maxlength="160" placeholder="owner@example.com" value="' + esc(v.ownerEmail || "") + '"><p class="muted">The owner signs up with this exact email to take over this shop. Leave blank until you know it. Changing it unlinks the previous owner.</p></div>' : "") +
-        (isAdmin() ? '<div class="field"><label>Status</label><select name="status">' +
-          ["pending", "approved", "suspended", "rejected"].map(function (s) {
-            return '<option value="' + s + '"' + ((v.status || "approved") === s ? " selected" : "") + ">" + s + "</option>";
-          }).join("") + "</select></div>" : "") +
-        '<div class="row-actions"><button class="btn btn-wa" type="submit">' + (editing ? "Save vendor" : "Add vendor") + "</button>" +
-        (editing ? '<button class="btn btn-ghost" type="button" id="cancel-edit">Cancel</button>' : "") + "</div></form>";
-    }
-    return '<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>City / WhatsApp</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">No vendors yet.</td></tr>') + "</tbody></table></div>" + form;
+    return tabHead(isAdmin() ? "Vendors" : "My shop", isAdmin() ? "add-vendor" : "", "+ Add vendor") +
+      '<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>City / WhatsApp</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4">No vendors yet.</td></tr>') + "</tbody></table></div>";
   }
 
   function productsTab() {
@@ -420,24 +403,11 @@
       return '<tr><td><img class="thumb" src="' + esc(S.imgSrc(p)) + '" alt=""></td>' +
         "<td><strong>" + esc(p.name) + '</strong><br><span class="muted">' + esc(p.category || "") + (vendor ? " · " + esc(vendor.name) : "") + "</span></td>" +
         "<td>" + esc(S.priceLabel(p)) + '</td><td><div class="row-actions">' +
-        '<button class="btn btn-ghost btn-small" data-act="edit-product" data-id="' + esc(p.id) + '">Edit</button>' +
-        '<button class="btn btn-danger btn-small" data-act="delete-product" data-id="' + esc(p.id) + '">Delete</button></div></td></tr>';
+        '<button class="btn btn-ghost btn-small" data-act="edit-product" data-id="' + esc(p.id) + '">Edit</button></div></td></tr>';
     }).join("");
-    var editing = state.editing && state.editing.entity === "product"
-      ? state.db.products.filter(function (p) { return String(p.id) === String(state.editing.id); })[0] : null;
-    var p = editing || {};
-    var form = '<form class="form-card" id="product-form" style="margin-top:24px"><h2>' + (editing ? "Edit product" : "Add product") + "</h2>" +
-      (isAdmin() ? '<div class="field"><label>Vendor</label><select name="vendorId">' + vendorOptions(p.vendorId) + "</select></div>" : "") +
-      '<div class="field"><label>Product name</label><input name="name" required maxlength="100" value="' + esc(p.name || "") + '"></div>' +
-      '<div class="form-row"><div class="field"><label>Category</label><select name="category">' +
-      CATEGORIES.map(function (c) { return '<option value="' + esc(c) + '"' + (p.category === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
-      '</select></div><div class="field"><label>Price in naira (optional)</label><input name="price" type="number" min="0" step="1" value="' + esc(p.price == null ? "" : p.price) + '" placeholder="Leave empty for WhatsApp price"></div></div>' +
-      '<div class="field"><label>Photo</label><input name="photo" type="file" accept="image/*">' +
-      (editing && S.imgSrc(p) ? '<p class="muted">Current photo stays unless you choose a new one.</p>' : "") + "</div>" +
-      '<div class="row-actions"><button class="btn btn-wa" type="submit">' + (editing ? "Save product" : "Add product") + "</button>" +
-      (editing ? '<button class="btn btn-ghost" type="button" id="cancel-edit">Cancel</button>' : "") + "</div></form>";
-    return '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Product</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">No products yet. Add your first product below.</td></tr>') + "</tbody></table></div>" + form;
+    return tabHead("Products", "add-product", "+ Add product") +
+      '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Product</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4">No products yet. Tap Add product to create your first one.</td></tr>') + "</tbody></table></div>";
   }
 
   function combosTab() {
@@ -446,29 +416,282 @@
       return '<tr><td><img class="thumb" src="' + esc(S.imgSrc(c)) + '" alt=""></td>' +
         "<td><strong>" + esc(c.name) + '</strong><br><span class="muted">' + esc(names.join(" + ")) + "</span></td>" +
         "<td>" + esc(S.comboPriceLabel(state.db, c)) + "</td>" +
-        '<td><div class="row-actions"><button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '">Edit</button>' +
-        '<button class="btn btn-danger btn-small" data-act="delete-combo" data-id="' + esc(c.id) + '">Delete</button></div></td></tr>';
+        '<td><div class="row-actions"><button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '">Edit</button></div></td></tr>';
     }).join("");
-    var editing = state.editing && state.editing.entity === "combo"
-      ? state.db.combos.filter(function (c) { return String(c.id) === String(state.editing.id); })[0] : null;
-    var c = editing || {};
-    var vendorId = c.vendorId || (isAdmin() ? (visibleVendors()[0] || {}).id : state.session.vendorId);
+    return tabHead("Combos", "add-combo", "+ Add combo") +
+      '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Combo</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4">No combos yet. Tap Add combo to create your first one.</td></tr>') + "</tbody></table></div>";
+  }
+
+  // ---------- One shared edit modal (never nested) ----------
+  // Add/Edit for products, combos and vendors all reuse this single
+  // modal shell. Delete is a two-step state inside the same modal,
+  // never a second dialog, confirm() or alert().
+  var modalPhotoPromise = null;
+  function modalList(entity) {
+    return entity === "vendor" ? state.db.vendors : entity === "product" ? state.db.products : state.db.combos;
+  }
+  function modalExisting() {
+    if (!state.modal || !state.modal.id) return null;
+    return modalList(state.modal.entity).filter(function (x) { return String(x.id) === String(state.modal.id); })[0] || null;
+  }
+  function modalValues() {
+    return Object.assign({}, modalExisting() || {}, (state.modal && state.modal.draft) || {});
+  }
+  function openModal(entity, id, triggerBtn) {
+    state.modal = {
+      entity: entity, id: id || null, confirmDelete: false,
+      error: "", busy: false, draft: null,
+      trigger: triggerBtn ? { act: triggerBtn.getAttribute("data-act"), id: triggerBtn.getAttribute("data-id") } : null
+    };
+    state.modalFocus = true;
+    state.notice = null;
+    render();
+  }
+  function closeModal() {
+    var trigger = state.modal && state.modal.trigger;
+    state.modal = null;
+    render();
+    if (trigger && trigger.act) {
+      var sel = '[data-act="' + trigger.act + '"]' + (trigger.id ? '[data-id="' + trigger.id + '"]' : "");
+      var btn = root.querySelector(sel);
+      if (btn) btn.focus();
+    }
+  }
+  function captureDraft() {
+    var form = document.getElementById("modal-form");
+    if (!form || !state.modal) return;
+    var fd = new FormData(form);
+    var draft = Object.assign({}, state.modal.draft || {});
+    ["name", "location", "whatsapp", "deliveryAreas", "tagline", "cover", "description",
+     "ownerEmail", "status", "vendorId", "category", "price"].forEach(function (key) {
+      var val = fd.get(key);
+      if (val !== null) draft[key] = String(val);
+    });
+    if (state.modal.entity === "combo") draft.items = fd.getAll("items").map(String);
+    state.modal.draft = draft;
+  }
+  function modalFields() {
+    var entity = state.modal.entity;
+    var v = modalValues();
+    if (entity === "vendor") {
+      return '<div class="field"><label for="m-name">Business name</label><input id="m-name" name="name" required maxlength="80" value="' + esc(v.name || "") + '"></div>' +
+        '<div class="form-row"><div class="field"><label for="m-location">City / State</label><input id="m-location" name="location" maxlength="80" value="' + esc(v.location || "") + '"></div>' +
+        '<div class="field"><label for="m-whatsapp">WhatsApp number</label><input id="m-whatsapp" name="whatsapp" maxlength="20" value="' + esc(v.whatsapp || "") + '"></div></div>' +
+        '<div class="field"><label for="m-delivery">Areas you deliver to</label><input id="m-delivery" name="deliveryAreas" maxlength="120" value="' + esc(v.deliveryAreas || "") + '"></div>' +
+        '<div class="field"><label for="m-tagline">Profile tagline</label><input id="m-tagline" name="tagline" maxlength="90" placeholder="One line shown on your profile" value="' + esc(v.tagline || "") + '"></div>' +
+        '<div class="field"><label for="m-cover">Profile cover colour</label><select id="m-cover" name="cover">' +
+          [["", "Auto"], ["rose", "Rose"], ["plum", "Plum"], ["gold", "Gold"], ["olive", "Olive"]].map(function (o) {
+            return '<option value="' + o[0] + '"' + ((v.cover || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+          }).join("") + "</select></div>" +
+        '<div class="field"><label for="m-desc">About the shop (profile bio)</label><textarea id="m-desc" name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
+        (isAdmin() ? '<div class="field"><label for="m-owner">Owner email (for claiming this shop)</label><input id="m-owner" name="ownerEmail" type="email" maxlength="160" placeholder="owner@example.com" value="' + esc(v.ownerEmail || "") + '"><p class="muted">The owner signs up with this exact email to take over this shop. Leave blank until you know it. Changing it unlinks the previous owner.</p></div>' : "") +
+        (isAdmin() ? '<div class="field"><label for="m-status">Status</label><select id="m-status" name="status">' +
+          ["pending", "approved", "suspended", "rejected"].map(function (s) {
+            return '<option value="' + s + '"' + ((v.status || "approved") === s ? " selected" : "") + ">" + s + "</option>";
+          }).join("") + "</select></div>" : "");
+    }
+    if (entity === "product") {
+      var preview = v.image || S.imgSrc(v) || "";
+      return (isAdmin() ? '<div class="field"><label for="m-vendor">Vendor</label><select id="m-vendor" name="vendorId">' + vendorOptions(v.vendorId) + "</select></div>" : "") +
+        '<div class="field"><label>Photo</label>' +
+        '<img id="m-photo-preview" class="modal-photo-preview' + (preview ? "" : " hidden") + '" src="' + esc(preview) + '" alt="Product photo preview">' +
+        '<input id="m-photo" name="photo" type="file" accept="image/*" aria-label="Upload product photo">' +
+        '<p class="muted">' + (preview ? "Current photo stays unless you choose a new one." : "Choose a clear photo of the product.") + "</p></div>" +
+        '<div class="field"><label for="m-name">Product name</label><input id="m-name" name="name" required maxlength="100" value="' + esc(v.name || "") + '"></div>' +
+        '<div class="form-row"><div class="field"><label for="m-category">Category</label><select id="m-category" name="category">' +
+        CATEGORIES.map(function (c) { return '<option value="' + esc(c) + '"' + (v.category === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
+        '</select></div><div class="field"><label for="m-price">Price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Leave empty for WhatsApp price"></div></div>';
+    }
+    // combo
+    var vendorId = v.vendorId || (isAdmin() ? (visibleVendors()[0] || {}).id : state.session.vendorId);
     var pool = state.db.products.filter(function (p) { return isAdmin() ? true : String(p.vendorId) === String(state.session.vendorId); });
     var checks = pool.map(function (p) {
-      var checked = (c.items || []).map(String).indexOf(String(p.id)) !== -1;
-      return '<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" name="items" value="' + esc(p.id) + '"' + (checked ? " checked" : "") + "> " + esc(p.name) + "</label>";
+      var checked = (v.items || []).map(String).indexOf(String(p.id)) !== -1;
+      return '<label class="modal-check"><input type="checkbox" name="items" value="' + esc(p.id) + '"' + (checked ? " checked" : "") + "> " + esc(p.name) + "</label>";
     }).join("");
-    var form = '<form class="form-card" id="combo-form" style="margin-top:24px;max-width:720px"><h2>' + (editing ? "Edit combo" : "Create combo") + "</h2>" +
-      (isAdmin() ? '<div class="field"><label>Vendor</label><select name="vendorId">' + vendorOptions(vendorId) + "</select></div>" : "") +
-      '<div class="field"><label>Combo name</label><input name="name" required maxlength="80" value="' + esc(c.name || "") + '" placeholder="Her Birthday Glow"></div>' +
-      '<div class="field"><label>Description</label><input name="description" maxlength="160" value="' + esc(c.description || "") + '"></div>' +
-      '<div class="field"><label>Combo price in naira (optional)</label><input name="price" type="number" min="0" step="1" value="' + esc(c.price == null ? "" : c.price) + '" placeholder="Leave empty to add up item prices"><p class="muted">Your price for the whole combo. Leave empty and the site adds up the item prices, or shows Get price on WhatsApp if any item has no price yet.</p></div>' +
-      '<div class="field"><label>Items in this combo (tick 2 or more)</label><div style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px 14px">' +
-      (checks || '<span class="muted">Add products first, then build combos from them.</span>') + "</div></div>" +
-      '<div class="row-actions"><button class="btn btn-wa" type="submit">' + (editing ? "Save combo" : "Create combo") + "</button>" +
-      (editing ? '<button class="btn btn-ghost" type="button" id="cancel-edit">Cancel</button>' : "") + "</div></form>";
-    return '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Combo</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">No combos yet. Create your first combo below.</td></tr>') + "</tbody></table></div>" + form;
+    return (isAdmin() ? '<div class="field"><label for="m-vendor">Vendor</label><select id="m-vendor" name="vendorId">' + vendorOptions(vendorId) + "</select></div>" : "") +
+      '<div class="field"><label for="m-name">Combo name</label><input id="m-name" name="name" required maxlength="80" value="' + esc(v.name || "") + '" placeholder="Her Birthday Glow"></div>' +
+      '<div class="field"><label for="m-desc">Description</label><input id="m-desc" name="description" maxlength="160" value="' + esc(v.description || "") + '"></div>' +
+      '<div class="field"><label for="m-price">Combo price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Leave empty to add up item prices"><p class="muted">Your price for the whole combo. Leave empty and the site adds up the item prices, or shows Get price on WhatsApp if any item has no price yet.</p></div>' +
+      '<div class="field"><label>Items in this combo (tick 2 or more)</label><div class="modal-check-list">' +
+      (checks || '<span class="muted">Add products first, then build combos from them.</span>') + "</div></div>";
+  }
+  function modalHtml() {
+    if (!state.modal) return "";
+    var m = state.modal;
+    var existing = modalExisting();
+    var labels = { product: "product", combo: "combo", vendor: isAdmin() ? "vendor" : "shop" };
+    var title = (existing ? "Edit " : "Add ") + labels[m.entity];
+    var canDelete = !!existing && (m.entity !== "vendor" || isAdmin());
+    var busy = m.busy ? " disabled" : "";
+    var footer;
+    if (m.confirmDelete && canDelete) {
+      footer = '<button class="btn btn-ghost" type="button" data-modal="keep"' + busy + ">Keep " + labels[m.entity] + "</button>" +
+        '<span style="flex:1"></span>' +
+        '<button class="btn btn-danger" type="button" data-modal="confirm-delete"' + busy + ">" + (m.busy ? "Deleting…" : "Yes, delete") + "</button>";
+    } else {
+      footer = (canDelete ? '<button class="btn btn-danger" type="button" data-modal="delete"' + busy + ">Delete</button>" : "") +
+        '<span style="flex:1"></span>' +
+        '<button class="btn btn-ghost" type="button" data-modal="close"' + busy + ">Cancel</button>" +
+        '<button class="btn btn-wa" type="submit"' + busy + ">" + (m.busy ? "Saving…" : "Save " + labels[m.entity]) + "</button>";
+    }
+    return '<div class="dash-modal-overlay" id="dash-modal-overlay">' +
+      '<form class="dash-modal" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="dash-modal-title">' +
+      '<div class="dash-modal-head"><h2 id="dash-modal-title">' + esc(title) + "</h2>" +
+      '<button class="dash-modal-x" type="button" data-modal="close" aria-label="Close"' + busy + ">×</button></div>" +
+      '<div class="dash-modal-body">' +
+      (m.error ? '<div class="notice error" role="alert">' + esc(m.error) + "</div>" : "") +
+      (m.confirmDelete && canDelete
+        ? '<div class="notice error" role="alert"><strong>Delete ' + esc(existing.name || labels[m.entity]) + "?</strong> This cannot be undone." +
+          (m.entity === "vendor" ? " Their products and combos will also be removed." : "") + "</div>"
+        : "") +
+      modalFields() +
+      '</div><div class="dash-modal-footer">' + footer + "</div></form></div>";
+  }
+  function modalFail(err) {
+    if (!state.modal) { notice("error", err.message); render(); return; }
+    state.modal.busy = false;
+    state.modal.error = err.message;
+    render();
+  }
+  function submitModal(e) {
+    e.preventDefault();
+    if (!state.modal || state.modal.busy || state.modal.confirmDelete) return;
+    captureDraft();
+    var m = state.modal;
+    var v = modalValues();
+    var existing = modalExisting();
+    var priceRaw = v.price == null ? "" : String(v.price).trim();
+    if ((m.entity === "product" || m.entity === "combo") && priceRaw !== "" &&
+        (!isFinite(Number(priceRaw)) || Number(priceRaw) < 0)) {
+      m.error = "Enter a valid price in naira, or leave it empty.";
+      render();
+      return;
+    }
+    if (m.entity === "combo" && (v.items || []).length < 2) {
+      m.error = "Tick at least 2 items for a combo.";
+      render();
+      return;
+    }
+    m.busy = true;
+    m.error = "";
+    render();
+    var photoReady = modalPhotoPromise || Promise.resolve(null);
+    photoReady.then(function () {
+      var vals = modalValues();
+      var data;
+      if (m.entity === "vendor") {
+        data = {
+          name: String(vals.name || "").trim(),
+          location: String(vals.location || "").trim(),
+          whatsapp: String(vals.whatsapp || "").trim(),
+          deliveryAreas: String(vals.deliveryAreas || "").trim(),
+          tagline: String(vals.tagline || "").trim(),
+          cover: String(vals.cover || "").trim(),
+          description: String(vals.description || "").trim()
+        };
+        if (isAdmin()) {
+          data.status = String(vals.status || "approved");
+          data.ownerEmail = String(vals.ownerEmail || "").trim().toLowerCase();
+        }
+        if (existing) data.id = existing.id;
+        else { data.id = uid("vendor"); data.slug = slugify(data.name); data.photo = ""; data.image = ""; data.imageKey = ""; }
+      } else if (m.entity === "product") {
+        data = {
+          name: String(vals.name || "").trim(),
+          category: String(vals.category || "Other"),
+          price: priceRaw === "" ? null : Number(priceRaw),
+          vendorId: isAdmin() ? String(vals.vendorId) : state.session.vendorId,
+          image: vals.image || (existing ? existing.image || "" : ""),
+          imageKey: existing && !vals.image ? existing.imageKey || "" : ""
+        };
+        data.id = existing ? existing.id : uid("product");
+      } else {
+        var items = (vals.items || []).map(String);
+        var first = S.productById(state.db, items[0]);
+        data = {
+          name: String(vals.name || "").trim(),
+          description: String(vals.description || "").trim(),
+          price: priceRaw === "" ? null : Number(priceRaw),
+          vendorId: isAdmin() ? String(vals.vendorId) : state.session.vendorId,
+          items: items,
+          image: first && first.image ? first.image : (existing ? existing.image || "" : ""),
+          imageKey: first && !first.image ? first.imageKey || "" : (existing ? existing.imageKey || "" : "")
+        };
+        data.id = existing ? existing.id : uid("combo");
+      }
+      return mutate(m.entity, existing ? "update" : "create", data);
+    }).then(function () {
+      var msgs = {
+        product: "Product saved. It now shows in the shop.",
+        combo: "Combo saved.",
+        vendor: "Vendor saved."
+      };
+      state.modal = null;
+      notice("success", msgs[m.entity]);
+      render();
+    }).catch(modalFail);
+  }
+  function deleteFromModal() {
+    if (!state.modal || state.modal.busy) return;
+    var m = state.modal;
+    var existing = modalExisting();
+    if (!existing) return;
+    m.busy = true;
+    m.error = "";
+    render();
+    mutate(m.entity, "delete", { id: existing.id }).then(function () {
+      state.modal = null;
+      notice("success", m.entity + " deleted.");
+      render();
+    }).catch(modalFail);
+  }
+  function bindModal() {
+    var overlay = document.getElementById("dash-modal-overlay");
+    if (!overlay || !state.modal) return;
+    overlay.addEventListener("click", function (e) {
+      if (e.target === overlay && !state.modal.busy) closeModal();
+    });
+    Array.prototype.forEach.call(overlay.querySelectorAll("[data-modal]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var act = btn.getAttribute("data-modal");
+        if (state.modal.busy) return;
+        if (act === "close") closeModal();
+        else if (act === "delete") {
+          captureDraft();
+          state.modal.confirmDelete = true;
+          state.modal.error = "";
+          render();
+          var keep = root.querySelector('[data-modal="keep"]');
+          if (keep) keep.focus();
+        } else if (act === "keep") {
+          state.modal.confirmDelete = false;
+          render();
+        } else if (act === "confirm-delete") deleteFromModal();
+      });
+    });
+    var form = document.getElementById("modal-form");
+    if (form) form.addEventListener("submit", submitModal);
+    var photo = document.getElementById("m-photo");
+    if (photo) photo.addEventListener("change", function () {
+      var file = photo.files && photo.files[0];
+      if (!file) return;
+      modalPhotoPromise = compressImage(file).then(function (image) {
+        if (!state.modal) return;
+        state.modal.draft = Object.assign({}, state.modal.draft || {}, { image: image });
+        var preview = document.getElementById("m-photo-preview");
+        if (preview) { preview.src = image; preview.classList.remove("hidden"); }
+      }).catch(function (err) {
+        captureDraft();
+        if (state.modal) { state.modal.error = err.message; render(); }
+      });
+    });
+    if (state.modalFocus) {
+      state.modalFocus = false;
+      var first = overlay.querySelector('input:not([type="file"]):not([type="checkbox"]), select, textarea');
+      if (first) first.focus();
+    }
   }
 
   function compressImage(file) {
@@ -495,92 +718,15 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-act]"), function (btn) {
       btn.addEventListener("click", function () {
         var act = btn.getAttribute("data-act"), id = btn.getAttribute("data-id");
-        var done = function (msg) { return function () { notice("success", msg); state.editing = null; render(); }; };
+        var done = function (msg) { return function () { notice("success", msg); render(); }; };
         var fail = function (err) { notice("error", err.message); render(); };
         if (act === "approve") mutate("vendor", "update", { id: id, status: "approved" }).then(done("Vendor approved. Their shop is now public.")).catch(fail);
         else if (act === "reject") mutate("vendor", "update", { id: id, status: "rejected" }).then(done("Vendor rejected.")).catch(fail);
         else if (act === "suspend") mutate("vendor", "update", { id: id, status: "suspended" }).then(done("Vendor suspended. Their shop is hidden.")).catch(fail);
-        else if (act === "edit-vendor") { state.editing = { entity: "vendor", id: id }; render(); }
-        else if (act === "edit-product") { state.editing = { entity: "product", id: id }; render(); }
-        else if (act === "edit-combo") { state.editing = { entity: "combo", id: id }; render(); }
-        else if (act.indexOf("delete-") === 0) {
-          var entity = act.replace("delete-", "");
-          if (confirm("Delete this " + entity + "? This cannot be undone.")) {
-            mutate(entity, "delete", { id: id }).then(done(entity + " deleted.")).catch(fail);
-          }
-        }
+        else if (act === "add-vendor" || act === "edit-vendor") openModal("vendor", act === "add-vendor" ? null : id, btn);
+        else if (act === "add-product" || act === "edit-product") openModal("product", act === "add-product" ? null : id, btn);
+        else if (act === "add-combo" || act === "edit-combo") openModal("combo", act === "add-combo" ? null : id, btn);
       });
-    });
-    var cancel = document.getElementById("cancel-edit");
-    if (cancel) cancel.addEventListener("click", function () { state.editing = null; render(); });
-
-    var vendorForm = document.getElementById("vendor-form");
-    if (vendorForm) vendorForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var fd = new FormData(vendorForm);
-      var editing = state.editing && state.editing.entity === "vendor";
-      var data = {
-        name: String(fd.get("name") || "").trim(),
-        location: String(fd.get("location") || "").trim(),
-        whatsapp: String(fd.get("whatsapp") || "").trim(),
-        deliveryAreas: String(fd.get("deliveryAreas") || "").trim(),
-        tagline: String(fd.get("tagline") || "").trim(),
-        cover: String(fd.get("cover") || "").trim(),
-        description: String(fd.get("description") || "").trim()
-      };
-      if (isAdmin()) { data.status = String(fd.get("status") || "approved"); data.ownerEmail = String(fd.get("ownerEmail") || "").trim().toLowerCase(); }
-      if (editing) data.id = state.editing.id;
-      else { data.id = uid("vendor"); data.slug = slugify(data.name); data.photo = ""; data.image = ""; data.imageKey = ""; }
-      mutate("vendor", editing ? "update" : "create", data)
-        .then(function () { notice("success", "Vendor saved."); state.editing = null; render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
-    });
-
-    var productForm = document.getElementById("product-form");
-    if (productForm) productForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var fd = new FormData(productForm);
-      var editing = state.editing && state.editing.entity === "product";
-      var existing = editing ? state.db.products.filter(function (p) { return String(p.id) === String(state.editing.id); })[0] : null;
-      compressImage(fd.get("photo") && fd.get("photo").size ? fd.get("photo") : null).then(function (image) {
-        var priceRaw = String(fd.get("price") || "").trim();
-        var data = {
-          name: String(fd.get("name") || "").trim(),
-          category: String(fd.get("category") || "Other"),
-          price: priceRaw === "" ? null : Number(priceRaw),
-          vendorId: isAdmin() ? String(fd.get("vendorId")) : state.session.vendorId,
-          image: image || (existing ? existing.image || "" : ""),
-          imageKey: existing && !image ? existing.imageKey || "" : ""
-        };
-        if (editing) data.id = state.editing.id; else data.id = uid("product");
-        return mutate("product", editing ? "update" : "create", data);
-      }).then(function () { notice("success", "Product saved. It now shows in the shop."); state.editing = null; render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
-    });
-
-    var comboForm = document.getElementById("combo-form");
-    if (comboForm) comboForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var fd = new FormData(comboForm);
-      var items = fd.getAll("items").map(String);
-      if (items.length < 2) { notice("error", "Tick at least 2 items for a combo."); render(); return; }
-      var editing = state.editing && state.editing.entity === "combo";
-      var existing = editing ? state.db.combos.filter(function (c) { return String(c.id) === String(state.editing.id); })[0] : null;
-      var first = S.productById(state.db, items[0]);
-      var comboPriceRaw = String(fd.get("price") || "").trim();
-      var data = {
-        name: String(fd.get("name") || "").trim(),
-        description: String(fd.get("description") || "").trim(),
-        price: comboPriceRaw === "" ? null : Number(comboPriceRaw),
-        vendorId: isAdmin() ? String(fd.get("vendorId")) : state.session.vendorId,
-        items: items,
-        image: first && first.image ? first.image : (existing ? existing.image || "" : ""),
-        imageKey: first && !first.image ? first.imageKey || "" : (existing ? existing.imageKey || "" : "")
-      };
-      if (editing) data.id = state.editing.id; else data.id = uid("combo");
-      mutate("combo", editing ? "update" : "create", data)
-        .then(function () { notice("success", "Combo saved."); state.editing = null; render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
     });
   }
 
@@ -597,10 +743,27 @@
     document.getElementById("logout-btn").addEventListener("click", logout);
   }
   function render() {
+    if (!state.modal) document.body.classList.remove("modal-open");
     if (!state.session) renderAuth();
     else if (ADMIN_PAGE !== isAdmin()) renderWrongRole();
     else renderDashboard();
   }
+
+  document.addEventListener("keydown", function (e) {
+    if (!state.modal) return;
+    if (e.key === "Escape" && !state.modal.busy) { closeModal(); return; }
+    if (e.key !== "Tab") return;
+    var overlay = document.getElementById("dash-modal-overlay");
+    if (!overlay) return;
+    var focusables = Array.prototype.filter.call(
+      overlay.querySelectorAll("button, input, select, textarea, a[href]"),
+      function (el) { return !el.disabled && el.offsetParent !== null; }
+    );
+    if (!focusables.length) return;
+    var first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   // ---------- Boot ----------
   restoreSession();
