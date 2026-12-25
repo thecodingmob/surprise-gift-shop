@@ -13,6 +13,9 @@
     if (!item) return "";
     if (item.image) return item.image;
     if (item.imageKey && window.IMG && window.IMG[item.imageKey]) return window.IMG[item.imageKey];
+    // Lightweight per-product thumbnail (about 6 KB) so card pages do
+    // not need the 1.6 MB data/images.js bundle for 3-4 combo photos.
+    if (item.imageKey && /^p\d+$/.test(item.imageKey)) return "/assets/product-thumbs/" + item.imageKey + ".svg";
     if (item.photo) return item.photo;
     return "";
   }
@@ -94,34 +97,48 @@
 
   // ---- Data loading: live API when configured, demo localStorage, else seed.
   var cache = null;
+  var DATA_CACHE_KEY = "surprise_public_data_v1";
+  var DATA_CACHE_TTL = 5 * 60 * 1000;
   function demoDb() {
     try {
       var raw = localStorage.getItem(DEMO_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
+  function cachedPublicData() {
+    try {
+      var raw = sessionStorage.getItem(DATA_CACHE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.at || Date.now() - parsed.at > DATA_CACHE_TTL) return null;
+      return parsed.data || null;
+    } catch (e) { return null; }
+  }
   function loadData() {
     if (cache) return Promise.resolve(cache);
-    return fetch("/api/config", { headers: { Accept: "application/json" } })
-      .then(function (r) { return r.ok ? r.json() : { configured: false }; })
-      .catch(function () { return { configured: false }; })
-      .then(function (cfg) {
-        window.SURPRISE_CONFIGURED = !!(cfg && cfg.configured);
-        if (window.SURPRISE_CONFIGURED) {
-          return fetch("/api/data", { headers: { Accept: "application/json" } })
-            .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
-            .then(function (live) {
-              if (live && live.vendors && live.vendors.length &&
-                  ((live.products && live.products.length) || (live.combos && live.combos.length))) return live;
-              return window.SEED;
-            })
-            .catch(function () { return window.SEED; });
-        }
+    var sessionCached = cachedPublicData();
+    if (sessionCached) { cache = sessionCached; return Promise.resolve(cache); }
+    // One request only: /api/data itself reports configured, so the old
+    // /api/config round-trip before it is gone. The response is also
+    // CDN-cached server-side, and session-cached here for 5 minutes.
+    return fetch("/api/data", { headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
+      .then(function (live) {
+        window.SURPRISE_CONFIGURED = !!(live && live.configured);
+        if (live && live.configured && live.vendors && live.vendors.length &&
+            ((live.products && live.products.length) || (live.combos && live.combos.length))) return live;
+        var demo = demoDb();
+        return demo && demo.vendors ? demo : window.SEED;
+      })
+      .catch(function () {
         var demo = demoDb();
         return demo && demo.vendors ? demo : window.SEED;
       })
       .then(function (data) {
-        cache = publicData(data);
+        cache = publicData(data || { vendors: [], products: [], combos: [] });
+        try {
+          sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify({ at: Date.now(), data: cache }));
+        } catch (e) { /* private mode / quota */ }
         return cache;
       });
   }

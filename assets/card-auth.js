@@ -20,6 +20,7 @@
   function user() { return session && session.token ? session.user : null; }
   function token() { return session && session.token ? session.token : ""; }
   function setSession(next) {
+    if (next && next.token && !next.validatedAt) next.validatedAt = Date.now();
     session = next;
     try {
       if (next) localStorage.setItem(KEY, JSON.stringify(next));
@@ -214,7 +215,10 @@
     if (!user() && (params.get("signup") === "1" || params.get("login") === "1")) {
       open(params.get("login") === "1" ? "login" : "signup");
     }
-    if (token()) {
+    // Validate the stored session at most once a day instead of on
+    // every page view; gated actions still fail safely on a 401.
+    var validatedAt = session && session.validatedAt ? session.validatedAt : 0;
+    if (token() && Date.now() - validatedAt > 24 * 60 * 60 * 1000) {
       fetch("/api/card-auth", { headers: { Authorization: "Bearer " + token(), Accept: "application/json" } })
         .then(function (r) {
           if (r.status === 401) { setSession(null); return null; }

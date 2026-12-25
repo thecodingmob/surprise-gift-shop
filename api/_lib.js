@@ -9,9 +9,9 @@ function configured() {
   return Boolean(SUPABASE_URL && SERVICE_KEY);
 }
 
-function send(res, status, body) {
+function send(res, status, body, cacheControl) {
   res.status(status).setHeader("Content-Type", "application/json");
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", cacheControl || "no-store");
   res.end(JSON.stringify(body));
 }
 
@@ -58,7 +58,7 @@ async function supa(path, options) {
 }
 
 // Verify a Supabase Auth access token and resolve role/vendor.
-async function currentUser(req) {
+async function currentUser(req, opts) {
   const header = req.headers.authorization || "";
   const token = header.replace(/^Bearer\s+/i, "");
   if (!token) return null;
@@ -73,6 +73,16 @@ async function currentUser(req) {
   if (!authUser || !authUser.id || !authUser.email) return null;
   const email = String(authUser.email).toLowerCase();
   const meta = authUser.user_metadata || {};
+  // Light mode for card sending: identity only, no profile/claim DB
+  // queries. Card creation needs a verified email, not a vendor role.
+  if (opts && opts.light) {
+    return {
+      id: authUser.id, email,
+      name: cleanText(meta.full_name || meta.name || "", 60),
+      role: ADMIN_EMAILS.indexOf(email) !== -1 ? "admin" : "sender",
+      vendorId: null, token
+    };
+  }
   const isSenderAccount = meta.account_type === "sender";
   const profiles = await supa("/rest/v1/profiles?id=eq." + encodeURIComponent(authUser.id) + "&select=*");
   let profile = Array.isArray(profiles) && profiles[0] ? profiles[0] : null;

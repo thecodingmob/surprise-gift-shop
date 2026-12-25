@@ -755,7 +755,7 @@
       $("combo-items").innerHTML = card.combo.items.map(function (item) {
         var src = S.imgSrc(item);
         return '<div class="combo-item">' +
-          (src ? '<img src="' + src + '" alt="' + S.esc(item.name) + '" loading="lazy">' : '<div class="combo-item-art" aria-hidden="true">🎁</div>') +
+          (src ? '<img src="' + src + '" alt="' + S.esc(item.name) + '" loading="lazy" decoding="async" width="200" height="110">' : '<div class="combo-item-art" aria-hidden="true">🎁</div>') +
           "<span>" + S.esc(item.name) + "</span></div>";
       }).join("");
       var pricePill = $("combo-price");
@@ -778,10 +778,10 @@
       renderCard();
     }
     function confetti() {
-      if (reduced) return;
+      if (reduced || (navigator.connection && navigator.connection.saveData)) return;
       var layer = $("confetti-layer");
       var colours = ["#C4577A", "#C9A24B", "#1E5B3A", "#2B1B2E", "#D14E78"];
-      for (var i = 0; i < 36; i++) {
+      for (var i = 0; i < 24; i++) {
         var bit = document.createElement("span");
         bit.className = "confetti-bit";
         bit.style.left = (8 + Math.random() * 84) + "%";
@@ -923,7 +923,9 @@
     function updateSnow() {
       var canvas = $("cards-snow");
       if (!canvas) return;
-      var show = state.occasion === "christmas" && !reduced;
+      var conn = navigator.connection || {};
+      var show = state.occasion === "christmas" && !reduced && !conn.saveData &&
+        !/2g/.test(conn.effectiveType || "");
       canvas.style.display = show ? "block" : "none";
       if (snowTimer) { cancelAnimationFrame(snowTimer); snowTimer = null; }
       if (!show) return;
@@ -933,11 +935,12 @@
         canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
       }
       resize();
-      for (var i = 0; i < 70; i++) flakes.push({
+      for (var i = 0; i < 36; i++) flakes.push({
         x: Math.random() * canvas.width, y: Math.random() * canvas.height,
         r: 1 + Math.random() * 2.6, s: 0.4 + Math.random() * 1.1, drift: Math.random() * 1.2 - 0.6
       });
       (function tick() {
+        if (document.hidden) { snowTimer = requestAnimationFrame(tick); return; }
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "rgba(196,87,122,0.35)";
         flakes.forEach(function (f) {
@@ -1008,9 +1011,23 @@
 
     renderChips();
     updateSnow();
+    // Instant first card from the small seed catalogue; live data then
+    // refreshes combo prices/vendor in the background without changing
+    // the card the visitor is already reading.
+    if (window.SEED) { state.data = window.SEED; draw(true); }
     S.loadData().then(function (data) {
+      var hadCard = !!state.card;
       state.data = data;
-      draw(true);
+      if (!hadCard) { draw(true); return; }
+      if (state.card && state.card.combo) {
+        state.card.combo.items = state.card.combo.items.map(function (item) {
+          var live = (data.products || []).filter(function (p) {
+            return String(p.id) === String(item.id) || (item.imageKey && p.imageKey === item.imageKey);
+          })[0];
+          return live || item;
+        });
+      }
+      renderCard();
     });
   });
 })();

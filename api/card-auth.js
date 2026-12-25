@@ -42,7 +42,7 @@ module.exports = async (req, res) => {
   if (!configured()) return send(res, 503, { error: "Free card accounts are not configured yet." });
   try {
     if (req.method === "GET") {
-      const user = await currentUser(req);
+      const user = await currentUser(req, { light: true });
       if (!user) return send(res, 401, { error: "Please log in again.", code: "signup_required" });
       return send(res, 200, { user: publicUser(user) });
     }
@@ -51,7 +51,10 @@ module.exports = async (req, res) => {
     const body = readBody(req);
     const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
     const emailKey = cleanText(body.email, 160).toLowerCase();
-    if (rateLimited("card-auth:" + ip + ":" + emailKey, 12, 10 * 60 * 1000)) {
+    // Per-email limit stops password guessing; the shared-IP cap is
+    // high so a school/office NAT full of real signups is not blocked.
+    if (rateLimited("card-auth:" + ip + ":" + emailKey, 20, 10 * 60 * 1000) ||
+        rateLimited("card-auth-ip:" + ip, 300, 10 * 60 * 1000)) {
       return send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
     }
 

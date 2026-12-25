@@ -217,7 +217,8 @@
 
   function snow() {
     var canvas = $("send-snow");
-    if (!canvas || reduced) return;
+    var conn = navigator.connection || {};
+    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "")) return;
     var ctx = canvas.getContext("2d");
     var flakes = [];
     function size() {
@@ -226,10 +227,11 @@
     }
     size();
     window.addEventListener("resize", size);
-    for (var i = 0; i < 70; i++) {
+    for (var i = 0; i < 36; i++) {
       flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, s: 0.0006 + Math.random() * 0.0014, drift: Math.random() * Math.PI * 2 });
     }
     (function tick() {
+      if (document.hidden) { requestAnimationFrame(tick); return; }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "rgba(196,87,122,.35)";
       flakes.forEach(function (f) {

@@ -62,7 +62,8 @@
 
   function snow() {
     var canvas = $("view-snow");
-    if (!canvas || reduced) return;
+    var conn = navigator.connection || {};
+    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "")) return;
     var ctx = canvas.getContext("2d");
     var flakes = [];
     function size() {
@@ -73,10 +74,11 @@
     }
     size();
     window.addEventListener("resize", size);
-    for (var i = 0; i < 90; i++) {
+    for (var i = 0; i < 36; i++) {
       flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, s: 0.0007 + Math.random() * 0.0016, drift: Math.random() * Math.PI * 2 });
     }
     (function tick() {
+      if (document.hidden) { requestAnimationFrame(tick); return; }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "rgba(255,255,255,.75)";
       flakes.forEach(function (f) {
@@ -98,7 +100,16 @@
       showStatus("This card link does not look complete.<br><a href=\"/send-christmas-card\">Create your own Christmas card</a>");
       return;
     }
-    fetch("/api/cards?slug=" + encodeURIComponent(slug), { headers: { Accept: "application/json" } })
+    // Count each recipient once per browser session: refreshes and
+    // reopens in the same session do not write to the database again.
+    var countView = true;
+    try {
+      var seenKey = "surprise_card_seen_" + slug;
+      if (sessionStorage.getItem(seenKey)) countView = false;
+      else sessionStorage.setItem(seenKey, "1");
+    } catch (e) { /* private mode: count normally */ }
+    fetch("/api/cards?slug=" + encodeURIComponent(slug) + (countView ? "" : "&count=0"),
+      { headers: { Accept: "application/json" } })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (body) {
           if (!r.ok) {

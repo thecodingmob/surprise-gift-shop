@@ -7,6 +7,8 @@
 // Storage: public.shared_cards (see supabase-shared-cards.sql). Until
 // that SQL is run, endpoints return code "cards_setup_pending".
 const crypto = require("crypto");
+let waitUntil = null;
+try { waitUntil = require("@vercel/functions").waitUntil; } catch (e) { /* local fallback: await */ }
 const { configured, send, readBody, rateLimited, supa, currentUser, cleanText } = require("./_lib");
 
 const GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
@@ -99,7 +101,7 @@ function mapPublicCard(row) {
 }
 
 async function createCard(req, res) {
-  const user = await currentUser(req);
+  const user = await currentUser(req, { light: true });
   if (!user) {
     return send(res, 401, {
       error: "Create your free account to send this card and track when it is opened.",
@@ -107,7 +109,10 @@ async function createCard(req, res) {
     });
   }
   const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
-  if (rateLimited("cards:" + ip + ":" + user.id, 20, 60 * 60 * 1000)) {
+  // Per-account limit is generous for real sharing; the shared-IP cap
+  // is far higher so schools/offices on one NAT address are not blocked.
+  if (rateLimited("cards:user:" + user.id, 60, 60 * 60 * 1000) ||
+      rateLimited("cards:ip:" + ip, 600, 60 * 60 * 1000)) {
     return send(res, 429, { error: "Too many cards created. Please wait a little and try again." });
   }
   const checked = validateCreate(readBody(req), user);
@@ -134,7 +139,25 @@ async function createCard(req, res) {
   return send(res, 502, { error: "Could not create your card link. Please try again." });
 }
 
-async function getCard(req, res, slug) {
+async function countView(slug, knownCount) {
+  // Compare-and-swap increment: only updates if the count is still the
+  // value we read, retrying on a concurrent view, so viral traffic on
+  // one card does not lose counts to last-write-wins races.
+  let current = Number(knownCount) || 0;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const rows = await supa(
+      "/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
+      "&view_count=eq." + current,
+      { method: "PATCH", body: { view_count: current + 1, last_viewed_at: new Date().toISOString() } }
+    );
+    if (Array.isArray(rows) && rows.length) return;
+    const fresh = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) + "&select=view_count");
+    if (!Array.isArray(fresh) || !fresh[0]) return;
+    current = Number(fresh[0].view_count) || 0;
+  }
+}
+
+async function getCard(req, res, slug, shouldCount) {
   if (!SLUG_RE.test(slug || "")) {
     return send(res, 404, { error: "This card link does not look right.", code: "card_not_found" });
   }
@@ -148,13 +171,16 @@ async function getCard(req, res, slug) {
   }
   const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
   if (!row) return send(res, 404, { error: "We could not find this card. The link may be incomplete.", code: "card_not_found" });
-  // Count the view, best effort: never block the recipient on tracking.
-  try {
-    await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug), {
-      method: "PATCH",
-      body: { view_count: (Number(row.view_count) || 0) + 1, last_viewed_at: new Date().toISOString() }
-    });
-  } catch (e) { /* view counting is best-effort */ }
+  if (shouldCount) {
+    // Best-effort tracking after the response via waitUntil, so the
+    // recipient never waits on a database write to see their card.
+    const task = countView(slug, row.view_count).catch(function () {});
+    if (waitUntil) {
+      try { waitUntil(task); } catch (e) { await task; }
+    } else {
+      await task;
+    }
+  }
   return send(res, 200, { card: mapPublicCard(row) });
 }
 
@@ -195,7 +221,7 @@ async function handler(req, res) {
     if (req.method === "GET") {
       const url = new URL(req.url || "/", "https://usesurprise.cv");
       if (url.searchParams.get("action") === "stats") return await stats(req, res);
-      return await getCard(req, res, url.searchParams.get("slug") || "");
+      return await getCard(req, res, url.searchParams.get("slug") || "", url.searchParams.get("count") !== "0");
     }
     return send(res, 405, { error: "Method not allowed." });
   } catch (err) {
