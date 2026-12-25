@@ -22,10 +22,56 @@
     if (!digits) digits = DEFAULT_WA;
     return "https://wa.me/" + digits + "?text=" + encodeURIComponent(message);
   }
+  function validPrice(value) {
+    if (value === null || value === undefined || value === "") return null;
+    var n = Number(value);
+    return isFinite(n) && n > 0 ? n : null;
+  }
+  function formatNaira(amount) {
+    return "₦" + Number(amount).toLocaleString("en-NG");
+  }
   function priceLabel(product) {
-    var p = product && product.price;
-    if (p === null || p === undefined || p === "" || Number(p) <= 0) return "Get price on WhatsApp";
-    return "₦" + Number(p).toLocaleString("en-NG");
+    var p = validPrice(product && product.price);
+    return p === null ? "Get price on WhatsApp" : formatNaira(p);
+  }
+  // Total for a list of product objects: only when EVERY item is priced.
+  function itemsPrice(items) {
+    if (!items || !items.length) return null;
+    var total = 0;
+    for (var i = 0; i < items.length; i++) {
+      var p = validPrice(items[i] && items[i].price);
+      if (p === null) return null;
+      total += p;
+    }
+    return total;
+  }
+  // Combo price rule: vendor-set combo price wins; else the sum of item
+  // prices when every item is priced; else unknown (Get price on WhatsApp).
+  // Prices are never invented.
+  function comboPrice(data, combo) {
+    var explicit = validPrice(combo && combo.price);
+    if (explicit !== null) return explicit;
+    var ids = (combo && combo.items) || [];
+    if (!ids.length) return null;
+    var items = ids.map(function (id) { return productById(data, id); });
+    if (items.some(function (p) { return !p; })) return null;
+    return itemsPrice(items);
+  }
+  function comboPriceLabel(data, combo) {
+    var p = comboPrice(data, combo);
+    return p === null ? "Get price on WhatsApp" : formatNaira(p);
+  }
+  function itemsPriceLabel(items) {
+    var p = itemsPrice(items);
+    return p === null ? "Get price on WhatsApp" : formatNaira(p);
+  }
+  // WhatsApp order line: known price stated plainly; unknown keeps the
+  // existing please-send-me-the-price confirmation wording.
+  function priceLine(price) {
+    var p = validPrice(price);
+    return p === null
+      ? " Please send me the price and delivery details."
+      : "\nPrice: NGN " + Number(p).toLocaleString("en-NG") + ". Please confirm delivery details.";
   }
   function vendorById(data, id) {
     return (data.vendors || []).filter(function (v) { return String(v.id) === String(id); })[0] || null;
@@ -183,20 +229,20 @@
     if (!names.length && combo.itemNames) names = combo.itemNames;
     var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
     var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
-      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.\nRecipient city/area: ";
+      (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ";
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' gift combo" loading="lazy">' +
       '<span class="tag">Combo</span></div><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
       (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
-      '<div class="card-foot"><span class="price">Get price on WhatsApp</span>' +
+      '<div class="card-foot"><span class="price">' + esc(comboPriceLabel(data, combo)) + "</span>" +
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
   function productCard(data, product) {
     var vendor = vendorById(data, product.vendorId);
     var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
     var msg = "Hello Surprise!! I want the " + product.name +
-      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.\nRecipient city/area: ";
+      (vendor ? " from " + vendor.name : "") + "." + priceLine(product.price) + "\nRecipient city/area: ";
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
       '<span class="tag">' + esc(product.category || "Gift item") + '</span></div><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
       (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
@@ -235,13 +281,13 @@
     if (!names.length && combo.itemNames) names = combo.itemNames;
     var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
     var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
-      (vendor ? " from " + vendor.name : "") + ". Please send me the price and delivery details.\nRecipient city/area: ";
+      (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ";
     return '<article class="card text-card"><div class="card-body">' +
       '<span class="tag-inline">Combo</span><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
       (vendor ? '<p class="vendor-meta">by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a> — see photos on the shop page</p>" : "") +
-      '<div class="card-foot"><span class="price">Get price on WhatsApp</span>' +
+      '<div class="card-foot"><span class="price">' + esc(comboPriceLabel(data, combo)) + "</span>" +
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
   function vendorTextCard(data, vendor) {
@@ -263,6 +309,9 @@
 
   window.Surprise = {
     esc: esc, imgSrc: imgSrc, waLink: waLink, priceLabel: priceLabel,
+    validPrice: validPrice, formatNaira: formatNaira, itemsPrice: itemsPrice,
+    comboPrice: comboPrice, comboPriceLabel: comboPriceLabel,
+    itemsPriceLabel: itemsPriceLabel, priceLine: priceLine,
     vendorById: vendorById, productById: productById, loadData: loadData,
     comboCard: comboCard, productCard: productCard, vendorCard: vendorCard,
     comboTextCard: comboTextCard, vendorTextCard: vendorTextCard,

@@ -1,4 +1,7 @@
--- Surprise!! shared Christmas cards (send-a-card links).
+-- Surprise!! shared Christmas cards (send-a-card links) + combo pricing.
+-- One run does both: creates shared_cards AND adds the optional
+-- vendor-set price column to combos, so shop owners can price their
+-- own combos in the dashboard.
 -- Run this whole file once in Supabase Dashboard -> project "surprise"
 -- -> SQL Editor -> New query -> paste -> Run. Safe to run again.
 -- Access model matches the rest of the app: Row Level Security is ON
@@ -37,3 +40,8 @@ create index if not exists shared_cards_sender_email_idx on public.shared_cards(
 
 -- Check after running (expect 0 before the first card is sent):
 -- select count(*) from public.shared_cards;
+
+-- Combo pricing: optional vendor-set price for a whole combo.
+-- Null means the site adds up the item prices, or shows
+-- "Get price on WhatsApp" if any item has no price yet.
+alter table public.combos add column if not exists price numeric;

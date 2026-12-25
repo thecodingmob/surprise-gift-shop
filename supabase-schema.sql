@@ -51,8 +51,12 @@ create table if not exists public.combos (
   image text default '',
   image_key text default '',
   items jsonb not null default '[]'::jsonb,  -- array of product ids (same vendor)
+  price numeric,  -- optional vendor-set combo price; null = sum items / WhatsApp
   created_at timestamptz not null default now()
 );
+
+-- Existing installs: add combo pricing without touching data.
+alter table public.combos add column if not exists price numeric;
 
 alter table public.profiles enable row level security;
 alter table public.vendors  enable row level security;

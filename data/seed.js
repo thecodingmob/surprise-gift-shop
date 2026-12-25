@@ -76,15 +76,15 @@ window.SEED = {
     };
   }),
   combos: [
-    { id: "her-birthday-glow", vendorId: "licia-stores", name: "Her Birthday Glow", description: "A soft, pretty birthday surprise.", imageKey: "p34", image: "", items: ["p34","p32","p06","p01"] },
-    { id: "soft-girl-surprise", vendorId: "licia-stores", name: "Soft Girl Surprise", description: "Cute, cosy and camera-ready.", imageKey: "p17", image: "", items: ["p36","p25","p17","p20"] },
-    { id: "for-him", vendorId: "licia-stores", name: "For Him", description: "Sharp picks he will actually use.", imageKey: "p06", image: "", items: ["p06","p02","p41","p30"] },
-    { id: "tech-lover", vendorId: "licia-stores", name: "Tech Lover", description: "For the gadget person in your life.", imageKey: "p23", image: "", items: ["p23","p24","p21"] },
-    { id: "travel-ready", vendorId: "licia-stores", name: "Travel Ready", description: "Everything for her next trip.", imageKey: "p35", image: "", items: ["p35","p27","p41","p40"] },
-    { id: "self-care-day", vendorId: "licia-stores", name: "Self-Care Day", description: "A gentle reset in a box.", imageKey: "p22", image: "", items: ["p22","p13","p15","p18"] },
-    { id: "content-creator", vendorId: "licia-stores", name: "Content Creator", description: "Ring light, watch and main-character energy.", imageKey: "p24", image: "", items: ["p24","p23","p16","p27"] },
-    { id: "big-love", vendorId: "licia-stores", name: "Big Love", description: "Go big or go home.", imageKey: "p37", image: "", items: ["p33","p39","p07"] },
-    { id: "fresh-and-fit", vendorId: "licia-stores", name: "Fresh and Fit", description: "Smoothies, hydration and match day.", imageKey: "p43", image: "", items: ["p43","p41","p30","p10"] },
-    { id: "sweet-and-simple", vendorId: "licia-stores", name: "Sweet and Simple", description: "Small, sweet and thoughtful.", imageKey: "p42", image: "", items: ["p42","p09","p01","p28"] }
+    { id: "her-birthday-glow", vendorId: "licia-stores", name: "Her Birthday Glow", description: "A soft, pretty birthday surprise.", price: null, imageKey: "p34", image: "", items: ["p34","p32","p06","p01"] },
+    { id: "soft-girl-surprise", vendorId: "licia-stores", name: "Soft Girl Surprise", description: "Cute, cosy and camera-ready.", price: null, imageKey: "p17", image: "", items: ["p36","p25","p17","p20"] },
+    { id: "for-him", vendorId: "licia-stores", name: "For Him", description: "Sharp picks he will actually use.", price: null, imageKey: "p06", image: "", items: ["p06","p02","p41","p30"] },
+    { id: "tech-lover", vendorId: "licia-stores", name: "Tech Lover", description: "For the gadget person in your life.", price: null, imageKey: "p23", image: "", items: ["p23","p24","p21"] },
+    { id: "travel-ready", vendorId: "licia-stores", name: "Travel Ready", description: "Everything for her next trip.", price: null, imageKey: "p35", image: "", items: ["p35","p27","p41","p40"] },
+    { id: "self-care-day", vendorId: "licia-stores", name: "Self-Care Day", description: "A gentle reset in a box.", price: null, imageKey: "p22", image: "", items: ["p22","p13","p15","p18"] },
+    { id: "content-creator", vendorId: "licia-stores", name: "Content Creator", description: "Ring light, watch and main-character energy.", price: null, imageKey: "p24", image: "", items: ["p24","p23","p16","p27"] },
+    { id: "big-love", vendorId: "licia-stores", name: "Big Love", description: "Go big or go home.", price: null, imageKey: "p37", image: "", items: ["p33","p39","p07"] },
+    { id: "fresh-and-fit", vendorId: "licia-stores", name: "Fresh and Fit", description: "Smoothies, hydration and match day.", price: null, imageKey: "p43", image: "", items: ["p43","p41","p30","p10"] },
+    { id: "sweet-and-simple", vendorId: "licia-stores", name: "Sweet and Simple", description: "Small, sweet and thoughtful.", price: null, imageKey: "p42", image: "", items: ["p42","p09","p01","p28"] }
   ]
 };

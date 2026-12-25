@@ -119,9 +119,14 @@ module.exports = async (req, res) => {
       const ownedIds = {};
       (owned || []).forEach((p) => { ownedIds[String(p.id)] = true; });
       if (!items.every((id) => ownedIds[id])) return send(res, 400, { error: "Combo items must be products from the same vendor." });
+      const comboPrice = data.price === null || data.price === undefined || data.price === "" ? null : Number(data.price);
+      if (comboPrice !== null && (!isFinite(comboPrice) || comboPrice < 0 || comboPrice > 100000000)) {
+        return send(res, 400, { error: "Enter a valid combo price, or leave it empty." });
+      }
       row = {
         vendor_id: vendorId, name,
         description: cleanText(data.description, 160),
+        price: comboPrice,
         image: data.image || "", image_key: cleanText(data.imageKey, 20),
         items
       };
@@ -136,6 +141,11 @@ module.exports = async (req, res) => {
     });
     return send(res, 200, { ok: true, record: updated[0] });
   } catch (err) {
+    // Combo price column not migrated yet: say so plainly instead of a
+    // raw database error. The price is NOT silently dropped.
+    if (/price/i.test(err.message || "") && /(column|schema cache|does not exist)/i.test(err.message || "")) {
+      return send(res, 503, { error: "Combo pricing is not set up yet. The admin needs to run supabase-shared-cards.sql once in Supabase, then save again.", code: "combo_price_setup_pending" });
+    }
     return send(res, 502, { error: err.message || "Could not save. Please try again." });
   }
 };

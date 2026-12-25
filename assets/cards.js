@@ -2,7 +2,8 @@
 // Pick an occasion, pick who it is for (Friends, Lovers, Tech Bro,
 // Family, Others), shuffle greeting card designs, flip to read the
 // inside message, then order the suggested gift combo on WhatsApp.
-// Prices are never invented: combos show "Get price on WhatsApp".
+// Prices are never invented: a combo total shows only when every
+// suggested item is priced by the vendor.
 (function () {
   "use strict";
 
@@ -727,7 +728,7 @@
         "Message inside: " + card.message + "\n" +
         "Combo: " + card.combo.name + " (" + names + ")" +
         (vendor ? " from " + vendor.name : "") +
-        "\nPlease send me the price and delivery details.\nRecipient city/area: ";
+        S.priceLine(S.itemsPrice(card.combo.items)) + "\nRecipient city/area: ";
       return S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, msg);
     }
     function renderCard() {
@@ -758,6 +759,8 @@
           (src ? '<img src="' + src + '" alt="' + S.esc(item.name) + '" loading="lazy">' : '<div class="combo-item-art" aria-hidden="true">🎁</div>') +
           "<span>" + S.esc(item.name) + "</span></div>";
       }).join("");
+      var pricePill = $("combo-price");
+      if (pricePill) pricePill.textContent = S.itemsPriceLabel(card.combo.items);
       $("order-btn").href = orderLink(card);
       $("lock-btn").textContent = state.lockDesign ? "Design locked 🔒" : "Lock this design";
       $("lock-btn").setAttribute("aria-pressed", state.lockDesign ? "true" : "false");

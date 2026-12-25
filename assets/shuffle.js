@@ -102,6 +102,7 @@
     var typeLabelEl = document.getElementById("combo-type-label");
     var vendorEl = document.getElementById("combo-vendor");
     var orderBtn = document.getElementById("order-btn");
+    var priceEl = document.getElementById("combo-price");
     var shuffleBtn = document.getElementById("shuffle-btn");
     var copyBtn = document.getElementById("copy-btn");
     var noteEl = document.getElementById("shuffle-note");
@@ -143,14 +144,15 @@
       return currentName + " (" + currentType.label + ")" +
         (vendor ? " by " + vendor.name : "") + ": " +
         currentItems.map(function (p) { return p.name; }).join(" + ") +
-        " — shuffled on Surprise!!";
+        " (" + S.itemsPriceLabel(currentItems) + ") — shuffled on Surprise!!";
     }
     function updateOrder() {
       var vendor = vendorOf(currentItems);
       var msg = "Hello Surprise!! I shuffled a " + currentType.label + " surprise" +
         (vendor ? " from " + vendor.name : "") + " called \"" + currentName + "\": " +
         currentItems.map(function (p) { return p.name; }).join(" + ") +
-        ". Please send me the price and delivery details.\nRecipient city/area: ";
+        "." + S.priceLine(S.itemsPrice(currentItems)) + "\nRecipient city/area: ";
+      if (priceEl) priceEl.textContent = S.itemsPriceLabel(currentItems);
       orderBtn.href = S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, msg);
       vendorEl.innerHTML = vendor
         ? 'by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '"><strong>' + S.esc(vendor.name) + "</strong></a> · " + currentItems.length + " items"

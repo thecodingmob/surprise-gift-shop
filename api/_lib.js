@@ -158,6 +158,9 @@ function mapProduct(row) {
 function mapCombo(row) {
   return {
     id: row.id, vendorId: row.vendor_id, name: row.name, description: row.description || "",
+    // Optional vendor-set combo price. Undefined until the price column
+    // migration runs (select=* simply omits it), so this stays null-safe.
+    price: row.price === null || row.price === undefined ? null : Number(row.price),
     image: row.image || "", imageKey: row.image_key || "",
     items: Array.isArray(row.items) ? row.items : []
   };

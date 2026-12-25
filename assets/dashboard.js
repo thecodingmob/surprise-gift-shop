@@ -315,7 +315,7 @@
         '<div class="steps">' +
         '<div class="step"><h3>1. Set up the shop</h3><p>Check the business name, city/state, WhatsApp number and the areas you deliver to.</p></div>' +
         '<div class="step"><h3>2. Add products</h3><p>Upload a photo, name, category and price. Leave price empty to show “Get price on WhatsApp”.</p></div>' +
-        '<div class="step"><h3>3. Build combos</h3><p>Combine products into gift packages customers can order in one tap.</p></div>' +
+        '<div class="step"><h3>3. Build combos</h3><p>Combine products into gift packages customers can order in one tap. Set each combo price yourself, or leave it empty and the item prices are added up automatically.</p></div>' +
         "</div>" +
         (vendor ? '<p style="margin-top:20px"><a class="btn btn-ghost" href="/vendors/' + encodeURIComponent(vendor.slug) + '">View my public shop page</a></p>' : "");
     }
@@ -445,6 +445,7 @@
       var names = (c.items || []).map(function (id) { var p = S.productById(state.db, id); return p ? p.name : null; }).filter(Boolean);
       return '<tr><td><img class="thumb" src="' + esc(S.imgSrc(c)) + '" alt=""></td>' +
         "<td><strong>" + esc(c.name) + '</strong><br><span class="muted">' + esc(names.join(" + ")) + "</span></td>" +
+        "<td>" + esc(S.comboPriceLabel(state.db, c)) + "</td>" +
         '<td><div class="row-actions"><button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '">Edit</button>' +
         '<button class="btn btn-danger btn-small" data-act="delete-combo" data-id="' + esc(c.id) + '">Delete</button></div></td></tr>';
     }).join("");
@@ -461,12 +462,13 @@
       (isAdmin() ? '<div class="field"><label>Vendor</label><select name="vendorId">' + vendorOptions(vendorId) + "</select></div>" : "") +
       '<div class="field"><label>Combo name</label><input name="name" required maxlength="80" value="' + esc(c.name || "") + '" placeholder="Her Birthday Glow"></div>' +
       '<div class="field"><label>Description</label><input name="description" maxlength="160" value="' + esc(c.description || "") + '"></div>' +
+      '<div class="field"><label>Combo price in naira (optional)</label><input name="price" type="number" min="0" step="1" value="' + esc(c.price == null ? "" : c.price) + '" placeholder="Leave empty to add up item prices"><p class="muted">Your price for the whole combo. Leave empty and the site adds up the item prices, or shows Get price on WhatsApp if any item has no price yet.</p></div>' +
       '<div class="field"><label>Items in this combo (tick 2 or more)</label><div style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px 14px">' +
       (checks || '<span class="muted">Add products first, then build combos from them.</span>') + "</div></div>" +
       '<div class="row-actions"><button class="btn btn-wa" type="submit">' + (editing ? "Save combo" : "Create combo") + "</button>" +
       (editing ? '<button class="btn btn-ghost" type="button" id="cancel-edit">Cancel</button>' : "") + "</div></form>";
-    return '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Combo</th><th>Actions</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="3">No combos yet. Create your first combo below.</td></tr>') + "</tbody></table></div>" + form;
+    return '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Combo</th><th>Price</th><th>Actions</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4">No combos yet. Create your first combo below.</td></tr>') + "</tbody></table></div>" + form;
   }
 
   function compressImage(file) {
@@ -565,9 +567,11 @@
       var editing = state.editing && state.editing.entity === "combo";
       var existing = editing ? state.db.combos.filter(function (c) { return String(c.id) === String(state.editing.id); })[0] : null;
       var first = S.productById(state.db, items[0]);
+      var comboPriceRaw = String(fd.get("price") || "").trim();
       var data = {
         name: String(fd.get("name") || "").trim(),
         description: String(fd.get("description") || "").trim(),
+        price: comboPriceRaw === "" ? null : Number(comboPriceRaw),
         vendorId: isAdmin() ? String(fd.get("vendorId")) : state.session.vendorId,
         items: items,
         image: first && first.image ? first.image : (existing ? existing.image || "" : ""),

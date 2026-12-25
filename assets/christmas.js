@@ -27,17 +27,20 @@
       var items = combo.keys.map(function (k) { return findProduct(data, k); }).filter(Boolean);
       var names = items.map(function (p) { return p.name; });
       var hero = items[0] || {};
+      var total = S.itemsPrice(items);
       var msg = "Hello Surprise!! I want the " + combo.name + " Christmas combo" +
         (vendor ? " from " + vendor.name : "") + " (" + names.join(" + ") + ")." +
         "\nMessage inside: Merry Christmas!" +
-        "\nPlease send me the price and confirm the delivery date and area." +
+        (total === null
+          ? "\nPlease send me the price and confirm the delivery date and area."
+          : "\nPrice: NGN " + Number(total).toLocaleString("en-NG") + ". Please confirm the delivery date and area.") +
         "\nRecipient city/area: ";
       return '<article class="card xmas-card"><div class="photo"><img src="' + S.esc(S.imgSrc(hero)) + '" alt="' + S.esc(combo.name) + ' Christmas gift combo" loading="lazy">' +
         '<span class="tag">Christmas</span></div><div class="card-body"><h3>' + S.esc(combo.name) + "</h3>" +
         "<p>" + S.esc(combo.desc) + "</p>" +
         '<p class="items">' + S.esc(names.join(" + ")) + "</p>" +
         (vendor ? '<p class="vendor-meta">by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">' + S.esc(vendor.name) + "</a></p>" : "") +
-        '<div class="card-foot"><span class="price">Get price on WhatsApp</span>' +
+        '<div class="card-foot"><span class="price">' + S.esc(S.itemsPriceLabel(items)) + "</span>" +
         '<a class="btn btn-wa btn-small" href="' + S.waLink(number, msg) + '">Order</a></div></div></article>';
     }).join("");
   }
