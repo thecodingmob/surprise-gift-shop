@@ -29,8 +29,19 @@ Live: https://usesurprise.cv (also https://surprise-gift-shop-six.vercel.app)
   Licia Stores lives at `/vendors/licia-stores` with all 44 product photos,
   44 products and 10 combos (old `/vendors/featured-vendor-test` redirects there)
 - `how-it-works.html` — ordering, delivery, payment, FAQ
+- `christmas.html` (`/christmas`) — Christmas Surprise Week campaign page
+- `cards.html` (`/cards`) — Occasion Cards Shuffle (Christmas, birthday and more,
+  grouped for friends, lovers, tech bro, family, others)
+- `send-christmas-card.html` (`/send-christmas-card`) — send a Christmas card:
+  shuffle a ready-made card or write a custom one (30+ heartfelt words), add
+  names + sender email (tracking only), get a private link `/c/<slug>`
+- `card-view.html` (`/c/:slug`) — recipient page: only the card, envelope tap
+  to open, flip to read inside. Sender email is never shown here
 - `dashboard.html` — vendor dashboard
-- `admin.html` (`/admin`) — locked admin sign-in/sign-up + admin page, not linked publicly
+- `admin.html` (`/admin`) — locked admin sign-in/sign-up + admin page, not linked
+  publicly; includes a Card usage tab (cards created, views, unique senders,
+  recent senders) once `supabase-shared-cards.sql` has been run once in the
+  Supabase SQL Editor (project `surprise`)
 
 Shared code: `assets/site.css`, `assets/app.js`, `assets/dashboard.js`.
 Seed catalogue: `data/seed.js` + `data/images.js` (Licia Stores, 44 product photos).

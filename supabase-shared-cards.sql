@@ -1,0 +1,39 @@
+-- Surprise!! shared Christmas cards (send-a-card links).
+-- Run this whole file once in Supabase Dashboard -> project "surprise"
+-- -> SQL Editor -> New query -> paste -> Run. Safe to run again.
+-- Access model matches the rest of the app: Row Level Security is ON
+-- with no public policies. Only the Vercel serverless functions
+-- (service role key) can read/write. Sender email is stored for usage
+-- tracking and is never returned to card recipients.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.shared_cards (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,            -- unguessable short link code: /c/<slug>
+  occasion text not null default 'christmas',
+  group_name text not null check (group_name in ('friends','lovers','tech-bro','family','others')),
+  headline text not null,
+  message text not null,
+  palette text not null default 'green',
+  motif text not null default '🎄',
+  recipient_name text not null default '',
+  sender_name text not null default '',
+  sender_email text not null,           -- tracking only, never shown to recipient
+  is_custom boolean not null default false,
+  view_count integer not null default 0,
+  created_at timestamptz not null default now(),
+  last_viewed_at timestamptz
+);
+
+alter table public.shared_cards enable row level security;
+
+-- No anon/authenticated policies on purpose: the service role used by
+-- the Vercel functions bypasses RLS; browsers never talk to this table
+-- directly.
+
+create index if not exists shared_cards_created_idx on public.shared_cards(created_at desc);
+create index if not exists shared_cards_sender_email_idx on public.shared_cards(sender_email);
+
+-- Check after running (expect 0 before the first card is sent):
+-- select count(*) from public.shared_cards;

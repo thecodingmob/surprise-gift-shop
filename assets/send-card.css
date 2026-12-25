@@ -1,0 +1,43 @@
+/* Surprise!! Christmas send-a-card: sender page + recipient card view */
+.send-hero{position:relative;overflow:hidden}
+#send-snow,#view-snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.send-hero .wrap{position:relative;z-index:1}
+.mode-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:760px;margin:18px 0 6px}
+.mode-card{text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;cursor:pointer;font:inherit;color:var(--body)}
+.mode-card strong{display:block;font-size:1.08rem;color:var(--ink);margin-bottom:6px}
+.mode-card.active{border-color:var(--rose);background:#FDF0F4;box-shadow:0 10px 26px rgba(168,62,99,.14)}
+.send-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:24px}
+.send-form{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px}
+.send-form h2{margin-top:0}
+.word-counter{font-size:.9rem;font-weight:700;color:var(--muted)}
+.word-counter.ok{color:#1E7A3C}
+.word-counter.bad{color:#A83E63}
+.swatch-row{display:flex;flex-wrap:wrap;gap:10px}
+.swatch{width:52px;height:52px;border-radius:14px;border:3px solid transparent;cursor:pointer;padding:0}
+.swatch.active{border-color:var(--ink);transform:scale(1.06)}
+.motif-row{display:flex;flex-wrap:wrap;gap:10px}
+.motif-btn{font-size:1.6rem;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 14px;cursor:pointer}
+.motif-btn.active{border-color:var(--rose);background:#FDF0F4}
+.privacy-note{background:var(--band);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:.95rem}
+.success-panel{max-width:760px;margin:28px auto 0;background:#EFF8F1;border:2px solid #B9D8C2;border-radius:20px;padding:26px;text-align:center}
+.success-panel .card-link{font-size:1.15rem;font-weight:700;word-break:break-all;color:#1E5B3A}
+.success-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.preview-label{text-align:center}
+@media (max-width:860px){.send-grid{grid-template-columns:1fr}.mode-row{grid-template-columns:1fr}}
+
+/* Recipient view: only the card, full screen, no shop clutter */
+.card-view-body{background:linear-gradient(160deg,#123524,#1E5B3A 45%,#2B1B2E);min-height:100vh;margin:0;padding:0}
+.card-view-main{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px 36px;box-sizing:border-box}
+.card-view-main .card-flip{width:100%;max-width:520px}
+.envelope{width:100%;max-width:520px;background:#FFFDF8;border-radius:24px;padding:48px 30px;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.35);cursor:pointer;border:0;font:inherit}
+.envelope .seal{font-size:4.4rem;line-height:1}
+.envelope h1{font-size:clamp(1.8rem,6vw,2.5rem);margin:16px 0 8px;color:#2B1B2E}
+.envelope p{font-size:18px;color:#57465C;margin:0 0 22px}
+.view-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px;position:relative;z-index:1}
+.view-footer{margin-top:30px;text-align:center;color:#EAF4EE;position:relative;z-index:1}
+.view-footer a{color:#FFD9E4;font-weight:700}
+.view-status{color:#fff;font-size:18px;text-align:center;max-width:520px;position:relative;z-index:1}
+.view-status a{color:#FFD9E4;font-weight:700}
+.reveal{animation:cardReveal .7s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes cardReveal{from{transform:scale(.82) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@media (prefers-reduced-motion: reduce){.reveal{animation:none}}

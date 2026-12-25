@@ -665,9 +665,12 @@
     };
   }
 
+  // Stable palette names stored with shared cards (same order as PALETTES).
+  var PALETTE_NAMES = ["green", "plum", "rose", "cream", "olive", "wine"];
+
   var logic = {
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, CARDS: CARDS,
-    PALETTES: PALETTES, MOTIFS: MOTIFS,
+    PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS,
     occasionById: occasionById, groupById: groupById,
     poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard
   };
@@ -679,6 +682,9 @@
   document.addEventListener("DOMContentLoaded", function () {
     var S = window.Surprise;
     if (!S) return;
+    // Other pages (send-a-card, recipient view) load this file only for
+    // window.CardsLogic; the shuffle UI runs only on cards.html.
+    if (!document.getElementById("occasion-chips")) return;
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var params = new URLSearchParams(location.search);
     var state = {

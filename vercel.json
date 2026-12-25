@@ -8,6 +8,14 @@
  ],
  "rewrites": [
   {
+   "source": "/send-christmas-card",
+   "destination": "/send-christmas-card.html"
+  },
+  {
+   "source": "/c/:slug",
+   "destination": "/card-view.html?slug=:slug"
+  },
+  {
    "source": "/cards",
    "destination": "/cards.html"
   },

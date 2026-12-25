@@ -222,3 +222,27 @@ on conflict (vendor_id, name) do nothing;
 -- Check after running (expect licia products = 44, combos = 10):
 -- select count(*) from public.products p join public.vendors v on v.id=p.vendor_id where v.slug='licia-stores';
 -- select count(*) from public.combos c join public.vendors v on v.id=c.vendor_id where v.slug='licia-stores';
+
+-- Shared Christmas cards (send-a-card links). Same definition as
+-- supabase-shared-cards.sql; included here so a fresh install gets
+-- everything in one run. Sender email is tracking-only.
+create table if not exists public.shared_cards (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  occasion text not null default 'christmas',
+  group_name text not null check (group_name in ('friends','lovers','tech-bro','family','others')),
+  headline text not null,
+  message text not null,
+  palette text not null default 'green',
+  motif text not null default '🎄',
+  recipient_name text not null default '',
+  sender_name text not null default '',
+  sender_email text not null,
+  is_custom boolean not null default false,
+  view_count integer not null default 0,
+  created_at timestamptz not null default now(),
+  last_viewed_at timestamptz
+);
+alter table public.shared_cards enable row level security;
+create index if not exists shared_cards_created_idx on public.shared_cards(created_at desc);
+create index if not exists shared_cards_sender_email_idx on public.shared_cards(sender_email);

@@ -1,0 +1,191 @@
+// Surprise!! shared Christmas cards.
+// POST creates a card + unguessable short link (sender email required
+// for usage tracking, never shown to the recipient).
+// GET ?slug= returns the card for the recipient page (no sender email)
+// and counts the view. GET ?action=stats is admin-only usage tracking.
+// Storage: public.shared_cards (see supabase-shared-cards.sql). Until
+// that SQL is run, endpoints return code "cards_setup_pending".
+const crypto = require("crypto");
+const { configured, send, readBody, rateLimited, supa, currentUser, cleanText } = require("./_lib");
+
+const GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
+const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine"];
+const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const SLUG_RE = /^[A-Za-z0-9]{8,12}$/;
+
+function wordCount(text) {
+  return String(text || "").trim().split(/\s+/).filter(Boolean).length;
+}
+
+function makeSlug() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.randomBytes(10);
+  let slug = "";
+  for (let i = 0; i < 10; i++) slug += chars[bytes[i] % chars.length];
+  return slug;
+}
+
+function validateCreate(body) {
+  body = body || {};
+  const occasion = cleanText(body.occasion || "christmas", 30).toLowerCase();
+  if (occasion !== "christmas") return { error: "Only Christmas cards can be sent right now." };
+  const group = cleanText(body.group, 30).toLowerCase();
+  if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for: Friends, Lovers, Tech Bro, Family or Others." };
+  const headline = cleanText(body.headline, 80);
+  if (headline.length < 3) return { error: "Give your card a headline." };
+  const message = cleanText(body.message, 900);
+  const words = wordCount(message);
+  if (words < 30) return { error: "Your message needs at least 30 heartfelt words. It has " + words + " so far." };
+  if (words > 120) return { error: "Your message is a little long. Keep it under 120 words so it reads beautifully on the card." };
+  const recipientName = cleanText(body.recipientName, 60);
+  if (!recipientName) return { error: "Add the name of the person receiving the card." };
+  const senderName = cleanText(body.senderName, 60);
+  if (!senderName) return { error: "Add your name so they know who sent the card." };
+  const senderEmail = cleanText(body.senderEmail, 120).toLowerCase();
+  if (!EMAIL_RE.test(senderEmail)) return { error: "Enter a valid email. We use it only to track card usage, and it is never shown to the recipient." };
+  const palette = PALETTES.indexOf(cleanText(body.palette, 20).toLowerCase()) !== -1
+    ? cleanText(body.palette, 20).toLowerCase() : "green";
+  const motif = MOTIFS.indexOf(body.motif) !== -1 ? body.motif : "🎄";
+  return {
+    value: {
+      occasion, group_name: group, headline, message,
+      recipient_name: recipientName, sender_name: senderName,
+      sender_email: senderEmail, palette, motif,
+      is_custom: body.isCustom === true
+    }
+  };
+}
+
+function isTableMissing(err) {
+  const msg = String((err && err.message) || "").toLowerCase();
+  return msg.indexOf("shared_cards") !== -1 &&
+    (msg.indexOf("does not exist") !== -1 || msg.indexOf("schema cache") !== -1 ||
+     msg.indexOf("could not find") !== -1 || msg.indexOf("relation") !== -1);
+}
+
+function setupPending(res) {
+  return send(res, 503, {
+    error: "Card links are being set up. Please try again soon.",
+    code: "cards_setup_pending"
+  });
+}
+
+function mapPublicCard(row) {
+  // Deliberately no sender_email / sender id: recipient never sees it.
+  return {
+    slug: row.slug,
+    occasion: row.occasion,
+    group: row.group_name,
+    headline: row.headline,
+    message: row.message,
+    palette: row.palette || "green",
+    motif: row.motif || "🎄",
+    recipientName: row.recipient_name || "",
+    senderName: row.sender_name || "",
+    isCustom: row.is_custom === true,
+    createdAt: row.created_at || null
+  };
+}
+
+async function createCard(req, res) {
+  const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
+  if (rateLimited("cards:" + ip, 20, 60 * 60 * 1000)) {
+    return send(res, 429, { error: "Too many cards created. Please wait a little and try again." });
+  }
+  const checked = validateCreate(readBody(req));
+  if (checked.error) return send(res, 400, { error: checked.error });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const slug = makeSlug();
+    try {
+      const rows = await supa("/rest/v1/shared_cards", {
+        method: "POST",
+        body: Object.assign({ slug }, checked.value)
+      });
+      const row = Array.isArray(rows) && rows[0] ? rows[0] : { slug };
+      return send(res, 201, {
+        slug: row.slug || slug,
+        url: "https://usesurprise.cv/c/" + (row.slug || slug)
+      });
+    } catch (err) {
+      if (isTableMissing(err)) return setupPending(res);
+      const msg = String(err.message || "").toLowerCase();
+      if (msg.indexOf("duplicate") !== -1 || msg.indexOf("unique") !== -1 || err.status === 409) continue;
+      return send(res, 502, { error: "Could not create your card link. Please try again." });
+    }
+  }
+  return send(res, 502, { error: "Could not create your card link. Please try again." });
+}
+
+async function getCard(req, res, slug) {
+  if (!SLUG_RE.test(slug || "")) {
+    return send(res, 404, { error: "This card link does not look right.", code: "card_not_found" });
+  }
+  let rows;
+  try {
+    rows = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
+      "&select=slug,occasion,group_name,headline,message,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at");
+  } catch (err) {
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Could not load this card. Please try again." });
+  }
+  const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
+  if (!row) return send(res, 404, { error: "We could not find this card. The link may be incomplete.", code: "card_not_found" });
+  // Count the view, best effort: never block the recipient on tracking.
+  try {
+    await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug), {
+      method: "PATCH",
+      body: { view_count: (Number(row.view_count) || 0) + 1, last_viewed_at: new Date().toISOString() }
+    });
+  } catch (e) { /* view counting is best-effort */ }
+  return send(res, 200, { card: mapPublicCard(row) });
+}
+
+async function stats(req, res) {
+  const user = await currentUser(req);
+  if (!user || user.role !== "admin") return send(res, 403, { error: "Admin only." });
+  let rows;
+  try {
+    rows = await supa("/rest/v1/shared_cards?select=slug,group_name,sender_name,sender_email,is_custom,view_count,created_at,last_viewed_at&order=created_at.desc&limit=1000");
+  } catch (err) {
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Could not load card usage." });
+  }
+  rows = Array.isArray(rows) ? rows : [];
+  const emails = {};
+  let totalViews = 0;
+  rows.forEach((r) => {
+    totalViews += Number(r.view_count) || 0;
+    if (r.sender_email) emails[String(r.sender_email).toLowerCase()] = true;
+  });
+  return send(res, 200, {
+    totalCards: rows.length,
+    totalViews,
+    uniqueSenders: Object.keys(emails).length,
+    recent: rows.slice(0, 50).map((r) => ({
+      slug: r.slug, group: r.group_name, senderName: r.sender_name || "",
+      senderEmail: r.sender_email || "", isCustom: r.is_custom === true,
+      views: Number(r.view_count) || 0, createdAt: r.created_at || null,
+      lastViewedAt: r.last_viewed_at || null
+    }))
+  });
+}
+
+async function handler(req, res) {
+  if (!configured()) return setupPending(res);
+  try {
+    if (req.method === "POST") return await createCard(req, res);
+    if (req.method === "GET") {
+      const url = new URL(req.url || "/", "https://usesurprise.cv");
+      if (url.searchParams.get("action") === "stats") return await stats(req, res);
+      return await getCard(req, res, url.searchParams.get("slug") || "");
+    }
+    return send(res, 405, { error: "Method not allowed." });
+  } catch (err) {
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Something went wrong. Please try again." });
+  }
+}
+
+module.exports = handler;
+module.exports._test = { validateCreate, makeSlug, mapPublicCard, isTableMissing, wordCount, GROUPS, PALETTES, MOTIFS };

@@ -17,6 +17,8 @@
     session: null, // {token,email,role,vendorId}
     db: null, // {vendors,products,combos,users?}
     tab: "overview",
+    cardStats: null, // admin card usage from /api/cards?action=stats
+    cardStatsError: "",
     editing: null, // {entity, id}
     notice: null // {type,text}
   };
@@ -286,6 +288,7 @@
     var vendor = myVendor();
     var pending = state.db.vendors.filter(function (v) { return v.status === "pending"; }).length;
     var tabs = [["overview", "Overview"], ["vendors", isAdmin() ? "Vendors" : "My shop"], ["products", "Products"], ["combos", "Combos"]];
+    if (isAdmin()) tabs.push(["cards", "Card usage"]);
     var html = noticeHtml();
     if (state.mode === "demo") html += '<div class="notice"><strong>Local test mode:</strong> changes save only in this browser and show on the public pages here. Live multi-user mode activates once the server database is connected.</div>';
     html += '<div class="toolbar"><span class="badge ' + (isAdmin() ? "approved" : "pending") + '">' + esc(state.session.role) + "</span>" +
@@ -319,15 +322,56 @@
     if (state.tab === "vendors") html += vendorsTab();
     if (state.tab === "products") html += productsTab();
     if (state.tab === "combos") html += combosTab();
+    if (state.tab === "cards" && isAdmin()) html += cardsTab();
 
     root.innerHTML = html;
     document.getElementById("logout-btn").addEventListener("click", logout);
     Array.prototype.forEach.call(root.querySelectorAll("[data-tab]"), function (btn) {
-      btn.addEventListener("click", function () { state.tab = btn.getAttribute("data-tab"); state.editing = null; state.notice = null; render(); });
+      btn.addEventListener("click", function () {
+        state.tab = btn.getAttribute("data-tab"); state.editing = null; state.notice = null; render();
+        if (state.tab === "cards") loadCardStats();
+      });
     });
     bindTab();
   }
 
+  function loadCardStats() {
+    if (state.mode !== "live") {
+      state.cardStatsError = "Card usage tracking works in live mode once the shared_cards table exists. Run supabase-shared-cards.sql in the Supabase SQL Editor.";
+      render();
+      return;
+    }
+    api("/api/cards?action=stats").then(function (body) {
+      state.cardStats = body; state.cardStatsError = ""; render();
+    }).catch(function (err) {
+      state.cardStats = null;
+      state.cardStatsError = /being set up/i.test(err.message)
+        ? "Card links are not set up yet. Run supabase-shared-cards.sql once in Supabase (project surprise, SQL Editor), then come back here."
+        : err.message;
+      render();
+    });
+  }
+  function cardsTab() {
+    var s = state.cardStats;
+    var html = '<h2 style="margin-top:0">Christmas card usage</h2>' +
+      '<p class="muted">Cards people created at <a href="/send-christmas-card">/send-christmas-card</a>. Sender email is tracking only and is never shown to recipients.</p>';
+    if (state.cardStatsError) return html + '<div class="notice error">' + esc(state.cardStatsError) + "</div>";
+    if (!s) return html + '<p class="muted">Loading card usage…</p>';
+    html += '<div class="stat-grid">' +
+      '<div class="stat"><div class="value">' + s.totalCards + '</div><div class="muted">Cards created</div></div>' +
+      '<div class="stat"><div class="value">' + s.totalViews + '</div><div class="muted">Card views</div></div>' +
+      '<div class="stat"><div class="value">' + s.uniqueSenders + '</div><div class="muted">Unique senders</div></div></div>';
+    var rows = (s.recent || []).map(function (r) {
+      return "<tr><td><strong>" + esc(r.senderName || "") + '</strong><br><span class="muted">' + esc(r.senderEmail || "") + "</span></td>" +
+        "<td>" + esc(r.group || "") + "<br>" + (r.isCustom ? "Custom" : "Shuffled") + "</td>" +
+        '<td><a href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">/c/' + esc(r.slug) + "</a></td>" +
+        "<td>" + r.views + "</td><td>" + esc(r.createdAt ? new Date(r.createdAt).toLocaleString() : "") + "</td></tr>";
+    }).join("");
+    html += '<div class="table-wrap"><table><thead><tr><th>Sender</th><th>For / type</th><th>Card link</th><th>Views</th><th>Created</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="5">No cards created yet. Share /send-christmas-card to get the first ones.</td></tr>') +
+      "</tbody></table></div>";
+    return html;
+  }
   function vendorsTab() {
     var rows = visibleVendors().map(function (v) {
       var actions = "";
