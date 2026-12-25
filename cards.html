@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Occasion Cards Shuffle — Christmas, birthday and celebration cards | Surprise!!</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="apple-touch-icon" href="/assets/favicon.svg">
+<link rel="canonical" href="https://usesurprise.cv/cards">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Surprise!!">
+<meta property="og:title" content="Occasion Cards Shuffle — Surprise!!">
+<meta property="og:description" content="Shuffle greeting cards for Christmas, birthdays and other celebrations, grouped for friends, lovers, tech bro, family and others. Flip the card, copy or download it, then order the suggested gift combo on WhatsApp.">
+<meta property="og:url" content="https://usesurprise.cv/cards">
+<meta property="og:image" content="https://usesurprise.cv/assets/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Occasion Cards Shuffle — Surprise!!">
+<meta name="twitter:description" content="Christmas, birthday and celebration cards for friends, lovers, tech bro, family and others. Shuffle a card, then send the surprise.">
+<meta name="twitter:image" content="https://usesurprise.cv/assets/og-cover.jpg">
+<meta name="description" content="Shuffle occasion greeting cards for Christmas, birthdays, anniversaries, New Year and more, grouped for friends, lovers, tech bro, family and others. Download the card and order a matching gift combo on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/shuffle.css">
+<link rel="stylesheet" href="/assets/cards.css">
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<main>
+<section class="section cards-hero"><div class="wrap">
+<canvas id="cards-snow" aria-hidden="true"></canvas>
+<p class="eyebrow">New feature</p>
+<h1 class="shuffle-title">Occasion <span class="shimmer">Cards</span> Shuffle</h1>
+<p class="lead">Pick an occasion, pick who it is for, then shuffle greeting card designs until one feels right. Flip it to read the message inside, download or share the card, and order the suggested gift combo on WhatsApp. Christmas cards are featured first this season.</p>
+
+<h2 class="picker-label">1. Pick the occasion</h2>
+<div class="type-chips" id="occasion-chips" role="group" aria-label="Occasion"></div>
+<h2 class="picker-label">2. Who is it for?</h2>
+<div class="type-chips" id="group-chips" role="group" aria-label="Who the card is for"></div>
+
+<div class="cards-stage" id="card-stage">
+<div class="card-flip" id="card-flip" role="button" tabindex="0" aria-label="Greeting card. Activate to flip and read the inside message.">
+<div class="card-face card-front" id="card-front">
+<div class="card-motif" id="card-motif" aria-hidden="true">🎄</div>
+<p class="card-occasion" id="card-occasion">Christmas card</p>
+<h2 class="card-headline" id="card-headline">Shuffling your card…</h2>
+<p class="card-brand">Surprise!! · usesurprise.cv</p>
+</div>
+<div class="card-face card-inside" id="card-inside">
+<p class="card-occasion inside-label">Inside the card</p>
+<h3 class="card-inside-headline" id="card-inside-headline"></h3>
+<p class="card-message" id="card-message"></p>
+<p class="card-brand inside-brand">With love, via Surprise!!</p>
+</div>
+</div>
+<div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+
+<div class="combo-suggest" aria-live="polite">
+<div class="stage-head">
+<div>
+<p class="eyebrow">Suggested gift combo</p>
+<h2 id="combo-name">Loading…</h2>
+<p class="vendor-meta" id="combo-vendor"></p>
+</div>
+<span class="price-pill">Get price on WhatsApp</span>
+</div>
+<div class="combo-items" id="combo-items"></div>
+</div>
+
+<div class="shuffle-actions">
+<button class="btn btn-rose btn-shuffle" id="shuffle-btn" type="button"><span class="btn-label">Shuffle card</span></button>
+<button class="btn btn-ghost" id="flip-btn" type="button">Flip to read inside</button>
+<button class="btn btn-ghost" id="lock-btn" type="button" aria-pressed="false">Lock this design</button>
+</div>
+<div class="shuffle-actions">
+<a class="btn btn-wa" id="order-btn" href="#" target="_blank" rel="noopener">Order combo + card on WhatsApp</a>
+<button class="btn btn-ghost" id="download-btn" type="button">Download card image</button>
+<button class="btn btn-ghost" id="copy-btn" type="button">Copy message</button>
+<button class="btn btn-ghost" id="share-btn" type="button">Share card</button>
+</div>
+<p class="muted shuffle-note" id="card-status" aria-live="polite">Prices and delivery are confirmed on WhatsApp before you pay. Lock a design you love and shuffle only the message and combo.</p>
+</div>
+</div></section>
+
+<section class="section band"><div class="wrap">
+<p class="eyebrow">How it works</p>
+<h2>Card plus gift, one surprise</h2>
+<div class="steps" style="margin-top:22px">
+<div class="step"><div class="num">1</div><h3>Shuffle the card</h3><p>Christmas, birthday, anniversary, New Year, congratulations, thank you or just because. Grouped for friends, lovers, tech bro, family and others.</p></div>
+<div class="step"><div class="num">2</div><h3>Make it yours</h3><p>Flip to read the inside message, lock a design you love, then copy, share or download the card as an image.</p></div>
+<div class="step"><div class="num">3</div><h3>Send the gift too</h3><p>Order the suggested combo on WhatsApp. The card message travels with the gift, and a local vendor delivers the surprise.</p></div>
+</div>
+<p style="margin-top:24px"><a class="btn btn-ghost" href="/christmas">Christmas combos</a> <a class="btn btn-ghost" href="/shuffle">Shuffle a gift combo</a></p>
+</div></section>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="sticky-bar" id="sticky-bar"></div>
+<script src="/data/images.js"></script>
+<script src="/data/seed.js"></script>
+<script src="/assets/app.js"></script>
+<script src="/assets/cards.js"></script>
+</body>
+</html>
