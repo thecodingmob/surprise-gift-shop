@@ -121,7 +121,7 @@ details.faq summary{cursor:pointer;font-weight:700;color:var(--ink)}
 .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--selection);border-color:var(--rose)}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:560px){.form-row{grid-template-columns:1fr}}
-.notice{border:1px solid var(--gold);background:#FFF9EC;color:#6B5312;border-radius:14px;padding:14px 18px;margin-bottom:20px}
+.notice{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid var(--gold);background:#FFF9EC;color:#6B5312;border-radius:14px;padding:14px 18px;margin-bottom:20px}.notice a{font-weight:700;text-decoration:underline}.notice-close{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.65);color:inherit;font-size:22px;line-height:1;cursor:pointer}
 .notice.info{border-color:var(--line-strong);background:var(--band);color:var(--body)}
 .notice.error{border-color:#E5B4B4;background:#FDF0F0;color:#7A2020}
 .notice.success{border-color:#B9D8C2;background:#EFF8F1;color:#1E5B32}

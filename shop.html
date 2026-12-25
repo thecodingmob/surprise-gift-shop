@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shop gift items — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20251225d">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20251225d">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20251225e">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20251225e">
 <link rel="canonical" href="https://usesurprise.cv/shop.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20251225d">
+<link rel="stylesheet" href="assets/site.css?v=20251225e">
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -40,19 +40,20 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script src="data/images.js?v=20251225d"></script>
-<script src="data/seed.js?v=20251225d"></script>
-<script src="assets/app.js?v=20251225d"></script>
+<script src="data/images.js?v=20251225e"></script>
+<script src="data/seed.js?v=20251225e"></script>
+<script src="assets/app.js?v=20251225e"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
-  S.loadData().then(function (data) {
+  var active = "All";
+  var filters = document.getElementById("shop-filters");
+  var grid = document.getElementById("shop-grid");
+  var search = document.getElementById("shop-search");
+  function renderShop(data) {
     var cats = ["All"];
     data.products.forEach(function (p) { if (cats.indexOf(p.category) === -1) cats.push(p.category); });
-    var active = "All";
-    var filters = document.getElementById("shop-filters");
-    var grid = document.getElementById("shop-grid");
-    var search = document.getElementById("shop-search");
+    if (cats.indexOf(active) === -1) active = "All";
     function render() {
       filters.innerHTML = cats.map(function (c) {
         return '<button type="button" class="chip' + (c === active ? " active" : "") + '" data-cat="' + S.esc(c) + '">' + S.esc(c) + "</button>";
@@ -68,9 +69,10 @@ document.addEventListener("DOMContentLoaded", function () {
       grid.innerHTML = items.map(function (p) { return S.productCard(data, p); }).join("") ||
         S.emptyState("No items match your search yet.");
     }
-    search.addEventListener("input", render);
+    search.oninput = render;
     render();
-  });
+  }
+  S.loadData({ onUpdate: renderShop }).then(renderShop);
 });
 </script>
 </body>

@@ -37,10 +37,19 @@
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
     return "demo$" + h.toString(16);
   }
-  function notice(type, text) { state.notice = { type: type, text: text }; }
+  function notice(type, text, link) {
+    state.notice = { type: type, text: text, linkHref: link && link.href, linkText: link && link.text };
+  }
   function noticeHtml() {
     if (!state.notice) return "";
-    return '<div class="notice ' + esc(state.notice.type) + '">' + esc(state.notice.text) + "</div>";
+    return '<div class="notice ' + esc(state.notice.type) + '" role="status"><span>' + esc(state.notice.text) +
+      (state.notice.linkHref ? ' <a href="' + esc(state.notice.linkHref) + '">' + esc(state.notice.linkText || "View") + "</a>" : "") +
+      '</span><button type="button" class="notice-close" data-notice-close aria-label="Dismiss">×</button></div>';
+  }
+  function shopLinkFor(vendorId) {
+    var vendor = state.db && state.db.vendors.filter(function (v) { return String(v.id) === String(vendorId); })[0];
+    if (!vendor) vendor = myVendor();
+    return vendor ? "/vendors/" + encodeURIComponent(vendor.slug || vendor.id) + "?fresh=" + Date.now() + "#products" : "/shop.html?fresh=" + Date.now();
   }
   function isAdmin() { return state.session && state.session.role === "admin"; }
   function myVendor() {
@@ -72,6 +81,7 @@
     options = options || {};
     options.headers = Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, options.headers || {});
     if (state.session && state.session.token) options.headers.Authorization = "Bearer " + state.session.token;
+    options.cache = "no-store";
     return fetch(path, options).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) throw new Error(body.error || ("Request failed (" + r.status + ")"));
@@ -80,7 +90,7 @@
     });
   }
   function loadLive() {
-    return api("/api/auth", { method: "GET" }).then(function (body) {
+    return api("/api/auth?fresh=" + Date.now(), { method: "GET" }).then(function (body) {
       state.session = Object.assign({}, state.session, body.user);
       state.db = body.db;
       persistSession();
@@ -100,7 +110,10 @@
   function mutate(entity, action, data) {
     if (state.mode === "live") {
       return api("/api/manage", { method: "POST", body: JSON.stringify({ entity: entity, action: action, data: data }) })
-        .then(loadLive);
+        .then(function (result) {
+          if (S.clearPublicDataCache) S.clearPublicDataCache();
+          return loadLive().then(function () { return result; });
+        });
     }
     return Promise.resolve().then(function () {
       var list = state.db[entity + "s"] || state.db[entity];
@@ -120,6 +133,7 @@
         }
       }
       saveDemo();
+      if (S.clearPublicDataCache) S.clearPublicDataCache();
     });
   }
 
@@ -829,10 +843,10 @@
           name: String(vals.name || "").trim(),
           category: String(vals.category || "Other"),
           price: priceRaw === "" ? null : Number(priceRaw),
-          vendorId: isAdmin() ? String(vals.vendorId) : state.session.vendorId,
-          image: vals.image || (existing ? existing.image || "" : ""),
-          imageKey: existing && !vals.image ? existing.imageKey || "" : ""
+          vendorId: isAdmin() ? String(vals.vendorId) : state.session.vendorId
         };
+        if (vals.image) { data.image = vals.image; data.imageKey = ""; }
+        else if (!existing) { data.image = ""; data.imageKey = ""; }
         data.id = existing ? existing.id : uid("product");
       } else {
         var items = (vals.items || []).map(String);
@@ -842,21 +856,24 @@
           description: String(vals.description || "").trim(),
           price: priceRaw === "" ? null : Number(priceRaw),
           vendorId: isAdmin() ? String(vals.vendorId) : state.session.vendorId,
-          items: items,
-          image: first && first.image ? first.image : (existing ? existing.image || "" : ""),
-          imageKey: first && !first.image ? first.imageKey || "" : (existing ? existing.imageKey || "" : "")
+          items: items
         };
+        if (!existing) {
+          data.image = first && /^data:image\//.test(first.image || "") ? first.image : "";
+          data.imageKey = first && !data.image ? first.imageKey || "" : "";
+        }
         data.id = existing ? existing.id : uid("combo");
       }
+      m.savedName = data.name; m.savedVendorId = data.vendorId || (existing && existing.id) || state.session.vendorId;
       return mutate(m.entity, existing ? "update" : "create", data);
     }).then(function () {
       var msgs = {
-        product: "Product saved. It now shows in the shop.",
-        combo: "Combo saved.",
-        vendor: "Vendor saved."
+        product: "Added ✓ “" + (m.savedName || "Product") + "” is now live on your shop.",
+        combo: "Added ✓ “" + (m.savedName || "Combo") + "” is now live on your shop.",
+        vendor: "Shop saved ✓ Changes are now live."
       };
       state.modal = null;
-      notice("success", msgs[m.entity]);
+      notice("success", msgs[m.entity], { href: shopLinkFor(m.savedVendorId), text: "View shop" });
       render();
     }).catch(modalFail);
   }
@@ -955,13 +972,24 @@
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
-        var scale = Math.min(1, 520 / Math.max(img.width, img.height));
-        var canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        var maxDim = 800;
+        var quality = 0.72;
+        var output = "";
+        // Keep uploads light for Nigerian mobile data: max 800px,
+        // stepping quality/size down until under about 180 KB encoded.
+        for (var attempt = 0; attempt < 8; attempt++) {
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          output = canvas.toDataURL("image/jpeg", quality);
+          if (output.length <= 180000) break;
+          if (quality > 0.46) quality -= 0.08;
+          else maxDim = Math.round(maxDim * 0.82);
+        }
         URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL("image/jpeg", 0.62));
+        resolve(output);
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("That photo could not be read.")); };
       img.src = url;
@@ -1004,6 +1032,11 @@
     else renderDashboard();
   }
 
+  root.addEventListener("click", function (e) {
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute("data-notice-close")) {
+      state.notice = null; render();
+    }
+  });
   document.addEventListener("keydown", function (e) {
     if (!state.modal) return;
     if (e.key === "Escape" && !state.modal.busy) { closeModal(); return; }

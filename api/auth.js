@@ -24,7 +24,8 @@ async function dashboardDb(user) {
       supa("/rest/v1/products?select=*&order=created_at.asc"),
       supa("/rest/v1/combos?select=*&order=created_at.asc")
     ]);
-    return { vendors: vendors.map(mapVendor), products: products.map(mapProduct), combos: combos.map(mapCombo) };
+    const slim = (row) => { if (row.imageUrl) row.image = ""; return row; };
+  return { vendors: vendors.map(mapVendor), products: products.map(mapProduct).map(slim), combos: combos.map(mapCombo).map(slim) };
   }
   if (!user.vendorId) return { vendors: [], products: [], combos: [] };
   const filter = "vendor_id=eq." + encodeURIComponent(user.vendorId);
@@ -33,7 +34,8 @@ async function dashboardDb(user) {
     supa("/rest/v1/products?" + filter + "&select=*&order=created_at.asc"),
     supa("/rest/v1/combos?" + filter + "&select=*&order=created_at.asc")
   ]);
-  return { vendors: vendors.map(mapVendor), products: products.map(mapProduct), combos: combos.map(mapCombo) };
+  const slim = (row) => { if (row.imageUrl) row.image = ""; return row; };
+  return { vendors: vendors.map(mapVendor), products: products.map(mapProduct).map(slim), combos: combos.map(mapCombo).map(slim) };
 }
 
 module.exports = async (req, res) => {

@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vendor profile — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20251225d">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20251225d">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20251225e">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20251225e">
 <link rel="canonical" href="https://usesurprise.cv/vendors.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=20251225d">
+<link rel="stylesheet" href="/assets/site.css?v=20251225e">
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -35,15 +35,16 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script src="/data/images.js?v=20251225d"></script>
-<script src="/data/seed.js?v=20251225d"></script>
-<script src="/assets/app.js?v=20251225d"></script>
+<script src="/data/images.js?v=20251225e"></script>
+<script src="/data/seed.js?v=20251225e"></script>
+<script src="/assets/app.js?v=20251225e"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
   var params = new URLSearchParams(location.search);
   var slug = params.get("slug") || location.pathname.split("/").filter(Boolean).pop() || "";
-  S.loadData().then(function (data) {
+  var preserve = { tab: (location.hash || "").replace("#", ""), q: "", cat: "All" };
+  function renderVendor(data) {
     var vendor = data.vendors.filter(function (v) { return v.slug === slug || String(v.id) === slug; })[0];
     var el = document.getElementById("vendor-page");
     if (!vendor) {
@@ -157,14 +158,15 @@ document.addEventListener("DOMContentLoaded", function () {
         if (history.replaceState) history.replaceState(null, "", "#" + t.getAttribute("data-tab"));
       });
     });
-    var startTab = (location.hash || "").replace("#", "");
+    var startTab = preserve.tab || (location.hash || "").replace("#", "");
     showTab(["combos", "products", "about"].indexOf(startTab) !== -1 ? startTab : (combos.length ? "combos" : "products"));
 
     // Products search + filters
-    var active = "All";
+    var active = cats.indexOf(preserve.cat) !== -1 ? preserve.cat : "All";
     var filters = document.getElementById("vendor-filters");
     var grid = document.getElementById("vendor-products");
     var search = document.getElementById("vendor-search");
+    if (preserve.q) search.value = preserve.q;
     function renderProducts() {
       filters.innerHTML = cats.map(function (c) {
         return '<button type="button" class="chip' + (c === active ? " active" : "") + '" data-cat="' + S.esc(c) + '">' + S.esc(c) + "</button>";
@@ -180,9 +182,18 @@ document.addEventListener("DOMContentLoaded", function () {
       grid.innerHTML = items.map(function (p) { return S.productCard(data, p); }).join("") ||
         S.emptyState("No items match your search yet.");
     }
-    search.addEventListener("input", renderProducts);
+    search.addEventListener("input", function () { preserve.q = search.value; renderProducts(); });
     renderProducts();
-  });
+  }
+  S.loadData({ onUpdate: function (data) {
+    var activeTab = document.querySelector(".profile-tab.active");
+    preserve.tab = activeTab ? activeTab.getAttribute("data-tab") : preserve.tab;
+    var searchEl = document.getElementById("vendor-search");
+    preserve.q = searchEl ? searchEl.value : preserve.q;
+    var activeChip = document.querySelector("#vendor-filters .chip.active");
+    preserve.cat = activeChip ? activeChip.getAttribute("data-cat") : preserve.cat;
+    renderVendor(data);
+  } }).then(renderVendor);
 });
 </script>
 </body>

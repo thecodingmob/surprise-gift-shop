@@ -12,6 +12,7 @@
   function imgSrc(item) {
     if (!item) return "";
     if (item.image) return item.image;
+    if (item.imageUrl) return item.imageUrl;
     if (item.imageKey && window.IMG && window.IMG[item.imageKey]) return window.IMG[item.imageKey];
     // Lightweight per-product thumbnail (about 6 KB) so card pages do
     // not need the 1.6 MB data/images.js bundle for 3-4 combo photos.
@@ -96,9 +97,13 @@
   }
 
   // ---- Data loading: live API when configured, demo localStorage, else seed.
+  // Stale-while-revalidate: render session cache instantly, then fetch
+  // fresh catalogue data in background and notify page to rerender.
+  // This prevents newly added vendor products hiding for 5 minutes.
   var cache = null;
   var DATA_CACHE_KEY = "surprise_public_data_v1";
   var DATA_CACHE_TTL = 5 * 60 * 1000;
+  var DATA_REVALIDATE_AFTER = 15 * 1000;
   function demoDb() {
     try {
       var raw = localStorage.getItem(DEMO_KEY);
@@ -111,17 +116,23 @@
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || !parsed.at || Date.now() - parsed.at > DATA_CACHE_TTL) return null;
-      return parsed.data || null;
+      return parsed.data ? parsed : null;
     } catch (e) { return null; }
   }
-  function loadData() {
-    if (cache) return Promise.resolve(cache);
-    var sessionCached = cachedPublicData();
-    if (sessionCached) { cache = sessionCached; return Promise.resolve(cache); }
-    // One request only: /api/data itself reports configured, so the old
-    // /api/config round-trip before it is gone. The response is also
-    // CDN-cached server-side, and session-cached here for 5 minutes.
-    return fetch("/api/data", { headers: { Accept: "application/json" } })
+  function clearPublicDataCache() {
+    cache = null;
+    try { sessionStorage.removeItem(DATA_CACHE_KEY); } catch (e) {}
+  }
+  function storePublicData(data) {
+    cache = publicData(data || { vendors: [], products: [], combos: [] });
+    try {
+      sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify({ at: Date.now(), data: cache }));
+    } catch (e) { /* private mode / quota */ }
+    return cache;
+  }
+  function fetchPublicData(fresh) {
+    var url = fresh ? "/api/data?fresh=" + Date.now() : "/api/data";
+    return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default" })
       .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
       .then(function (live) {
         window.SURPRISE_CONFIGURED = !!(live && live.configured);
@@ -134,13 +145,34 @@
         var demo = demoDb();
         return demo && demo.vendors ? demo : window.SEED;
       })
-      .then(function (data) {
-        cache = publicData(data || { vendors: [], products: [], combos: [] });
-        try {
-          sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify({ at: Date.now(), data: cache }));
-        } catch (e) { /* private mode / quota */ }
-        return cache;
-      });
+      .then(storePublicData);
+  }
+  function loadData(options) {
+    options = options || {};
+    var forceFresh = options.fresh || /[?&]fresh=/.test(location.search);
+    if (cache && !forceFresh) return Promise.resolve(cache);
+    var sessionCached = forceFresh ? null : cachedPublicData();
+    if (sessionCached) {
+      cache = sessionCached.data;
+      if (Date.now() - sessionCached.at > DATA_REVALIDATE_AFTER) {
+        var before = JSON.stringify(cache);
+        fetchPublicData(true).then(function (freshData) {
+          if (JSON.stringify(freshData) !== before && options.onUpdate) options.onUpdate(freshData);
+        }).catch(function () {});
+      }
+      return Promise.resolve(cache);
+    }
+    return fetchPublicData(forceFresh).then(function (data) {
+      if (!forceFresh && options.onUpdate) {
+        var before = JSON.stringify(data);
+        setTimeout(function () {
+          fetchPublicData(true).then(function (freshData) {
+            if (JSON.stringify(freshData) !== before) options.onUpdate(freshData);
+          }).catch(function () {});
+        }, 1200);
+      }
+      return data;
+    });
   }
 
   // ---- Chrome: header, footer, sticky bar
@@ -345,7 +377,7 @@
     validPrice: validPrice, formatNaira: formatNaira, itemsPrice: itemsPrice,
     comboPrice: comboPrice, comboPriceLabel: comboPriceLabel,
     itemsPriceLabel: itemsPriceLabel, priceLine: priceLine,
-    vendorById: vendorById, productById: productById, loadData: loadData,
+    vendorById: vendorById, productById: productById, loadData: loadData, clearPublicDataCache: clearPublicDataCache,
     comboCard: comboCard, productCard: productCard, vendorCard: vendorCard,
     comboTextCard: comboTextCard, vendorTextCard: vendorTextCard,
     emptyState: emptyState, initials: initials, vendorStats: vendorStats, vendorBio: vendorBio,

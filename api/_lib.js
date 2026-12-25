@@ -1,4 +1,5 @@
 // Shared helpers for Surprise!! serverless functions.
+const crypto = require("crypto");
 // Secrets come only from Vercel environment variables, never from code.
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -164,11 +165,16 @@ function mapPublicVendor(row) {
   delete vendor.ownerId;
   return vendor;
 }
+function uploadedImageUrl(table, row) {
+  if (!row || !row.id || !/^data:image\//.test(row.image || "")) return "";
+  var version = crypto.createHash("sha256").update(row.image).digest("hex").slice(0, 16);
+  return "/api/product-image?table=" + table + "&id=" + encodeURIComponent(row.id) + "&v=" + version;
+}
 function mapProduct(row) {
   return {
     id: row.id, vendorId: row.vendor_id, name: row.name, category: row.category || "Other",
     price: row.price === null || row.price === undefined ? null : Number(row.price),
-    image: row.image || "", imageKey: row.image_key || ""
+    image: row.image || "", imageUrl: uploadedImageUrl("products", row), imageKey: row.image_key || ""
   };
 }
 function mapCombo(row) {
@@ -177,7 +183,7 @@ function mapCombo(row) {
     // Optional vendor-set combo price. Undefined until the price column
     // migration runs (select=* simply omits it), so this stays null-safe.
     price: row.price === null || row.price === undefined ? null : Number(row.price),
-    image: row.image || "", imageKey: row.image_key || "",
+    image: row.image || "", imageUrl: uploadedImageUrl("combos", row), imageKey: row.image_key || "",
     items: Array.isArray(row.items) ? row.items : []
   };
 }

@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vendor profiles — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20251225d">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20251225d">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20251225e">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20251225e">
 <link rel="canonical" href="https://usesurprise.cv/vendors.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20251225d">
+<link rel="stylesheet" href="assets/site.css?v=20251225e">
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -37,9 +37,9 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script src="data/images.js?v=20251225d"></script>
-<script src="data/seed.js?v=20251225d"></script>
-<script src="assets/app.js?v=20251225d"></script>
+<script src="data/images.js?v=20251225e"></script>
+<script src="data/seed.js?v=20251225e"></script>
+<script src="assets/app.js?v=20251225e"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
     "<h3>Your shop could be here</h3>" +
     "<p>Sell gifts, cakes or treats anywhere in Nigeria? Become a founding vendor for your city: get your own profile page, add products and combos, and receive gift orders on WhatsApp.</p>" +
     '<a class="btn btn-rose btn-small" href="dashboard.html">Open the vendor dashboard</a></article>';
-  S.loadData().then(function (data) {
+  function renderVendors(data) {
     function render() {
       var q = (search.value || "").trim().toLowerCase();
       var list = data.vendors.filter(function (v) {
@@ -61,9 +61,10 @@ document.addEventListener("DOMContentLoaded", function () {
       grid.innerHTML = (list.map(function (v) { return S.vendorCard(data, v); }).join("") ||
         S.emptyState("No vendor profiles match your search yet.")) + (q ? "" : recruit);
     }
-    search.addEventListener("input", render);
+    search.oninput = render;
     render();
-  });
+  }
+  S.loadData({ onUpdate: renderVendors }).then(renderVendors);
 });
 </script>
 </body>

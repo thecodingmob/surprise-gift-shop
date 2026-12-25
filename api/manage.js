@@ -106,8 +106,13 @@ module.exports = async (req, res) => {
       row = {
         vendor_id: vendorId, name,
         category: cleanText(data.category, 60) || "Other",
-        price, image: data.image || "", image_key: cleanText(data.imageKey, 20)
+        price
       };
+      // Omitted image = keep existing photo (dashboard no longer
+      // downloads base64 photos just to send them back on edit).
+      if (data.image !== undefined) row.image = data.image || "";
+      if (data.imageKey !== undefined) row.image_key = cleanText(data.imageKey, 20);
+      if (action === "create") { if (row.image === undefined) row.image = ""; if (row.image_key === undefined) row.image_key = ""; }
     } else if (entity === "combo") {
       const name = cleanText(data.name, 80);
       const items = Array.isArray(data.items) ? data.items.map(String).slice(0, 12) : [];
@@ -127,9 +132,11 @@ module.exports = async (req, res) => {
         vendor_id: vendorId, name,
         description: cleanText(data.description, 160),
         price: comboPrice,
-        image: data.image || "", image_key: cleanText(data.imageKey, 20),
         items
       };
+      if (data.image !== undefined) row.image = data.image || "";
+      if (data.imageKey !== undefined) row.image_key = cleanText(data.imageKey, 20);
+      if (action === "create") { if (row.image === undefined) row.image = ""; if (row.image_key === undefined) row.image_key = ""; }
     }
 
     if (action === "create") {

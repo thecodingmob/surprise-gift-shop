@@ -25,14 +25,23 @@ module.exports = async (req, res) => {
     // exists; the client renders /assets/product-thumbs/<key>.svg.
     const slim = (row) => {
       const mapped = row;
-      if (mapped.imageKey) mapped.image = "";
+      // Never ship base64 photos in catalogue JSON. Uploaded photos
+      // load lazily via imageUrl; seed photos via product thumbnails.
+      if (mapped.imageKey || mapped.imageUrl) mapped.image = "";
       return mapped;
     };
+    const mappedProducts = products.map(mapProduct);
+    const productImage = {};
+    mappedProducts.forEach((item) => { productImage[String(item.id)] = item.imageUrl || ""; });
+    const mappedCombos = combos.map(mapCombo).map((combo) => {
+      if (!combo.imageUrl && combo.items && combo.items.length) combo.imageUrl = productImage[String(combo.items[0])] || "";
+      return combo;
+    });
     send(res, 200, {
       configured: true,
       vendors: vendors.map(mapPublicVendor).map(slim),
-      products: products.map(mapProduct).map(slim),
-      combos: combos.map(mapCombo).map(slim)
+      products: mappedProducts.map(slim),
+      combos: mappedCombos.map(slim)
     }, CACHE);
   } catch (err) {
     send(res, 502, { error: "Could not load shop data. Please try again." });
