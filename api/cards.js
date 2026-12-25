@@ -11,7 +11,8 @@ let waitUntil = null;
 try { waitUntil = require("@vercel/functions").waitUntil; } catch (e) { /* local fallback: await */ }
 const { configured, send, readBody, rateLimited, supa, currentUser, cleanText } = require("./_lib");
 
-const GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
+const GROUPS = ["friends","bestie","lovers","tech-bro","family","parents","siblings","uncles","aunties","relatives","grandparents","cousins","mentor-boss","pastor","colleagues","neighbours","others"];
+const LEGACY_GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
 const TONES = ["warm", "funny", "proud", "grateful", "romantic"];
 const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine"];
 const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
@@ -43,7 +44,7 @@ function validateCreate(body, user) {
   const occasion = cleanText(body.occasion || "christmas", 30).toLowerCase();
   if (occasion !== "christmas") return { error: "Only Christmas cards can be sent right now." };
   const group = cleanText(body.group, 30).toLowerCase();
-  if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for: Friends, Lovers, Tech Bro, Family or Others." };
+  if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for from the list, for example Friends, Family, Uncles, Aunties or Pastor." };
   const headline = cleanText(body.headline, 80);
   if (headline.length < 3) return { error: "Give your card a headline." };
   const message = cleanText(body.message, 900);
@@ -95,7 +96,7 @@ function encodeMemoryFallback(value) {
   return copy;
 }
 function decodeMemory(row) {
-  let message = messageWithoutReaction(row);
+  let message = stripMarker(messageWithoutReaction(row), GROUP_MARKER).message;
   let memoryLine = String((row && row.memory_line) || "");
   const at = message.indexOf(MEMORY_MARKER);
   if (at !== -1) {
@@ -108,6 +109,37 @@ function decodeMemory(row) {
   return { message, memoryLine };
 }
 
+const GROUP_MARKER = "\n\n[[surprise-group:";
+function isGroupConstraint(err) {
+  const msg = String((err && err.message) || "").toLowerCase();
+  return msg.indexOf("group_name") !== -1 &&
+    (msg.indexOf("check") !== -1 || msg.indexOf("constraint") !== -1 || msg.indexOf("violates") !== -1);
+}
+// Before supabase-card-groups.sql is run, the old check constraint
+// only allows the original 5 groups. Store new groups as "others"
+// with the real group encoded in the message (stripped on read).
+function encodeGroupFallback(value) {
+  const copy = Object.assign({}, value);
+  if (LEGACY_GROUPS.indexOf(copy.group_name) === -1) {
+    copy.message = copy.message + GROUP_MARKER + encodeURIComponent(copy.group_name) + "]]";
+    copy.group_name = "others";
+  }
+  return copy;
+}
+function decodeGroup(row) {
+  const raw = String((row && row.message) || "");
+  const at = raw.indexOf(GROUP_MARKER);
+  if (at !== -1) {
+    const end = raw.indexOf("]]", at);
+    if (end !== -1) {
+      try {
+        const g = decodeURIComponent(raw.slice(at + GROUP_MARKER.length, end));
+        if (GROUPS.indexOf(g) !== -1) return g;
+      } catch (e) {}
+    }
+  }
+  return (row && row.group_name) || "others";
+}
 const REACTION_MARKER = "\n\n[[surprise-reaction:";
 function stripMarker(message, marker) {
   const at = message.indexOf(marker);
@@ -180,7 +212,7 @@ function mapPublicCard(row) {
   return {
     slug: row.slug,
     occasion: row.occasion,
-    group: row.group_name,
+    group: decodeGroup(row),
     headline: row.headline,
     message: decoded.message,
     memoryLine: decoded.memoryLine,
@@ -221,13 +253,37 @@ async function createCard(req, res) {
           body: Object.assign({ slug }, checked.value)
         });
       } catch (err) {
-        // Live before the optional tone/memory_line SQL: store the
-        // memory line encoded in the message and strip it on read.
-        if (!isColumnMissing(err)) throw err;
-        rows = await supa("/rest/v1/shared_cards", {
-          method: "POST",
-          body: Object.assign({ slug }, encodeMemoryFallback(checked.value))
-        });
+        if (isGroupConstraint(err)) {
+          // Live before supabase-card-groups.sql: real group encoded
+          // in the message, stored as "others", decoded on read.
+          try {
+            rows = await supa("/rest/v1/shared_cards", {
+              method: "POST",
+              body: Object.assign({ slug }, encodeGroupFallback(checked.value))
+            });
+          } catch (err2) {
+            if (!isColumnMissing(err2)) throw err2;
+            rows = await supa("/rest/v1/shared_cards", {
+              method: "POST",
+              body: Object.assign({ slug }, encodeMemoryFallback(encodeGroupFallback(checked.value)))
+            });
+          }
+        } else if (isColumnMissing(err)) {
+          // Live before the optional tone/memory_line SQL: store the
+          // memory line encoded in the message and strip it on read.
+          try {
+            rows = await supa("/rest/v1/shared_cards", {
+              method: "POST",
+              body: Object.assign({ slug }, encodeMemoryFallback(checked.value))
+            });
+          } catch (err2) {
+            if (!isGroupConstraint(err2)) throw err2;
+            rows = await supa("/rest/v1/shared_cards", {
+              method: "POST",
+              body: Object.assign({ slug }, encodeMemoryFallback(encodeGroupFallback(checked.value)))
+            });
+          }
+        } else throw err;
       }
       const row = Array.isArray(rows) && rows[0] ? rows[0] : { slug };
       return send(res, 201, {
@@ -509,7 +565,7 @@ async function stats(req, res) {
     totalViews,
     uniqueSenders: Object.keys(emails).length,
     recent: rows.slice(0, 50).map((r) => Object.assign({
-      slug: r.slug, group: r.group_name, headline: r.headline || "", senderName: r.sender_name || "",
+      slug: r.slug, group: decodeGroup(r), headline: r.headline || "", senderName: r.sender_name || "",
       senderEmail: r.sender_email || "", recipientName: r.recipient_name || "",
       isCustom: r.is_custom === true, createdAt: r.created_at || null
     }, decodeTracking(r)))
@@ -541,4 +597,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { validateCreate, validateReaction, viewerKind, canDeleteCard, decodeTracking, encodeReactionFallback, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, wordCount, GROUPS, TONES, PALETTES, MOTIFS, REACTIONS };
+module.exports._test = { validateCreate, validateReaction, viewerKind, canDeleteCard, decodeTracking, encodeReactionFallback, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, encodeGroupFallback, decodeGroup, isGroupConstraint, wordCount, GROUPS, TONES, PALETTES, MOTIFS, REACTIONS };

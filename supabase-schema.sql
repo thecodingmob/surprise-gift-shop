@@ -234,7 +234,7 @@ create table if not exists public.shared_cards (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
   occasion text not null default 'christmas',
-  group_name text not null check (group_name in ('friends','lovers','tech-bro','family','others')),
+  group_name text not null check (group_name in ('friends','bestie','lovers','tech-bro','family','parents','siblings','uncles','aunties','relatives','grandparents','cousins','mentor-boss','pastor','colleagues','neighbours','others')),
   headline text not null,
   message text not null,
   palette text not null default 'green',
@@ -282,3 +282,8 @@ alter table public.saved_cards enable row level security;
 -- No public policies: only the server (service role) reads/writes.
 create index if not exists saved_cards_user_email_idx
   on public.saved_cards (user_email, created_at desc);
+
+-- Expanded card groups (existing installs): allow all 17 groups.
+alter table public.shared_cards drop constraint if exists shared_cards_group_name_check;
+alter table public.shared_cards add constraint shared_cards_group_name_check
+  check (group_name in ('friends','bestie','lovers','tech-bro','family','parents','siblings','uncles','aunties','relatives','grandparents','cousins','mentor-boss','pastor','colleagues','neighbours','others'));

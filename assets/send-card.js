@@ -111,10 +111,15 @@
   }
 
   function renderGroups() {
-    $("send-group-chips").innerHTML = L.GROUPS.map(function (g) {
-      return '<button type="button" class="type-chip' + (g.id === state.group ? " active" : "") +
-        '" data-id="' + g.id + '" aria-pressed="' + (g.id === state.group) + '">' +
-        '<span class="chip-emoji" aria-hidden="true">' + g.emoji + "</span>" + esc(g.label) + "</button>";
+    var sections = [];
+    L.GROUPS.forEach(function (g) { if (sections.indexOf(g.section) === -1) sections.push(g.section); });
+    $("send-group-chips").innerHTML = sections.map(function (section) {
+      return '<span class="group-section-label">' + esc(section) + "</span>" +
+        L.GROUPS.filter(function (g) { return g.section === section; }).map(function (g) {
+          return '<button type="button" class="type-chip' + (g.id === state.group ? " active" : "") +
+            '" data-id="' + g.id + '" aria-pressed="' + (g.id === state.group) + '">' +
+            '<span class="chip-emoji" aria-hidden="true">' + g.emoji + "</span>" + esc(g.label) + "</button>";
+        }).join("");
     }).join("");
     Array.prototype.forEach.call($("send-group-chips").querySelectorAll(".type-chip"), function (btn) {
       btn.addEventListener("click", function () {

@@ -646,7 +646,7 @@
       d.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
   }
   function groupLabel(group) {
-    return { friends: "Friends", lovers: "Lovers", "tech-bro": "Tech Bro", family: "Family", others: "Others" }[group] || group || "";
+    return {"friends": "Friends", "bestie": "Bestie", "lovers": "Lovers", "tech-bro": "Tech Bro", "family": "Family", "parents": "Parents", "siblings": "Siblings", "uncles": "Uncles", "aunties": "Aunties", "relatives": "Relatives", "grandparents": "Grandparents", "cousins": "Cousins", "mentor-boss": "Mentor/Boss", "pastor": "Pastor", "colleagues": "Colleagues", "neighbours": "Neighbours", "others": "Others"} [group] || group || "";
   }
   function cardsTab() {
     var s = state.cardStats;
