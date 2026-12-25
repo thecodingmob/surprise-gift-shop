@@ -254,7 +254,7 @@
         if (err.message === "setup") {
           showStatus("Christmas cards are being set up right now. Please open this link again soon.<br><a href=\"/christmas\">See Christmas surprises</a>");
         } else {
-          showStatus("We could not find this card. The link may be incomplete.<br><a href=\"/send-christmas-card\">Create your own Christmas card</a>");
+          showStatus("This card is no longer available. It may have been deleted by the sender.<br><a href=\"/send-christmas-card\">Create your own Christmas card</a>");
         }
       });
 

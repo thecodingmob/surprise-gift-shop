@@ -290,7 +290,7 @@ async function getCard(req, res, slug, shouldCount) {
     if (isTableMissing(err)) return setupPending(res);
     return send(res, 502, { error: "Could not load this card. Please try again." });
   }
-  if (!row) return send(res, 404, { error: "We could not find this card. The link may be incomplete.", code: "card_not_found" });
+  if (!row) return send(res, 404, { error: "This card is no longer available. It may have been deleted by the sender.", code: "card_not_found" });
   const viewer = await viewerFrom(req);
   const kind = viewerKind(viewer, row);
   const preview = kind === "admin" || kind === "sender";
@@ -364,6 +364,58 @@ async function reactCard(req, res) {
   return send(res, 200, { ok: true, reaction: tracking.reaction, reactedAt: tracking.reactedAt });
 }
 
+function canDeleteCard(user, row) {
+  if (!user || !row) return false;
+  if (user.role === "admin") return true;
+  return String(user.email || "").toLowerCase() ===
+    String(row.sender_email || "").toLowerCase();
+}
+
+async function deleteCard(req, res, slugFromQuery) {
+  const user = await currentUser(req);
+  if (!user) {
+    return send(res, 401, { error: "Log in to delete this card.", code: "signup_required" });
+  }
+  const body = readBody(req);
+  const slug = cleanText(slugFromQuery || body.slug || body.id, 20);
+  if (!SLUG_RE.test(slug)) {
+    return send(res, 404, { error: "This card is no longer available.", code: "card_not_found" });
+  }
+  const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
+  if (rateLimited("cards:delete:user:" + user.id, 60, 60 * 60 * 1000) ||
+      rateLimited("cards:delete:ip:" + ip, 300, 60 * 60 * 1000)) {
+    return send(res, 429, { error: "Too many deletions. Please wait a little and try again." });
+  }
+  let row;
+  try { row = await fetchCardRow(slug); }
+  catch (err) {
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Could not delete this card. Please try again." });
+  }
+  if (!row) {
+    return send(res, 404, { error: "This card is no longer available.", code: "card_not_found" });
+  }
+  if (!canDeleteCard(user, row)) {
+    return send(res, 403, { error: "Only the sender or an admin can delete this card.", code: "delete_forbidden" });
+  }
+  try {
+    const rows = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug), {
+      method: "DELETE"
+    });
+    if (Array.isArray(rows) && rows.length === 0) {
+      return send(res, 404, { error: "This card is no longer available.", code: "card_not_found" });
+    }
+  } catch (err) {
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Could not delete this card. Please try again." });
+  }
+  // Audit-safe response: who acted by role only, never an email.
+  return send(res, 200, {
+    ok: true, deleted: true, slug,
+    deletedBy: user.role === "admin" ? "admin" : "sender"
+  });
+}
+
 async function myCards(req, res) {
   const user = await currentUser(req, { light: true });
   if (!user) return send(res, 401, { error: "Log in to see your cards.", code: "signup_required" });
@@ -403,7 +455,7 @@ async function stats(req, res) {
     totalViews,
     uniqueSenders: Object.keys(emails).length,
     recent: rows.slice(0, 50).map((r) => Object.assign({
-      slug: r.slug, group: r.group_name, senderName: r.sender_name || "",
+      slug: r.slug, group: r.group_name, headline: r.headline || "", senderName: r.sender_name || "",
       senderEmail: r.sender_email || "", recipientName: r.recipient_name || "",
       isCustom: r.is_custom === true, createdAt: r.created_at || null
     }, decodeTracking(r)))
@@ -413,6 +465,10 @@ async function stats(req, res) {
 async function handler(req, res) {
   if (!configured()) return setupPending(res);
   try {
+    if (req.method === "DELETE") {
+      const url = new URL(req.url || "/", "https://usesurprise.cv");
+      return await deleteCard(req, res, url.searchParams.get("slug") || url.searchParams.get("id") || "");
+    }
     if (req.method === "POST") {
       const url = new URL(req.url || "/", "https://usesurprise.cv");
       if (url.searchParams.get("action") === "react") return await reactCard(req, res);
@@ -432,4 +488,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { validateCreate, validateReaction, viewerKind, decodeTracking, encodeReactionFallback, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, wordCount, GROUPS, TONES, PALETTES, MOTIFS, REACTIONS };
+module.exports._test = { validateCreate, validateReaction, viewerKind, canDeleteCard, decodeTracking, encodeReactionFallback, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, wordCount, GROUPS, TONES, PALETTES, MOTIFS, REACTIONS };

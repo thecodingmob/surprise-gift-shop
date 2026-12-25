@@ -468,9 +468,9 @@
       state.cardStats = {
         demoSample: true, totalCards: 128, totalViews: 342, uniqueSenders: 57,
         recent: [
-          { slug: "demoCard01", group: "friends", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "❤️", reactionReply: "This made my day", reactionName: "Adaeze", reactedAt: new Date().toISOString(), createdAt: new Date().toISOString() },
-          { slug: "demoCard02", group: "family", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
-          { slug: "demoCard03", group: "lovers", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
+          { slug: "demoCard01", group: "friends", headline: "Merry Christmas, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "❤️", reactionReply: "This made my day", reactionName: "Adaeze", reactedAt: new Date().toISOString(), createdAt: new Date().toISOString() },
+          { slug: "demoCard02", group: "family", headline: "Merry Christmas to the heart of home", recipientName: "Mama", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
+          { slug: "demoCard03", group: "lovers", headline: "All I want this Christmas is you", recipientName: "Emeka", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
         ]
       };
       render();
@@ -513,7 +513,8 @@
     html += '<div class="dash-list">' + s.recent.map(function (r) {
       return '<article class="dash-row">' +
         '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(r.senderName || r.senderEmail || "?")) + "</span>" +
-        '<div class="dash-row-main"><strong>' + esc(r.senderName || "Sender") + "</strong>" +
+        '<div class="dash-row-main"><strong>' + esc(r.headline || r.senderName || "Sender") + "</strong>" +
+        '<span class="dash-meta">From ' + esc(r.senderName || "Sender") + (r.recipientName ? " for " + esc(r.recipientName) : "") + "</span>" +
         '<span class="dash-meta">' + esc(r.senderEmail || "") + "</span>" +
         '<span class="dash-chips"><span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
         '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
@@ -524,7 +525,8 @@
         (r.reactionReply ? '<span class="dash-meta">“' + esc(r.reactionReply) + '”</span>' : "") +
         "</div>" +
         '<div class="dash-row-side"><span class="dash-big-num">' + esc(r.views) + '</span><span class="stat-label">views</span>' +
-        '<a class="dash-link" href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">Open card</a></div></article>';
+        '<a class="dash-link" href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">Open card</a>' +
+        '<button class="btn btn-danger btn-small" type="button" data-act="delete-card" data-id="' + esc(r.slug) + '">Delete</button></div></article>';
     }).join("") + "</div>";
     return html;
   }
@@ -644,18 +646,21 @@
   // never a second dialog, confirm() or alert().
   var modalPhotoPromise = null;
   function modalList(entity) {
+    if (entity === "card") return (state.cardStats && state.cardStats.recent) || [];
     return entity === "vendor" ? state.db.vendors : entity === "product" ? state.db.products : state.db.combos;
   }
   function modalExisting() {
     if (!state.modal || !state.modal.id) return null;
-    return modalList(state.modal.entity).filter(function (x) { return String(x.id) === String(state.modal.id); })[0] || null;
+    return modalList(state.modal.entity).filter(function (x) {
+      return String(state.modal.entity === "card" ? x.slug : x.id) === String(state.modal.id);
+    })[0] || null;
   }
   function modalValues() {
     return Object.assign({}, modalExisting() || {}, (state.modal && state.modal.draft) || {});
   }
   function openModal(entity, id, triggerBtn) {
     state.modal = {
-      entity: entity, id: id || null, confirmDelete: false,
+      entity: entity, id: id || null, confirmDelete: entity === "card",
       error: "", busy: false, draft: null,
       trigger: triggerBtn ? { act: triggerBtn.getAttribute("data-act"), id: triggerBtn.getAttribute("data-id") } : null
     };
@@ -688,6 +693,13 @@
   }
   function modalFields() {
     var entity = state.modal.entity;
+    if (entity === "card") {
+      var card = modalExisting() || {};
+      return '<p>Delete \u201C' + esc(card.headline || "this card") + '\u201D' +
+        (card.recipientName ? " for " + esc(card.recipientName) : "") +
+        (card.senderName ? " from " + esc(card.senderName) : "") + "?</p>" +
+        "<p>The card link will stop working for everyone. If they already saved the keepsake image, that image stays theirs. This cannot be undone.</p>";
+    }
     var v = modalValues();
     if (entity === "vendor") {
       return '<div class="field"><label for="m-name">Business name</label><input id="m-name" name="name" required maxlength="80" value="' + esc(v.name || "") + '"></div>' +
@@ -736,8 +748,8 @@
     if (!state.modal) return "";
     var m = state.modal;
     var existing = modalExisting();
-    var labels = { product: "product", combo: "combo", vendor: isAdmin() ? "vendor" : "shop" };
-    var title = (existing ? "Edit " : "Add ") + labels[m.entity];
+    var labels = { product: "product", combo: "combo", card: "card", vendor: isAdmin() ? "vendor" : "shop" };
+    var title = m.entity === "card" ? "Delete card" : (existing ? "Edit " : "Add ") + labels[m.entity];
     var canDelete = !!existing && (m.entity !== "vendor" || isAdmin());
     var busy = m.busy ? " disabled" : "";
     var footer;
@@ -758,8 +770,8 @@
       '<div class="dash-modal-body">' +
       (m.error ? '<div class="notice error" role="alert">' + esc(m.error) + "</div>" : "") +
       (m.confirmDelete && canDelete
-        ? '<div class="notice error" role="alert"><strong>Delete ' + esc(existing.name || labels[m.entity]) + "?</strong> This cannot be undone." +
-          (m.entity === "vendor" ? " Their products and combos will also be removed." : "") + "</div>"
+        ? (m.entity === "card" ? "" : '<div class="notice error" role="alert"><strong>Delete ' + esc(existing.name || labels[m.entity]) + "?</strong> This cannot be undone." +
+          (m.entity === "vendor" ? " Their products and combos will also be removed." : "") + "</div>")
         : "") +
       modalFields() +
       '</div><div class="dash-modal-footer">' + footer + "</div></form></div>";
@@ -856,6 +868,32 @@
     m.busy = true;
     m.error = "";
     render();
+    if (m.entity === "card") {
+      var finishCardDelete = function () {
+        state.modal = null;
+        notice("success", "Card deleted. Its link no longer works.");
+        if (state.mode === "live") {
+          state.cardStats = null;
+          state.cardStatsState = "idle";
+          render();
+          loadCardStats();
+        } else render();
+      };
+      if (state.mode !== "live") {
+        var stats = state.cardStats;
+        if (stats && stats.recent) {
+          var removed = stats.recent.filter(function (r) { return r.slug === existing.slug; })[0];
+          stats.recent = stats.recent.filter(function (r) { return r.slug !== existing.slug; });
+          stats.totalCards = Math.max(0, (stats.totalCards || 0) - 1);
+          stats.totalViews = Math.max(0, (stats.totalViews || 0) - ((removed && removed.views) || 0));
+        }
+        finishCardDelete();
+        return;
+      }
+      api("/api/cards?slug=" + encodeURIComponent(existing.slug), { method: "DELETE" })
+        .then(finishCardDelete).catch(modalFail);
+      return;
+    }
     mutate(m.entity, "delete", { id: existing.id }).then(function () {
       state.modal = null;
       notice("success", m.entity + " deleted.");
@@ -904,7 +942,8 @@
     });
     if (state.modalFocus) {
       state.modalFocus = false;
-      var first = overlay.querySelector('input:not([type="file"]):not([type="checkbox"]), select, textarea');
+      var first = overlay.querySelector('input:not([type="file"]):not([type="checkbox"]), select, textarea') ||
+        overlay.querySelector('[data-modal="keep"]');
       if (first) first.focus();
     }
   }
@@ -941,6 +980,7 @@
         else if (act === "add-vendor" || act === "edit-vendor") openModal("vendor", act === "add-vendor" ? null : id, btn);
         else if (act === "add-product" || act === "edit-product") openModal("product", act === "add-product" ? null : id, btn);
         else if (act === "add-combo" || act === "edit-combo") openModal("combo", act === "add-combo" ? null : id, btn);
+        else if (act === "delete-card") openModal("card", id, btn);
       });
     });
   }

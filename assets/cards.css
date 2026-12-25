@@ -145,3 +145,4 @@ body.card-auth-open{overflow:hidden}
 .my-card-row strong{font-family:"Fraunces",Georgia,serif;font-weight:600;color:var(--ink)}
 .my-card-meta{color:var(--muted);font-size:.9rem}
 .my-card-actions{display:flex;flex-wrap:wrap;gap:8px}
+#card-delete-modal[hidden]{display:none}

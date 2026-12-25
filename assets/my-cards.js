@@ -20,6 +20,158 @@
     var i = L.PALETTE_NAMES.indexOf(name);
     return L.PALETTES[i === -1 ? 0 : i];
   }
+  var sentCards = [];
+  var pendingDelete = null;
+  var deleteBusy = false;
+  var lastTrigger = null;
+  function ensureDeleteModal() {
+    var modal = document.getElementById("card-delete-modal");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "card-delete-modal";
+    modal.className = "dash-modal-overlay";
+    modal.hidden = true;
+    modal.innerHTML =
+      '<div class="dash-modal" role="dialog" aria-modal="true" aria-labelledby="card-delete-title">' +
+      '<div class="dash-modal-head"><h2 id="card-delete-title">Delete this card?</h2>' +
+      '<button class="dash-modal-x" type="button" data-delete-close aria-label="Close">×</button></div>' +
+      '<div class="dash-modal-body">' +
+      '<div class="notice error" id="card-delete-error" role="alert" hidden></div>' +
+      '<p id="card-delete-text"></p>' +
+      '<p>The card link will stop working for everyone. If they already saved the keepsake image, that image stays theirs. This cannot be undone.</p>' +
+      '</div><div class="dash-modal-footer">' +
+      '<button class="btn btn-ghost" type="button" data-delete-close>Keep card</button>' +
+      '<span style="flex:1"></span>' +
+      '<button class="btn btn-danger" type="button" id="card-delete-confirm">Yes, delete</button>' +
+      "</div></div>";
+    document.body.appendChild(modal);
+    Array.prototype.forEach.call(modal.querySelectorAll("[data-delete-close]"), function (b) {
+      b.addEventListener("click", closeDeleteModal);
+    });
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal) closeDeleteModal();
+    });
+    modal.querySelector("#card-delete-confirm").addEventListener("click", confirmDelete);
+    modal.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { closeDeleteModal(); return; }
+      if (e.key !== "Tab") return;
+      var focusables = Array.prototype.filter.call(
+        modal.querySelectorAll("button"), function (el) { return !el.disabled; });
+      if (!focusables.length) return;
+      var first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    return modal;
+  }
+  function openDeleteModal(card, trigger) {
+    pendingDelete = card;
+    lastTrigger = trigger || null;
+    var modal = ensureDeleteModal();
+    modal.querySelector("#card-delete-text").textContent =
+      "Delete \u201C" + (card.headline || "this card") + "\u201D for " +
+      (card.recipientName || "your recipient") + "?";
+    var err = modal.querySelector("#card-delete-error");
+    err.hidden = true; err.textContent = "";
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+    var keep = modal.querySelector("[data-delete-close].btn");
+    if (keep) keep.focus();
+  }
+  function closeDeleteModal() {
+    if (deleteBusy) return;
+    var modal = document.getElementById("card-delete-modal");
+    if (modal) modal.hidden = true;
+    document.body.classList.remove("modal-open");
+    pendingDelete = null;
+    if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus();
+    lastTrigger = null;
+  }
+  function confirmDelete() {
+    if (!pendingDelete || deleteBusy) return;
+    var card = pendingDelete;
+    var modal = ensureDeleteModal();
+    var btn = modal.querySelector("#card-delete-confirm");
+    deleteBusy = true;
+    btn.disabled = true;
+    btn.textContent = "Deleting…";
+    fetch("/api/cards?slug=" + encodeURIComponent(card.slug), {
+      method: "DELETE",
+      headers: { Accept: "application/json", Authorization: "Bearer " + window.CardAuth.token() }
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok) throw new Error(body.error || "Could not delete this card. Please try again.");
+        return body;
+      });
+    }).then(function () {
+      sentCards = sentCards.filter(function (c) { return c.slug !== card.slug; });
+      deleteBusy = false;
+      btn.disabled = false;
+      btn.textContent = "Yes, delete";
+      closeDeleteModal();
+      renderSentList("Card deleted. Its link no longer works.");
+    }).catch(function (err) {
+      deleteBusy = false;
+      btn.disabled = false;
+      btn.textContent = "Yes, delete";
+      var box = modal.querySelector("#card-delete-error");
+      box.textContent = err.message;
+      box.hidden = false;
+    });
+  }
+  function renderSentList(message) {
+    var list = document.getElementById("my-sent-list");
+    if (!list) return;
+    var cards = sentCards;
+    var note = message ? '<p class="my-card-meta" role="status">' + esc(message) + "</p>" : "";
+    if (!cards.length) {
+      list.innerHTML = note + '<p class="my-card-meta">No cards sent yet. Your first one will live here.</p>';
+      return;
+    }
+    list.innerHTML = note + cards.map(function (c, i) {
+      return '<div class="my-card-row"><div><strong>' + esc(c.headline) + '</strong>' +
+        '<div class="my-card-meta">For ' + esc(c.recipientName) + " · " + esc(L.formatCardDate(c.createdAt)) +
+        " · " + c.views + (c.views === 1 ? " open" : " opens") +
+        (c.memoryLine ? " · with your memory line" : "") + '</div>' +
+        '<div class="my-card-meta">' + (c.openedAt
+          ? "Opened " + esc(fmtDateTime(c.openedAt))
+          : "Not opened yet") + '</div>' +
+        (c.reaction ? '<div class="my-card-meta">' + esc(c.reaction) +
+          (c.reactionName ? " from " + esc(c.reactionName) : "") +
+          (c.reactedAt ? " · " + esc(fmtDateTime(c.reactedAt)) : "") +
+          (c.reactionReply ? '<br>\u201C' + esc(c.reactionReply) + '\u201D' : "") + '</div>' : "") +
+        '</div>' +
+        '<div class="my-card-actions">' +
+        '<a class="btn btn-rose btn-small" href="' + esc(c.url) + '">Open</a>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-copy-card="' + i + '">Copy link</button>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-keepsake="' + i + '">Keepsake</button>' +
+        '<button type="button" class="btn btn-danger btn-small" data-delete-card="' + i + '">Delete</button>' +
+        "</div></div>";
+    }).join("");
+    Array.prototype.forEach.call(list.querySelectorAll("[data-copy-card]"), function (b) {
+      b.addEventListener("click", function () {
+        var url = cards[Number(b.getAttribute("data-copy-card"))].url;
+        if (navigator.clipboard) navigator.clipboard.writeText(url);
+        b.textContent = "Copied ✓";
+      });
+    });
+    Array.prototype.forEach.call(list.querySelectorAll("[data-keepsake]"), function (b) {
+      b.addEventListener("click", function () {
+        var c = cards[Number(b.getAttribute("data-keepsake"))];
+        L.downloadKeepsake({
+          headline: c.headline, message: c.message, memoryLine: c.memoryLine,
+          recipientName: c.recipientName, senderName: c.senderName,
+          palette: paletteFor(c.palette), motif: c.motif, createdAt: c.createdAt,
+          occasionLabel: "Christmas card"
+        });
+      });
+    });
+    Array.prototype.forEach.call(list.querySelectorAll("[data-delete-card]"), function (b) {
+      b.addEventListener("click", function () {
+        openDeleteModal(cards[Number(b.getAttribute("data-delete-card"))], b);
+      });
+    });
+  }
   function render() {
     var host = document.getElementById("my-cards");
     if (!host) return;
@@ -33,7 +185,7 @@
             '<div class="my-card-meta">From ' + esc(c.senderName || "someone") + " · " +
             esc(L.formatCardDate(c.createdAt)) + '</div></div>' +
             '<div class="my-card-actions"><a class="btn btn-rose btn-small" href="' + esc(c.url) + '">Open</a>' +
-            '<button type="button" class="btn btn-ghost btn-small" data-remove-saved="' + esc(c.slug) + '">Remove</button></div></div>';
+            '<button type="button" class="btn btn-ghost btn-small" data-remove-saved="' + esc(c.slug) + '" title="Remove from this phone only" aria-label="Remove from this phone only">Remove</button></div></div>';
         }).join("");
     }
     if (user) {
@@ -53,50 +205,8 @@
       headers: { Accept: "application/json", Authorization: "Bearer " + window.CardAuth.token() }
     }).then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (body) {
-        var list = document.getElementById("my-sent-list");
-        if (!list) return;
-        var cards = body.cards || [];
-        if (!cards.length) {
-          list.innerHTML = '<p class="my-card-meta">No cards sent yet. Your first one will live here.</p>';
-          return;
-        }
-        list.innerHTML = cards.map(function (c, i) {
-          return '<div class="my-card-row"><div><strong>' + esc(c.headline) + '</strong>' +
-            '<div class="my-card-meta">For ' + esc(c.recipientName) + " · " + esc(L.formatCardDate(c.createdAt)) +
-            " · " + c.views + (c.views === 1 ? " open" : " opens") +
-            (c.memoryLine ? " · with your memory line" : "") + '</div>' +
-            '<div class="my-card-meta">' + (c.openedAt
-              ? "Opened " + esc(fmtDateTime(c.openedAt))
-              : "Not opened yet") + '</div>' +
-            (c.reaction ? '<div class="my-card-meta">' + esc(c.reaction) +
-              (c.reactionName ? " from " + esc(c.reactionName) : "") +
-              (c.reactedAt ? " · " + esc(fmtDateTime(c.reactedAt)) : "") +
-              (c.reactionReply ? '<br>“' + esc(c.reactionReply) + '”' : "") + '</div>' : "") +
-            '</div>' +
-            '<div class="my-card-actions">' +
-            '<a class="btn btn-rose btn-small" href="' + esc(c.url) + '">Open</a>' +
-            '<button type="button" class="btn btn-ghost btn-small" data-copy-card="' + i + '">Copy link</button>' +
-            '<button type="button" class="btn btn-ghost btn-small" data-keepsake="' + i + '">Keepsake</button>' +
-            "</div></div>";
-        }).join("");
-        Array.prototype.forEach.call(list.querySelectorAll("[data-copy-card]"), function (b) {
-          b.addEventListener("click", function () {
-            var url = cards[Number(b.getAttribute("data-copy-card"))].url;
-            if (navigator.clipboard) navigator.clipboard.writeText(url);
-            b.textContent = "Copied ✓";
-          });
-        });
-        Array.prototype.forEach.call(list.querySelectorAll("[data-keepsake]"), function (b) {
-          b.addEventListener("click", function () {
-            var c = cards[Number(b.getAttribute("data-keepsake"))];
-            L.downloadKeepsake({
-              headline: c.headline, message: c.message, memoryLine: c.memoryLine,
-              recipientName: c.recipientName, senderName: c.senderName,
-              palette: paletteFor(c.palette), motif: c.motif, createdAt: c.createdAt,
-              occasionLabel: "Christmas card"
-            });
-          });
-        });
+        sentCards = body.cards || [];
+        renderSentList("");
       }).catch(function () {
         var list = document.getElementById("my-sent-list");
         if (list) list.innerHTML = '<p class="my-card-meta">Could not load your cards just now.</p>';
