@@ -120,3 +120,18 @@ Storage buckets when catalogue volume grows.
   Surprise!! line, with the combo/item name and a "Recipient city/area:" line
   prefilled so nationwide orders capture the delivery location.
 - Pushes to `main` auto-deploy on Vercel.
+
+## Cache busting after asset changes
+
+HTML pages reference local JS/CSS/SVG with a version query, for example
+`assets/dashboard.js?v=141dd03`. Browsers may cache the unversioned asset
+URLs, so after changing anything in `assets/` or `data/`, bump the version in
+every HTML page before pushing:
+
+```bash
+bash scripts/bump-asset-version.sh <new-version>
+```
+
+Use a fresh value each time (date plus a letter works, e.g. `20251226a`).
+Commit the changed HTML files with the asset change; Vercel then serves the
+new URLs and phones fetch the fresh files instead of stale cached copies.
