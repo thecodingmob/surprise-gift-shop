@@ -20,7 +20,7 @@ for page in pathlib.Path(".").glob("*.html"):
     )
     updated = re.sub(
         r'(<meta name="surprise-version" content=")[^"]*(")',
-        r"\1" + version + r"\2",
+        lambda m: m.group(1) + version + m.group(2),
         updated,
     )
     if updated != text:
