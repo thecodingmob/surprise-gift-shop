@@ -85,14 +85,14 @@
 <div class="field"><label>Card design</label><div class="motif-row" id="motif-row" role="group" aria-label="Card design"></div></div>
 </div>
 
-<h2 id="names-heading">3. Names and email</h2>
+<h2 id="names-heading">3. Names</h2>
+<div class="card-account-bar" aria-live="polite"></div>
 <div class="field"><label for="recipient-name">Their name</label><input id="recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
 <div class="field"><label for="sender-name">Your name</label><input id="sender-name" type="text" maxlength="60" placeholder="e.g. Goodness" autocomplete="name"></div>
-<div class="field"><label for="sender-email">Your email</label><input id="sender-email" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email"></div>
-<p class="privacy-note">Your email is only for tracking card usage, so we can see how many cards are being sent. It is <strong>never shown to the recipient</strong> and never appears in the card link.</p>
+<p class="privacy-note">Sending is free with your Surprise!! account. Your email tracks your cards and when they are opened. It is <strong>never shown to the recipient</strong> and never appears in the card link.</p>
 <div class="notice error" id="send-error" hidden></div>
 <button class="btn btn-rose btn-block" id="create-link-btn" type="button" style="min-height:52px">Create my card link</button>
-<p class="muted" style="margin-top:12px">Free to send. Want to add a gift too? <a href="/christmas">See Christmas gift combos</a>.</p>
+<p class="muted" style="margin-top:12px">Free to send with your account. Browsing and shuffling need no account.</p>
 </div>
 </div>
 
@@ -102,7 +102,7 @@
 <p class="muted">Send this link to your person. When they open it, they will see only your card, with your name on it.</p>
 <div class="success-actions">
 <button class="btn btn-rose" id="copy-link-btn" type="button">Copy link</button>
-<a class="btn btn-wa" id="wa-share-btn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+<a class="btn btn-wa" id="wa-share-btn" href="#" target="_blank" rel="noopener">Send link on WhatsApp</a>
 <button class="btn btn-ghost" id="share-link-btn" type="button">Share…</button>
 <button class="btn btn-ghost" id="create-another-btn" type="button">Create another card</button>
 </div>
@@ -115,6 +115,7 @@
 <script src="/data/seed.js"></script>
 <script src="/assets/app.js"></script>
 <script src="/assets/cards.js"></script>
+<script src="/assets/card-auth.js"></script>
 <script src="/assets/send-card.js"></script>
 </body>
 </html>

@@ -69,6 +69,9 @@ module.exports = async (req, res) => {
       if (body.action === "login" && user.role === "admin") {
         return send(res, 403, { error: "Admin accounts sign in at usesurprise.cv/admin, not the vendor dashboard." });
       }
+      if (body.action === "login" && user.role === "sender") {
+        return send(res, 403, { error: "This is a free card account, not a vendor shop. Use it on the card pages, or sign up as a vendor with a different email." });
+      }
       return send(res, 200, {
         token: session.access_token,
         user: { email: user.email, role: user.role, vendorId: user.vendorId }

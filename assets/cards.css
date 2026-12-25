@@ -81,3 +81,26 @@
   .cards-stage.shuffling .card-flip{animation:none}
 }
 .confetti-bit{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;opacity:0;animation:confall 1.5s ease-in forwards}
+
+/* Free card account bar + single signup modal (never nested) */
+.card-account-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:18px auto 0;max-width:760px}
+.account-chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:600;color:#2B1B2E}
+body.card-auth-open{overflow:hidden}
+.card-auth-overlay{position:fixed;inset:0;z-index:200;background:rgba(43,27,46,.62);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.card-auth-overlay[hidden]{display:none}
+.card-auth-modal{position:relative;background:#FFFDF8;width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;border-radius:24px 24px 0 0;padding:22px 22px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 60px rgba(0,0,0,.35);animation:cardAuthUp .28s ease-out}
+@keyframes cardAuthUp{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:640px){.card-auth-overlay{align-items:center;padding:20px}.card-auth-modal{border-radius:24px}}
+@media(prefers-reduced-motion:reduce){.card-auth-modal{animation:none}}
+.card-auth-close{position:absolute;top:12px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1.5rem;line-height:1;cursor:pointer;color:#2B1B2E}
+.card-auth-modal h2{font-size:1.55rem;line-height:1.2;margin:6px 36px 10px 0;color:#2B1B2E}
+.card-auth-benefit{color:#57465C;line-height:1.5;margin:0 0 12px}
+.card-auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#F3E9EE;border-radius:999px;padding:5px;margin-bottom:14px}
+.card-auth-tabs button{border:0;background:transparent;border-radius:999px;padding:9px;font:inherit;font-weight:700;cursor:pointer;color:#57465C}
+.card-auth-tabs button.active{background:#2B1B2E;color:#fff}
+.card-auth-modal .field{margin-bottom:10px}
+.card-auth-modal .field label{display:block;font-weight:700;margin-bottom:6px;color:#2B1B2E}
+.card-auth-modal .field input{width:100%;box-sizing:border-box;padding:11px 14px;border:1.5px solid #DDCDD4;border-radius:12px;font:inherit;font-size:16px;background:#fff;color:#2B1B2E}
+.card-auth-modal .notice{border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:600}
+.card-auth-modal .notice.error{background:#FDECEC;color:#8E1F2F}
+.card-auth-modal .notice.ok{background:#E6F5EC;color:#14532D}

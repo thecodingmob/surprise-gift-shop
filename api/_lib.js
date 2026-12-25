@@ -72,13 +72,15 @@ async function currentUser(req) {
   } catch (e) { return null; }
   if (!authUser || !authUser.id || !authUser.email) return null;
   const email = String(authUser.email).toLowerCase();
+  const meta = authUser.user_metadata || {};
+  const isSenderAccount = meta.account_type === "sender";
   const profiles = await supa("/rest/v1/profiles?id=eq." + encodeURIComponent(authUser.id) + "&select=*");
   let profile = Array.isArray(profiles) && profiles[0] ? profiles[0] : null;
   const isAdmin = ADMIN_EMAILS.indexOf(email) !== -1 || (profile && profile.role === "admin");
   let vendorId = profile ? profile.vendor_id : null;
   // Claim-on-login: an unowned shop whose owner_email an admin pre-set to
   // this exact email links to this account. Never links an owned shop.
-  if (!isAdmin && !vendorId) {
+  if (!isAdmin && !vendorId && !isSenderAccount) {
     try {
       const claimable = await supa("/rest/v1/vendors?owner_email=eq." + encodeURIComponent(email) + "&owner_id=is.null&select=*");
       if (Array.isArray(claimable) && claimable.length === 1) {
@@ -105,10 +107,12 @@ async function currentUser(req) {
       });
     } catch (e) { /* ADMIN_EMAILS still grants admin below */ }
   }
+  const role = isAdmin ? "admin" : (vendorId ? "vendor" : "sender");
   return {
     id: authUser.id,
     email,
-    role: isAdmin ? "admin" : "vendor",
+    name: cleanText(meta.full_name || meta.name || "", 60),
+    role,
     vendorId: isAdmin ? (profile ? profile.vendor_id : null) : vendorId,
     token
   };

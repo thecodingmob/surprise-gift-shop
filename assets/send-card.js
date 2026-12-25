@@ -1,6 +1,6 @@
 // Surprise!! Christmas send-a-card sender page.
 // Shuffle a ready-made Christmas card or write a custom one, add
-// names + sender email (tracking only), create a private /c/<slug>
+// names, create a private /c/<slug> with a free sender account
 // link the recipient opens to see only the card.
 (function () {
   "use strict";
@@ -96,7 +96,7 @@
     $("mode-custom").setAttribute("aria-pressed", mode === "custom");
     $("custom-fields").hidden = mode !== "custom";
     $("send-shuffle-btn").hidden = mode !== "shuffle";
-    $("names-heading").textContent = mode === "custom" ? "Names and email" : "3. Names and email";
+    $("names-heading").textContent = mode === "custom" ? "Names" : "3. Names";
     renderPreview();
     updateCounter();
   }
@@ -146,7 +146,7 @@
     if (text) el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
   }
 
-  function createLink() {
+  function doCreateLink() {
     var card = currentCard();
     var payload = {
       occasion: "christmas",
@@ -157,8 +157,7 @@
       motif: card.motif,
       isCustom: card.isCustom,
       recipientName: $("recipient-name").value.trim(),
-      senderName: $("sender-name").value.trim(),
-      senderEmail: $("sender-email").value.trim()
+      senderName: $("sender-name").value.trim()
     };
     // Friendly client checks first; the server checks again.
     if (card.headline.length < 3) return showError("Give your card a headline.");
@@ -166,9 +165,8 @@
     if (words < 30) return showError("Your message needs at least 30 heartfelt words. It has " + words + " so far.");
     if (words > 120) return showError("Your message is a little long. Keep it under 120 words.");
     if (!payload.recipientName) return showError("Add the name of the person receiving the card.");
-    if (!payload.senderName) return showError("Add your name so they know who sent the card.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(payload.senderEmail)) {
-      return showError("Enter a valid email. We use it only to track card usage, and it is never shown to the recipient.");
+    if (!payload.senderName && !(window.CardAuth && window.CardAuth.user() && window.CardAuth.user().name)) {
+      return showError("Add your name so they know who sent the card.");
     }
     showError("");
     var btn = $("create-link-btn");
@@ -176,11 +174,18 @@
     btn.textContent = "Creating your link…";
     fetch("/api/cards", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json", Accept: "application/json",
+        Authorization: "Bearer " + (window.CardAuth ? window.CardAuth.token() : "")
+      },
       body: JSON.stringify(payload)
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) {
+          if (r.status === 401 || body.code === "signup_required") {
+            if (window.CardAuth) window.CardAuth.open("signup", doCreateLink);
+            throw new Error("Create your free account to send this card.");
+          }
           if (body.code === "cards_setup_pending") {
             throw new Error("Card links are being set up right now. Your card is ready above, please try creating the link again soon.");
           }
@@ -202,6 +207,12 @@
       btn.disabled = false;
       btn.textContent = "Create my card link";
     });
+  }
+
+  function createLink() {
+    // Force the free account first; the modal resumes creation after.
+    if (window.CardAuth) window.CardAuth.requireAuth(doCreateLink);
+    else doCreateLink();
   }
 
   function snow() {
@@ -242,7 +253,10 @@
 
     $("mode-shuffle").addEventListener("click", function () { setMode("shuffle"); });
     $("mode-custom").addEventListener("click", function () { setMode("custom"); });
-    $("send-shuffle-btn").addEventListener("click", shuffle);
+    $("send-shuffle-btn").addEventListener("click", function () {
+      shuffle();
+      if (window.CardAuth) window.CardAuth.promptOnce();
+    });
     function flip() { state.flipped = !state.flipped; renderPreview(); }
     $("send-flip-btn").addEventListener("click", flip);
     $("send-card-flip").addEventListener("click", flip);
@@ -253,6 +267,15 @@
       $(id).addEventListener("input", function () { renderPreview(); updateCounter(); });
     });
     $("create-link-btn").addEventListener("click", createLink);
+    function prefillFromAccount() {
+      var u = window.CardAuth && window.CardAuth.user();
+      if (u && u.name && !$("sender-name").value.trim()) {
+        $("sender-name").value = u.name;
+        renderPreview();
+      }
+    }
+    if (window.CardAuth) window.CardAuth.onChange(prefillFromAccount);
+    prefillFromAccount();
     $("copy-link-btn").addEventListener("click", function () {
       var done = function () { $("success-status").textContent = "Link copied. Send it to your person 🎄"; };
       if (navigator.clipboard && navigator.clipboard.writeText) {

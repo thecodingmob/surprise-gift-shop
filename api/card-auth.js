@@ -1,0 +1,110 @@
+// Surprise!! free card sender accounts.
+// A sender account is a plain Supabase Auth user tagged in
+// user_metadata (account_type: "sender", full_name). No vendor shop
+// and no profiles row is created, so no database migration is needed
+// (profiles.role only allows admin/vendor). Existing vendor and admin
+// accounts can also log in here and send cards.
+const {
+  SUPABASE_URL, SERVICE_KEY, ADMIN_EMAILS, configured, send, readBody,
+  rateLimited, currentUser, cleanText
+} = require("./_lib");
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+async function authRequest(path, body) {
+  const res = await fetch(SUPABASE_URL + path, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error_description || data.msg || data.message || "Authentication failed.");
+  }
+  return data;
+}
+
+function publicUser(user) {
+  return { email: user.email, name: user.name || "", role: user.role, vendorId: user.vendorId || null };
+}
+
+function validate(body, needName) {
+  const email = cleanText(body.email, 160).toLowerCase();
+  const password = String(body.password || "");
+  const name = cleanText(body.name, 60);
+  if (needName && !name) return { error: "Add your name so your person knows who sent the card." };
+  if (!EMAIL_RE.test(email)) return { error: "Enter a valid email address." };
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  return { email, password, name };
+}
+
+module.exports = async (req, res) => {
+  if (!configured()) return send(res, 503, { error: "Free card accounts are not configured yet." });
+  try {
+    if (req.method === "GET") {
+      const user = await currentUser(req);
+      if (!user) return send(res, 401, { error: "Please log in again.", code: "signup_required" });
+      return send(res, 200, { user: publicUser(user) });
+    }
+    if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
+
+    const body = readBody(req);
+    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
+    const emailKey = cleanText(body.email, 160).toLowerCase();
+    if (rateLimited("card-auth:" + ip + ":" + emailKey, 12, 10 * 60 * 1000)) {
+      return send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
+    }
+
+    if (body.action === "sender-signup") {
+      const v = validate(body, true);
+      if (v.error) return send(res, 400, { error: v.error });
+      if (ADMIN_EMAILS.indexOf(v.email) !== -1) {
+        return send(res, 403, { error: "That email belongs to the admin account. Switch to Log in and use your existing password." });
+      }
+      const created = await authRequest("/auth/v1/signup", {
+        email: v.email,
+        password: v.password,
+        data: { account_type: "sender", full_name: v.name }
+      });
+      const authUser = created.user || created;
+      if (!authUser || !authUser.id) throw new Error("Signup failed. Please try again.");
+      // Supabase returns an obfuscated user with no identities when the
+      // email is already registered (confirm-email on). Guide to login.
+      if (Array.isArray(authUser.identities) && authUser.identities.length === 0) {
+        return send(res, 409, { error: "That email already has an account. Switch to Log in instead." });
+      }
+      if (created.access_token) {
+        return send(res, 200, {
+          token: created.access_token,
+          user: { email: v.email, name: v.name, role: "sender", vendorId: null },
+          message: "Free account ready. You can send your card now."
+        });
+      }
+      return send(res, 200, {
+        user: { email: v.email, name: v.name, role: "sender", vendorId: null },
+        message: "Account created. Check your email to confirm it, then log in to send your card."
+      });
+    }
+
+    if (body.action === "sender-login") {
+      const v = validate(body, false);
+      if (v.error) return send(res, 400, { error: v.error });
+      const session = await authRequest("/auth/v1/token?grant_type=password", { email: v.email, password: v.password });
+      const user = await currentUser({ headers: { authorization: "Bearer " + session.access_token } });
+      if (!user) return send(res, 401, { error: "Login failed. Please try again." });
+      return send(res, 200, { token: session.access_token, user: publicUser(user) });
+    }
+
+    return send(res, 400, { error: "Unknown action." });
+  } catch (err) {
+    const msg = String(err.message || "");
+    if (/already registered|already exists/i.test(msg)) {
+      return send(res, 409, { error: "That email already has an account. Switch to Log in instead." });
+    }
+    if (/invalid login credentials/i.test(msg)) {
+      return send(res, 401, { error: "Email or password is not correct. Try again, or create a free account." });
+    }
+    return send(res, 400, { error: msg || "Authentication failed." });
+  }
+};
+module.exports._test = { validate, publicUser };

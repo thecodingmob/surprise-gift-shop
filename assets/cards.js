@@ -1,7 +1,7 @@
 // Surprise!! Occasion Cards Shuffle.
 // Pick an occasion, pick who it is for (Friends, Lovers, Tech Bro,
 // Family, Others), shuffle greeting card designs, flip to read the
-// inside message, then order the suggested gift combo on WhatsApp.
+// inside message, then send it free with an account.
 // Prices are never invented: a combo total shows only when every
 // suggested item is priced by the vendor.
 (function () {
@@ -733,19 +733,6 @@
       if (!state.data || !card.combo.items.length) return null;
       return S.vendorById(state.data, card.combo.items[0].vendorId);
     }
-    function orderLink(card) {
-      var vendor = vendorFor(card);
-      var names = card.combo.items.map(function (p) { return p.name; }).join(", ");
-      var msg = "Hello Surprise!! I shuffled an occasion card and want to order the suggested combo.\n" +
-        "Occasion: " + card.occasion.label + "\n" +
-        "For: " + card.group.label + "\n" +
-        "Card: " + card.headline + "\n" +
-        "Message inside: " + card.message + "\n" +
-        "Combo: " + card.combo.name + " (" + names + ")" +
-        (vendor ? " from " + vendor.name : "") +
-        S.priceLine(S.itemsPrice(card.combo.items)) + "\nRecipient city/area: ";
-      return S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, msg);
-    }
     function renderCard() {
       var card = state.card;
       if (!card) return;
@@ -772,8 +759,12 @@
           "<span>" + S.esc(item.name) + "</span></div>";
       }).join("");
       var pricePill = $("combo-price");
-      if (pricePill) pricePill.textContent = S.itemsPriceLabel(card.combo.items);
-      $("order-btn").href = orderLink(card);
+      if (pricePill) {
+        var label = S.itemsPriceLabel(card.combo.items);
+        pricePill.textContent = label.indexOf("WhatsApp") !== -1 ? "Price on request" : label;
+      }
+      var sendBtn = $("send-card-btn");
+      if (sendBtn) sendBtn.textContent = card.occasion.id === "christmas" ? "Send this card with a link" : "Send this card";
       $("lock-btn").textContent = state.lockDesign ? "Design locked 🔒" : "Lock this design";
       $("lock-btn").setAttribute("aria-pressed", state.lockDesign ? "true" : "false");
     }
@@ -959,7 +950,10 @@
       })();
     }
 
-    $("shuffle-btn").addEventListener("click", shuffle);
+    $("shuffle-btn").addEventListener("click", function () {
+      shuffle();
+      if (window.CardAuth) window.CardAuth.promptOnce();
+    });
     $("flip-btn").addEventListener("click", function () {
       state.flipped = !state.flipped; renderCard();
     });
@@ -975,11 +969,19 @@
     });
     $("copy-btn").addEventListener("click", function () {
       if (!state.card) return;
+      if (window.CardAuth && !window.CardAuth.user()) {
+        window.CardAuth.requireAuth(function () { $("copy-btn").click(); });
+        return;
+      }
       copyText(state.card.headline + "\n\n" + state.card.message + "\n\nFrom Surprise!! usesurprise.cv/cards",
         function () { status("Message copied."); });
     });
     $("share-btn").addEventListener("click", function () {
       if (!state.card) return;
+      if (window.CardAuth && !window.CardAuth.user()) {
+        window.CardAuth.requireAuth(function () { $("share-btn").click(); });
+        return;
+      }
       var text = state.card.headline + "\n\n" + state.card.message;
       var url = "https://usesurprise.cv/cards?occasion=" + state.occasion + "&group=" + state.group;
       if (navigator.share) {
@@ -988,7 +990,21 @@
         copyText(text + "\n" + url, function () { status("Card text and link copied for sharing."); });
       }
     });
-    $("download-btn").addEventListener("click", downloadPng);
+    $("download-btn").addEventListener("click", function () {
+      if (window.CardAuth) window.CardAuth.requireAuth(downloadPng);
+      else downloadPng();
+    });
+    var sendCardBtn = $("send-card-btn");
+    if (sendCardBtn) sendCardBtn.addEventListener("click", function () {
+      var go = function () {
+        if (state.occasion === "christmas") {
+          location.href = "/send-christmas-card?group=" + encodeURIComponent(state.group);
+        } else {
+          $("share-btn").click();
+        }
+      };
+      if (window.CardAuth) window.CardAuth.requireAuth(go); else go();
+    });
 
     renderChips();
     updateSnow();

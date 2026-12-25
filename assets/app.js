@@ -138,6 +138,7 @@
     if (path === "shuffle") return "shuffle.html";
     if (path === "christmas") return "christmas.html";
     if (path === "cards") return "cards.html";
+    if (path === "send-christmas-card") return "send-christmas-card.html";
     return path;
   }
   function renderChrome() {
@@ -158,8 +159,20 @@
         btn.setAttribute("aria-expanded", open ? "true" : "false");
       });
     }
+    var isCardPage = page === "cards.html" || page === "send-christmas-card.html";
     var footer = document.getElementById("site-footer");
-    if (footer) {
+    if (footer && isCardPage) {
+      footer.innerHTML =
+        '<div class="wrap footer-grid">' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
+        "<p>Free occasion cards for Christmas, birthdays and celebrations. Shuffle a card, create your free account, and send it to anybody with one link.</p></div>" +
+        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Free cards</h3><p>Cards for friends, lovers, tech bro, family and others. Heartfelt messages, colourful designs.</p>" +
+        '<a href="/cards.html">Shuffle occasion cards</a><a href="/send-christmas-card">Send a Christmas card</a></div>' +
+        "<div><h3>Send a card</h3><p>Create a free account, send your card with one link, and track when it is opened.</p>" +
+        '<a class="btn btn-rose btn-small" href="/send-christmas-card">Send a free card</a></div>' +
+        "</div>";
+    } else if (footer) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
@@ -172,7 +185,10 @@
         "</div>";
     }
     var bar = document.getElementById("sticky-bar");
-    if (bar) {
+    if (bar && isCardPage) {
+      bar.innerHTML = '<div class="inner"><span class="label">Free occasion cards — send with one link</span>' +
+        '<a class="btn btn-rose" href="/send-christmas-card">Send a free card</a></div>';
+    } else if (bar) {
       bar.innerHTML = '<div class="inner"><span class="label">Surprise!! — starting in Ado, delivering nationwide</span>' +
         '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>';
     }

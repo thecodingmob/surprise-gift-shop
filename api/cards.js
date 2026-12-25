@@ -1,6 +1,7 @@
 // Surprise!! shared Christmas cards.
-// POST creates a card + unguessable short link (sender email required
-// for usage tracking, never shown to the recipient).
+// POST creates a card + unguessable short link. A free sender account
+// is required; sender email comes from the verified account (usage
+// tracking only, never shown to the recipient).
 // GET ?slug= returns the card for the recipient page (no sender email)
 // and counts the view. GET ?action=stats is admin-only usage tracking.
 // Storage: public.shared_cards (see supabase-shared-cards.sql). Until
@@ -33,7 +34,7 @@ function makeSlug() {
   return slug;
 }
 
-function validateCreate(body) {
+function validateCreate(body, user) {
   body = body || {};
   const occasion = cleanText(body.occasion || "christmas", 30).toLowerCase();
   if (occasion !== "christmas") return { error: "Only Christmas cards can be sent right now." };
@@ -47,10 +48,12 @@ function validateCreate(body) {
   if (words > 120) return { error: "Your message is a little long. Keep it under 120 words so it reads beautifully on the card." };
   const recipientName = cleanText(body.recipientName, 60);
   if (!recipientName) return { error: "Add the name of the person receiving the card." };
-  const senderName = cleanText(body.senderName, 60);
+  const senderName = cleanText(body.senderName, 60) || cleanText(user && user.name, 60) ||
+    String((user && user.email) || "").split("@")[0].slice(0, 60);
   if (!senderName) return { error: "Add your name so they know who sent the card." };
-  const senderEmail = cleanText(body.senderEmail, 120).toLowerCase();
-  if (!EMAIL_RE.test(senderEmail)) return { error: "Enter a valid email. We use it only to track card usage, and it is never shown to the recipient." };
+  // Email is taken from the verified account, never from the client.
+  const senderEmail = String((user && user.email) || "").toLowerCase();
+  if (!EMAIL_RE.test(senderEmail)) return { error: "Please log in with your free account to send this card.", code: "signup_required" };
   const palette = PALETTES.indexOf(cleanText(body.palette, 20).toLowerCase()) !== -1
     ? cleanText(body.palette, 20).toLowerCase() : "green";
   const motif = normalizeMotif(body.motif);
@@ -96,12 +99,19 @@ function mapPublicCard(row) {
 }
 
 async function createCard(req, res) {
+  const user = await currentUser(req);
+  if (!user) {
+    return send(res, 401, {
+      error: "Create your free account to send this card and track when it is opened.",
+      code: "signup_required"
+    });
+  }
   const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
-  if (rateLimited("cards:" + ip, 20, 60 * 60 * 1000)) {
+  if (rateLimited("cards:" + ip + ":" + user.id, 20, 60 * 60 * 1000)) {
     return send(res, 429, { error: "Too many cards created. Please wait a little and try again." });
   }
-  const checked = validateCreate(readBody(req));
-  if (checked.error) return send(res, 400, { error: checked.error });
+  const checked = validateCreate(readBody(req), user);
+  if (checked.error) return send(res, checked.code === "signup_required" ? 401 : 400, { error: checked.error, code: checked.code });
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = makeSlug();
     try {
