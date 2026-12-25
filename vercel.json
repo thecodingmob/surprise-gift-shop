@@ -8,6 +8,10 @@
  ],
  "rewrites": [
   {
+   "source": "/christmas",
+   "destination": "/christmas.html"
+  },
+  {
    "source": "/admin",
    "destination": "/admin.html"
   },

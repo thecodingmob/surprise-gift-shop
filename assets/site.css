@@ -229,3 +229,10 @@ button{font:inherit;cursor:pointer}
 .field input[type="checkbox"]{width:20px;height:20px;accent-color:var(--rose);flex:none}
 .sticky-bar .btn{min-height:48px;padding-left:26px;padding-right:26px}
 @media (max-width:560px){body{padding-bottom:104px}.form-card{padding:22px 18px}.form-card .btn{width:100%}.row-actions .btn{flex:1 1 auto}}
+
+/* Christmas campaign banner (home) */
+.xmas-banner{background:#1E5B3A;color:#fff}
+.xmas-banner-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+.xmas-banner p{margin:0;font-weight:500}
+.xmas-banner strong{font-family:"Playfair Display",Georgia,serif;font-size:1.05rem}
+@media (max-width:560px){.xmas-banner-inner{justify-content:center;text-align:center}}
