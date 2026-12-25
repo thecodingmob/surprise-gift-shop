@@ -213,19 +213,22 @@
     var btn = $("create-link-btn");
     btn.disabled = true;
     btn.textContent = "Creating your link…";
-    fetch("/api/cards", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json", Accept: "application/json",
-        Authorization: "Bearer " + (window.CardAuth ? window.CardAuth.token() : "")
-      },
-      body: JSON.stringify(payload)
-    }).then(function (r) {
+    (window.CardAuth && window.CardAuth.authFetch
+      ? window.CardAuth.authFetch("/api/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload)
+        })
+      : fetch("/api/cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload)
+        })).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) {
           if (r.status === 401 || body.code === "signup_required") {
-            if (window.CardAuth) window.CardAuth.open("signup", doCreateLink);
-            throw new Error("Create your free account to send this card.");
+            if (window.CardAuth) window.CardAuth.open("login", doCreateLink);
+            throw new Error("Log in once more to send this card. You will stay signed in after that.");
           }
           if (body.code === "cards_setup_pending") {
             throw new Error("Card links are being set up right now. Your card is ready above, please try creating the link again soon.");

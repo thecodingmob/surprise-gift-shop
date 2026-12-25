@@ -69,16 +69,66 @@
 
 
 
+  function jwtExpiry(tokenValue) {
+    try {
+      var part = String(tokenValue || "").split(".")[1];
+      if (!part) return 0;
+      var payload = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+      return payload.exp ? Number(payload.exp) * 1000 : 0;
+    } catch (e) { return 0; }
+  }
+  function storedSession(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; }
+  }
+  // Refresh a stored session if its access token is expired or about
+  // to expire, so admin/sender previews are still recognised (and
+  // never counted) hours or days after login.
+  function freshStoredToken(key, endpoint, context) {
+    var stored = storedSession(key);
+    if (!stored || !stored.token || stored.token === "demo") return Promise.resolve("");
+    var exp = Number(stored.expiresAt || 0) || jwtExpiry(stored.token);
+    if (exp && exp - Date.now() > 5 * 60 * 1000) return Promise.resolve(stored.token);
+    if (!stored.refreshToken) {
+      return Promise.resolve(exp && exp <= Date.now() ? "" : stored.token);
+    }
+    var payload = { action: "refresh", refreshToken: stored.refreshToken };
+    if (context) payload.context = context;
+    return fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok || !body.token) return exp && exp <= Date.now() ? "" : stored.token;
+        if (key === "surprise_card_session") {
+          stored.token = body.token;
+          stored.refreshToken = body.refreshToken || stored.refreshToken;
+          stored.expiresAt = body.expiresAt || 0;
+          if (body.user) stored.user = body.user;
+        } else {
+          stored = Object.assign({}, stored, body.user, {
+            token: body.token,
+            refreshToken: body.refreshToken || stored.refreshToken,
+            expiresAt: body.expiresAt || 0
+          });
+        }
+        try { localStorage.setItem(key, JSON.stringify(stored)); } catch (e) {}
+        return body.token;
+      });
+    }).catch(function () {
+      return exp && exp <= Date.now() ? "" : stored.token;
+    });
+  }
   function authToken() {
     // Admin dashboard session first (admin preview must never count),
     // then the free card account session (sender preview).
-    try {
-      var dash = JSON.parse(localStorage.getItem("surprise_session_v1") || "null");
-      if (dash && dash.token) return dash.token;
-      var card = JSON.parse(localStorage.getItem("surprise_card_session") || "null");
-      if (card && card.token) return card.token;
-    } catch (e) {}
-    return "";
+    var dash = storedSession("surprise_session_v1");
+    return freshStoredToken("surprise_session_v1", "/api/auth",
+      dash && dash.role === "admin" ? "admin" : "vendor")
+      .then(function (dashToken) {
+        if (dashToken) return dashToken;
+        return freshStoredToken("surprise_card_session", "/api/card-auth", "");
+      });
   }
   function reactionKey() { return "surprise_card_reaction_" + currentSlug; }
   function setupReaction(card) {
@@ -127,10 +177,11 @@
     };
     btn.disabled = true;
     $("reaction-status").textContent = "Sending…";
-    var headers = { "Content-Type": "application/json", Accept: "application/json" };
-    var token = authToken();
-    if (token) headers.Authorization = "Bearer " + token;
-    fetch("/api/cards?action=react", { method: "POST", headers: headers, body: JSON.stringify(payload) })
+    authToken().then(function (token) {
+      var headers = { "Content-Type": "application/json", Accept: "application/json" };
+      if (token) headers.Authorization = "Bearer " + token;
+      return fetch("/api/cards?action=react", { method: "POST", headers: headers, body: JSON.stringify(payload) });
+    })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (body) {
           if (!r.ok) throw body;
@@ -232,11 +283,12 @@
       if (sessionStorage.getItem(seenKey)) countView = false;
       else sessionStorage.setItem(seenKey, "1");
     } catch (e) { /* private mode: count normally */ }
-    var headers = { Accept: "application/json" };
-    var token = authToken();
-    if (token) headers.Authorization = "Bearer " + token;
-    fetch("/api/cards?slug=" + encodeURIComponent(slug) + (countView ? "" : "&count=0"),
-      { headers: headers })
+    authToken().then(function (token) {
+      var headers = { Accept: "application/json" };
+      if (token) headers.Authorization = "Bearer " + token;
+      return fetch("/api/cards?slug=" + encodeURIComponent(slug) + (countView ? "" : "&count=0"),
+        { headers: headers });
+    })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (body) {
           if (!r.ok) {

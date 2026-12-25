@@ -1,21 +1,8 @@
 const {
-  SUPABASE_URL, SERVICE_KEY, ADMIN_EMAILS, configured, send, readBody,
-  rateLimited, supa, currentUser, cleanText, cleanWhatsapp, slugify,
-  mapVendor, mapProduct, mapCombo
+  ADMIN_EMAILS, configured, send, readBody, rateLimited, supa,
+  currentUser, authRequest, sessionFields, refreshSession, revokeSession,
+  cleanText, cleanWhatsapp, slugify, mapVendor, mapProduct, mapCombo
 } = require("./_lib");
-
-async function authRequest(path, body) {
-  const res = await fetch(SUPABASE_URL + path, {
-    method: "POST",
-    headers: { apikey: SERVICE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error_description || data.msg || data.message || "Authentication failed.");
-  }
-  return data;
-}
 
 async function dashboardDb(user) {
   if (user.role === "admin") {
@@ -52,6 +39,36 @@ module.exports = async (req, res) => {
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
 
     const body = readBody(req);
+    const ip0 = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
+    if (body.action === "refresh") {
+      if (rateLimited("dash-refresh:" + ip0, 120, 10 * 60 * 1000)) {
+        return send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
+      }
+      try {
+        const session = await refreshSession(body.refreshToken);
+        const user = await currentUser({ headers: { authorization: "Bearer " + session.access_token } });
+        if (!user) return send(res, 401, { error: "Please log in again." });
+        if (body.context === "admin" && user.role !== "admin") {
+          return send(res, 403, { error: "This account is not an admin. Vendors log in at usesurprise.cv/dashboard.html." });
+        }
+        if (body.context === "vendor" && user.role === "admin") {
+          return send(res, 403, { error: "Admin accounts sign in at usesurprise.cv/admin, not the vendor dashboard." });
+        }
+        if (body.context === "vendor" && user.role === "sender") {
+          return send(res, 403, { error: "This is a free card account, not a vendor shop." });
+        }
+        return send(res, 200, Object.assign(sessionFields(session), {
+          user: { email: user.email, role: user.role, vendorId: user.vendorId }
+        }));
+      } catch (e) {
+        return send(res, 401, { error: "Please log in again." });
+      }
+    }
+    if (body.action === "logout") {
+      const header = req.headers.authorization || "";
+      await revokeSession(header.replace(/^Bearer\s+/i, ""));
+      return send(res, 200, { ok: true });
+    }
     const email = cleanText(body.email, 160).toLowerCase();
     const password = String(body.password || "");
     const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
@@ -74,10 +91,9 @@ module.exports = async (req, res) => {
       if (body.action === "login" && user.role === "sender") {
         return send(res, 403, { error: "This is a free card account, not a vendor shop. Use it on the card pages, or sign up as a vendor with a different email." });
       }
-      return send(res, 200, {
-        token: session.access_token,
+      return send(res, 200, Object.assign(sessionFields(session), {
         user: { email: user.email, role: user.role, vendorId: user.vendorId }
-      });
+      }));
     }
 
     if (body.action === "admin-signup") {
@@ -95,11 +111,10 @@ module.exports = async (req, res) => {
         body: { id: adminUser.id, email, role: "admin", vendor_id: null }
       });
       if (createdAdmin.access_token) {
-        return send(res, 200, {
-          token: createdAdmin.access_token,
+        return send(res, 200, Object.assign(sessionFields(createdAdmin), {
           user: { email, role: "admin", vendorId: null },
           message: "Admin account ready. You can approve vendors and edit every shop."
-        });
+        }));
       }
       return send(res, 200, {
         user: { email, role: "admin", vendorId: null },
@@ -161,11 +176,10 @@ module.exports = async (req, res) => {
           ? "Welcome! " + claimVendor.name + " is now linked to your account and stays approved. Add your prices, location and delivery areas in My shop."
           : "Welcome! " + claimVendor.name + " is now linked to your account. It stays " + claimVendor.status + " until an admin approves it.";
         if (created.access_token) {
-          return send(res, 200, {
-            token: created.access_token,
+          return send(res, 200, Object.assign(sessionFields(created), {
             user: { email, role: "vendor", vendorId: claimVendor.id },
             message: claimMsg
-          });
+          }));
         }
         return send(res, 200, {
           user: { email, role: "vendor", vendorId: claimVendor.id },
@@ -192,11 +206,10 @@ module.exports = async (req, res) => {
         body: { id: authUser.id, email, role: "vendor", vendor_id: vendor.id }
       });
       if (created.access_token) {
-        return send(res, 200, {
-          token: created.access_token,
+        return send(res, 200, Object.assign(sessionFields(created), {
           user: { email, role: "vendor", vendorId: vendor.id },
           message: "Shop created and pending admin approval."
-        });
+        }));
       }
       return send(res, 200, {
         user: { email, role: "vendor", vendorId: vendor.id },

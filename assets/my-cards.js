@@ -95,9 +95,9 @@
     deleteBusy = true;
     btn.disabled = true;
     btn.textContent = "Deleting…";
-    fetch("/api/cards?slug=" + encodeURIComponent(card.slug), {
+    window.CardAuth.authFetch("/api/cards?slug=" + encodeURIComponent(card.slug), {
       method: "DELETE",
-      headers: { Accept: "application/json", Authorization: "Bearer " + window.CardAuth.token() }
+      headers: { Accept: "application/json" }
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) throw new Error(body.error || "Could not delete this card. Please try again.");
@@ -201,8 +201,8 @@
       });
     });
     if (!user) return;
-    fetch("/api/cards?action=mine", {
-      headers: { Accept: "application/json", Authorization: "Bearer " + window.CardAuth.token() }
+    window.CardAuth.authFetch("/api/cards?action=mine", {
+      headers: { Accept: "application/json" }
     }).then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (body) {
         sentCards = body.cards || [];

@@ -5,7 +5,9 @@
 (function () {
   "use strict";
   var KEY = "surprise_card_session";
+  var EMAIL_KEY = "surprise_card_last_email";
   var session = null;
+  var refreshPromise = null;
   try { session = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { session = null; }
   var pending = null;       // function to resume after auth
   var listeners = [];
@@ -17,17 +19,111 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function user() { return session && session.token ? session.user : null; }
+  function jwtExpiry(tokenValue) {
+    try {
+      var part = String(tokenValue || "").split(".")[1];
+      if (!part) return 0;
+      var json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
+      var payload = JSON.parse(json);
+      return payload.exp ? Number(payload.exp) * 1000 : 0;
+    } catch (e) { return 0; }
+  }
+  function expiry() {
+    if (!session) return 0;
+    return Number(session.expiresAt || 0) || jwtExpiry(session.token);
+  }
+  function lastEmail() {
+    try { return localStorage.getItem(EMAIL_KEY) || ""; } catch (e) { return ""; }
+  }
+  function rememberEmail(email) {
+    try {
+      if (email) localStorage.setItem(EMAIL_KEY, email);
+    } catch (e) { /* private mode */ }
+  }
+  function user() {
+    if (!session || !session.token) return null;
+    // A legacy session with no refresh token and an expired access
+    // token is signed out, whatever the chip used to say.
+    if (!session.refreshToken && expiry() && expiry() <= Date.now()) return null;
+    return session.user;
+  }
   function token() { return session && session.token ? session.token : ""; }
   function setSession(next) {
-    if (next && next.token && !next.validatedAt) next.validatedAt = Date.now();
     session = next;
     try {
-      if (next) localStorage.setItem(KEY, JSON.stringify(next));
-      else localStorage.removeItem(KEY);
+      if (next) {
+        localStorage.setItem(KEY, JSON.stringify(next));
+        if (next.user && next.user.email) rememberEmail(next.user.email);
+      } else localStorage.removeItem(KEY);
     } catch (e) { /* private mode */ }
     renderBars();
     listeners.forEach(function (fn) { try { fn(user()); } catch (e) {} });
+  }
+  function clearStale() {
+    if (session && session.user && session.user.email) rememberEmail(session.user.email);
+    setSession(null);
+  }
+  // Refresh the access token before it expires (or on demand after a
+  // 401). Resolves true when a usable session exists afterwards.
+  function ensureFresh(force) {
+    if (!session || !session.token) return Promise.resolve(false);
+    var exp = expiry();
+    if (!force && exp && exp - Date.now() > 5 * 60 * 1000) return Promise.resolve(true);
+    if (!force && !exp && session.refreshToken) return Promise.resolve(true);
+    if (!session.refreshToken) {
+      if (exp && exp <= Date.now()) { clearStale(); return Promise.resolve(false); }
+      return Promise.resolve(!force);
+    }
+    if (refreshPromise) return refreshPromise;
+    var refreshToken = session.refreshToken;
+    refreshPromise = fetch("/api/card-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ action: "refresh", refreshToken: refreshToken })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok || !body.token) throw new Error(body.error || "refresh failed");
+        setSession({
+          token: body.token,
+          refreshToken: body.refreshToken || refreshToken,
+          expiresAt: body.expiresAt || 0,
+          user: body.user || (session && session.user)
+        });
+        return true;
+      });
+    }).catch(function () {
+      // Offline refresh failure keeps a not-yet-expired session; a
+      // rejected/expired one is cleared so the UI stops lying.
+      if (exp && exp <= Date.now()) { clearStale(); return false; }
+      return !force && !!session;
+    }).then(function (ok) { refreshPromise = null; return ok; });
+    return refreshPromise;
+  }
+  // Authenticated fetch: fresh token first, one refresh-and-retry on 401.
+  function authFetch(url, options) {
+    options = options || {};
+    function attempt() {
+      var opts = Object.assign({}, options);
+      opts.headers = Object.assign({}, options.headers || {}, {
+        Authorization: "Bearer " + token()
+      });
+      return fetch(url, opts);
+    }
+    return ensureFresh(false).then(function () {
+      return attempt().then(function (r) {
+        if (r.status !== 401 || !session || !session.refreshToken) {
+          if (r.status === 401) clearStale();
+          return r;
+        }
+        return ensureFresh(true).then(function (ok) {
+          if (!ok) return r;
+          return attempt().then(function (r2) {
+            if (r2.status === 401) clearStale();
+            return r2;
+          });
+        });
+      });
+    });
   }
   function onChange(fn) { listeners.push(fn); }
 
@@ -127,6 +223,8 @@
     lastFocus = document.activeElement;
     setTab(tab === "login" ? "login" : "signup");
     showOk("");
+    var emailInput = modal.querySelector("#card-auth-email");
+    if (!emailInput.value && lastEmail()) emailInput.value = lastEmail();
     modal.hidden = false;
     document.body.classList.add("card-auth-open");
     var first = modal.querySelector(tab === "login" ? "#card-auth-email" : "#card-auth-name");
@@ -169,7 +267,10 @@
         setTab("login");
         return;
       }
-      setSession({ token: body.token, user: body.user });
+      setSession({
+        token: body.token, refreshToken: body.refreshToken || "",
+        expiresAt: body.expiresAt || 0, user: body.user
+      });
       close();
       var action = pending;
       pending = null;
@@ -185,9 +286,15 @@
   // Gate an action behind the free account. Signed in: run now.
   // Signed out: one modal pops up, action resumes after signup/login.
   function requireAuth(action) {
-    if (user()) { action(); return true; }
-    open("signup", action);
-    return false;
+    if (!session || !session.token) {
+      open(lastEmail() ? "login" : "signup", action);
+      return false;
+    }
+    ensureFresh(false).then(function (ok) {
+      if (ok && user()) action();
+      else open("login", action);
+    });
+    return true;
   }
   // Gentle once-per-session prompt after the visitor starts playing
   // with cards, so the signup ask lands before the send moment.
@@ -200,8 +307,19 @@
     setTimeout(function () { if (!user() && (!modal || modal.hidden)) open("signup"); }, 600);
   }
   function signOut() {
+    var oldToken = token();
     setSession(null);
     pending = null;
+    if (oldToken) {
+      fetch("/api/card-auth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json", Accept: "application/json",
+          Authorization: "Bearer " + oldToken
+        },
+        body: JSON.stringify({ action: "logout" })
+      }).catch(function () { /* local sign-out already done */ });
+    }
   }
 
   document.addEventListener("click", function (e) {
@@ -215,25 +333,29 @@
     if (!user() && (params.get("signup") === "1" || params.get("login") === "1")) {
       open(params.get("login") === "1" ? "login" : "signup");
     }
-    // Validate the stored session at most once a day instead of on
-    // every page view; gated actions still fail safely on a 401.
-    var validatedAt = session && session.validatedAt ? session.validatedAt : 0;
-    if (token() && Date.now() - validatedAt > 24 * 60 * 60 * 1000) {
-      fetch("/api/card-auth", { headers: { Authorization: "Bearer " + token(), Accept: "application/json" } })
-        .then(function (r) {
-          if (r.status === 401) { setSession(null); return null; }
-          return r.ok ? r.json() : null;
-        })
-        .then(function (body) {
-          if (body && body.user) setSession({ token: token(), user: body.user });
-        })
-        .catch(function () { /* keep session offline */ });
+    // Legacy sessions (access token only, already expired) are
+    // cleared immediately so the signed-in chip never lies, and the
+    // login modal prompts once with the email prefilled. Sessions
+    // with a refresh token renew silently and stay signed in.
+    if (session && session.token && !session.refreshToken && expiry() && expiry() <= Date.now()) {
+      clearStale();
+      var prompted = false;
+      try {
+        prompted = !!sessionStorage.getItem("surprise_card_relogin_prompted");
+        sessionStorage.setItem("surprise_card_relogin_prompted", "1");
+      } catch (e) { /* private mode */ }
+      if (!prompted && (!modal || modal.hidden)) {
+        setTimeout(function () { if (!user()) open("login"); }, 400);
+      }
+    } else if (session && session.token) {
+      ensureFresh(false);
     }
   });
 
   window.CardAuth = {
     user: user, token: token, open: open, close: close,
     requireAuth: requireAuth, promptOnce: promptOnce,
-    signOut: signOut, onChange: onChange
+    signOut: signOut, onChange: onChange,
+    ensureFresh: ensureFresh, authFetch: authFetch
   };
 })();

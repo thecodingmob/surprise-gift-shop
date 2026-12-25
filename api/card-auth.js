@@ -5,24 +5,11 @@
 // (profiles.role only allows admin/vendor). Existing vendor and admin
 // accounts can also log in here and send cards.
 const {
-  SUPABASE_URL, SERVICE_KEY, ADMIN_EMAILS, configured, send, readBody,
-  rateLimited, currentUser, cleanText
+  ADMIN_EMAILS, configured, send, readBody, rateLimited, currentUser,
+  authRequest, sessionFields, refreshSession, revokeSession, cleanText
 } = require("./_lib");
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
-async function authRequest(path, body) {
-  const res = await fetch(SUPABASE_URL + path, {
-    method: "POST",
-    headers: { apikey: SERVICE_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error_description || data.msg || data.message || "Authentication failed.");
-  }
-  return data;
-}
 
 function publicUser(user) {
   return { email: user.email, name: user.name || "", role: user.role, vendorId: user.vendorId || null };
@@ -53,6 +40,24 @@ module.exports = async (req, res) => {
     const emailKey = cleanText(body.email, 160).toLowerCase();
     // Per-email limit stops password guessing; the shared-IP cap is
     // high so a school/office NAT full of real signups is not blocked.
+    if (body.action === "refresh") {
+      if (rateLimited("card-refresh:" + ip, 120, 10 * 60 * 1000)) {
+        return send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
+      }
+      try {
+        const session = await refreshSession(body.refreshToken);
+        const user = await currentUser({ headers: { authorization: "Bearer " + session.access_token } });
+        if (!user) return send(res, 401, { error: "Please log in again.", code: "signup_required" });
+        return send(res, 200, Object.assign(sessionFields(session), { user: publicUser(user) }));
+      } catch (e) {
+        return send(res, 401, { error: "Please log in again.", code: "signup_required" });
+      }
+    }
+    if (body.action === "logout") {
+      const header = req.headers.authorization || "";
+      await revokeSession(header.replace(/^Bearer\s+/i, ""));
+      return send(res, 200, { ok: true });
+    }
     if (rateLimited("card-auth:" + ip + ":" + emailKey, 20, 10 * 60 * 1000) ||
         rateLimited("card-auth-ip:" + ip, 300, 10 * 60 * 1000)) {
       return send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
@@ -77,11 +82,10 @@ module.exports = async (req, res) => {
         return send(res, 409, { error: "That email already has an account. Switch to Log in instead." });
       }
       if (created.access_token) {
-        return send(res, 200, {
-          token: created.access_token,
+        return send(res, 200, Object.assign(sessionFields(created), {
           user: { email: v.email, name: v.name, role: "sender", vendorId: null },
           message: "Free account ready. You can send your card now."
-        });
+        }));
       }
       return send(res, 200, {
         user: { email: v.email, name: v.name, role: "sender", vendorId: null },
@@ -95,7 +99,7 @@ module.exports = async (req, res) => {
       const session = await authRequest("/auth/v1/token?grant_type=password", { email: v.email, password: v.password });
       const user = await currentUser({ headers: { authorization: "Bearer " + session.access_token } });
       if (!user) return send(res, 401, { error: "Login failed. Please try again." });
-      return send(res, 200, { token: session.access_token, user: publicUser(user) });
+      return send(res, 200, Object.assign(sessionFields(session), { user: publicUser(user) }));
     }
 
     return send(res, 400, { error: "Unknown action." });

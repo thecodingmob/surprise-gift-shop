@@ -77,16 +77,108 @@
   function saveDemo() { try { localStorage.setItem(S.DEMO_KEY, JSON.stringify(state.db)); } catch (e) {} }
 
   // ---------- API helpers ----------
-  function api(path, options) {
+  var refreshPromise = null;
+  function jwtExpiry(tokenValue) {
+    try {
+      var part = String(tokenValue || "").split(".")[1];
+      if (!part) return 0;
+      var payload = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+      return payload.exp ? Number(payload.exp) * 1000 : 0;
+    } catch (e) { return 0; }
+  }
+  function sessionExpiry() {
+    if (!state.session) return 0;
+    return Number(state.session.expiresAt || 0) || jwtExpiry(state.session.token);
+  }
+  function rememberEmail() {
+    try {
+      if (state.session && state.session.email) {
+        localStorage.setItem("surprise_dash_last_email", state.session.email);
+      }
+    } catch (e) {}
+  }
+  function clearStaleSession() {
+    rememberEmail();
+    state.session = null;
+    persistSession();
+  }
+  // Renew the access token from the rotating refresh token so a
+  // login survives days, not one hour. Legacy sessions without a
+  // refresh token clear once expired instead of pretending.
+  function ensureFresh(force) {
+    if (!state.session || !state.session.token || state.session.token === "demo") {
+      return Promise.resolve(!!state.session);
+    }
+    var exp = sessionExpiry();
+    if (!force && exp && exp - Date.now() > 5 * 60 * 1000) return Promise.resolve(true);
+    if (!state.session.refreshToken) {
+      if (exp && exp <= Date.now()) { clearStaleSession(); return Promise.resolve(false); }
+      return Promise.resolve(!force);
+    }
+    if (refreshPromise) return refreshPromise;
+    var refreshToken = state.session.refreshToken;
+    refreshPromise = fetch("/api/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        action: "refresh", refreshToken: refreshToken,
+        context: ADMIN_PAGE ? "admin" : "vendor"
+      })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok || !body.token) throw new Error(body.error || "refresh failed");
+        state.session = Object.assign({}, state.session, body.user, {
+          token: body.token,
+          refreshToken: body.refreshToken || refreshToken,
+          expiresAt: body.expiresAt || 0
+        });
+        persistSession();
+        return true;
+      });
+    }).catch(function () {
+      if (exp && exp <= Date.now()) { clearStaleSession(); return false; }
+      return !force && !!state.session;
+    }).then(function (ok) { refreshPromise = null; return ok; });
+    return refreshPromise;
+  }
+  function rawApi(path, options) {
     options = options || {};
     options.headers = Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, options.headers || {});
     if (state.session && state.session.token) options.headers.Authorization = "Bearer " + state.session.token;
     options.cache = "no-store";
     return fetch(path, options).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
-        if (!r.ok) throw new Error(body.error || ("Request failed (" + r.status + ")"));
+        if (!r.ok) {
+          var err = new Error(body.error || ("Request failed (" + r.status + ")"));
+          err.status = r.status;
+          throw err;
+        }
         return body;
       });
+    });
+  }
+  function api(path, options) {
+    // Auth endpoints themselves do not need a fresh token first.
+    var isAuthCall = path.indexOf("/api/auth") === 0 &&
+      options && options.method === "POST";
+    if (isAuthCall || !state.session || state.session.token === "demo") {
+      return rawApi(path, options);
+    }
+    return ensureFresh(false).then(function () {
+      return rawApi(path, options).catch(function (err) {
+        if (err.status !== 401 || !state.session || !state.session.refreshToken) throw err;
+        return ensureFresh(true).then(function (ok) {
+          if (!ok) throw err;
+          return rawApi(path, options);
+        });
+      });
+    });
+  }
+  function sessionFromBody(body) {
+    return Object.assign({}, body.user, {
+      token: body.token,
+      refreshToken: body.refreshToken || "",
+      expiresAt: body.expiresAt || 0
     });
   }
   function loadLive() {
@@ -144,7 +236,7 @@
         .then(function (body) {
           if (ADMIN_PAGE && body.user.role !== "admin") throw new Error("This account is not an admin. Vendors log in on the vendor dashboard.");
           if (!ADMIN_PAGE && body.user.role === "admin") throw new Error("Admin accounts sign in at /admin, not the vendor dashboard.");
-          state.session = Object.assign({ token: body.token }, body.user); persistSession(); return loadLive();
+          state.session = sessionFromBody(body); persistSession(); return loadLive();
         });
     }
     var user = state.db.users.filter(function (u) { return u.email === email.toLowerCase(); })[0];
@@ -159,7 +251,7 @@
     if (state.mode === "live") {
       return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "admin-signup", email: form.email, password: form.password }) })
         .then(function (body) {
-          if (body.token) { state.session = Object.assign({ token: body.token }, body.user); persistSession(); return loadLive(); }
+          if (body.token) { state.session = sessionFromBody(body); persistSession(); return loadLive(); }
           notice("success", body.message || "Admin account created. Check your email to confirm, then sign in here.");
           render();
         });
@@ -174,7 +266,7 @@
     if (state.mode === "live") {
       return api("/api/auth", { method: "POST", body: JSON.stringify(Object.assign({ action: "signup" }, form)) })
         .then(function (body) {
-          if (body.token) { state.session = Object.assign({ token: body.token }, body.user); persistSession(); return loadLive(); }
+          if (body.token) { state.session = sessionFromBody(body); persistSession(); return loadLive(); }
           notice("success", body.message || "Account created. Check your email to confirm, then log in. Your shop stays pending until an admin approves it.");
           render();
         });
@@ -215,7 +307,23 @@
     notice("success", "Demo shop created and pending approval. Log in as the demo admin to approve it, then come back as this vendor.");
     return Promise.resolve();
   }
-  function logout() { state.session = null; state.tab = "overview"; state.modal = null; state.cardStats = null; state.cardStatsState = "idle"; state.cardStatsError = ""; persistSession(); render(); }
+  function logout() {
+    var oldToken = state.session && state.session.token;
+    rememberEmail();
+    state.session = null; state.tab = "overview"; state.modal = null;
+    state.cardStats = null; state.cardStatsState = "idle"; state.cardStatsError = "";
+    persistSession(); render();
+    if (oldToken && oldToken !== "demo" && state.mode === "live") {
+      fetch("/api/auth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json", Accept: "application/json",
+          Authorization: "Bearer " + oldToken
+        },
+        body: JSON.stringify({ action: "logout" })
+      }).catch(function () { /* local logout already done */ });
+    }
+  }
 
   // ---------- Rendering: auth ----------
   function renderAuth() {
@@ -257,6 +365,11 @@
         (state.mode === "demo" ? '<p class="dashboard-foot-actions"><button class="btn btn-ghost btn-small" id="reset-demo" type="button">Reset demo data</button></p>' : "");
     }
 
+    try {
+      var lastEmail = localStorage.getItem("surprise_dash_last_email") || "";
+      var loginEmail = document.getElementById("login-email");
+      if (lastEmail && loginEmail && !loginEmail.value) loginEmail.value = lastEmail;
+    } catch (e) {}
     document.getElementById("login-form").addEventListener("submit", function (e) {
       e.preventDefault();
       doLogin(document.getElementById("login-email").value.trim(), document.getElementById("login-password").value)
@@ -1067,7 +1180,12 @@
         return;
       }
       if (state.session && state.session.token && state.session.token !== "demo") {
-        loadLive().then(render).catch(function () { state.session = null; persistSession(); render(); });
+        ensureFresh(false).then(function (ok) {
+          if (!ok || !state.session) { render(); return; }
+          return loadLive().then(render).catch(function () {
+            clearStaleSession(); render();
+          });
+        });
       } else {
         state.session = null;
         render();

@@ -129,6 +129,50 @@ async function currentUser(req, opts) {
   };
 }
 
+async function authRequest(path, body, accessToken) {
+  const headers = { apikey: SERVICE_KEY, "Content-Type": "application/json" };
+  if (accessToken) headers.Authorization = "Bearer " + accessToken;
+  const res = await fetch(SUPABASE_URL + path, {
+    method: "POST", headers, body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error_description || data.msg || data.message || "Authentication failed.");
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// Fields the browser stores so a login survives access-token expiry:
+// the short-lived access token plus the rotating refresh token.
+function sessionFields(session) {
+  if (!session || !session.access_token) return {};
+  const expiresAt = session.expires_at
+    ? Number(session.expires_at) * 1000
+    : Date.now() + Number(session.expires_in || 3600) * 1000;
+  return {
+    token: session.access_token,
+    refreshToken: session.refresh_token || "",
+    expiresAt
+  };
+}
+
+async function refreshSession(refreshToken) {
+  const token = cleanText(refreshToken, 2000);
+  if (!token) {
+    const err = new Error("Please log in again.");
+    err.status = 401;
+    throw err;
+  }
+  return authRequest("/auth/v1/token?grant_type=refresh_token", { refresh_token: token });
+}
+
+async function revokeSession(accessToken) {
+  if (!accessToken) return;
+  try { await authRequest("/auth/v1/logout", null, accessToken); } catch (e) { /* already expired/revoked */ }
+}
+
 function cleanText(value, max) {
   return String(value == null ? "" : value).trim().slice(0, max || 300);
 }
@@ -190,6 +234,7 @@ function mapCombo(row) {
 
 module.exports = {
   SUPABASE_URL, SERVICE_KEY, ADMIN_EMAILS, configured, send, readBody,
-  rateLimited, supa, currentUser, cleanText, cleanWhatsapp, slugify,
+  rateLimited, supa, currentUser, authRequest, sessionFields,
+  refreshSession, revokeSession, cleanText, cleanWhatsapp, slugify,
   validImage, mapVendor, mapPublicVendor, mapProduct, mapCombo
 };
