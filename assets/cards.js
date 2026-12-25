@@ -39,14 +39,29 @@
       comboNames: ["Sweet and Simple", "Little Things", "Warm Wishes Mix", "Thoughtful Pick"] }
   ];
 
+  // Colourful festive gradients. Ink/soft are paired per palette so
+  // headline + eyebrow keep >= 4.5:1 contrast on BOTH gradient ends
+  // (white/cream on dark palettes, dark plum on cream).
   var PALETTES = [
-    { bg: "#1E5B3A", ink: "#FFFFFF", accent: "#C9A24B", soft: "#EAF4EE" },
-    { bg: "#2B1B2E", ink: "#FFFFFF", accent: "#C4577A", soft: "#F6DDE6" },
-    { bg: "#A83E63", ink: "#FFFFFF", accent: "#FFD9E4", soft: "#FDF0F4" },
-    { bg: "#FAF7F5", ink: "#2B1B2E", accent: "#A83E63", soft: "#FFFFFF" },
-    { bg: "#705C2A", ink: "#FFFFFF", accent: "#F3D98B", soft: "#F7F0DC" },
-    { bg: "#7A1F2B", ink: "#FFFFFF", accent: "#C9A24B", soft: "#F9E8EA" }
+    { bg: "#0F5132", bg2: "#1E7A4C", ink: "#FFFFFF", accent: "#FFD166", soft: "#EAF7EE", pill: "rgba(255,255,255,.16)" },
+    { bg: "#2B1B2E", bg2: "#6D2B52", ink: "#FFFFFF", accent: "#FFB3C7", soft: "#FBEFF4", pill: "rgba(255,255,255,.16)" },
+    { bg: "#8E2A4E", bg2: "#B83A5E", ink: "#FFFFFF", accent: "#FFD166", soft: "#FFF0F4", pill: "rgba(255,255,255,.18)" },
+    { bg: "#FFF7E6", bg2: "#F3D98B", ink: "#2B1B2E", accent: "#A83E63", soft: "#5B2333", pill: "rgba(43,27,46,.10)" },
+    { bg: "#5F4B16", bg2: "#8A6D1F", ink: "#FFFFFF", accent: "#FFE9A8", soft: "#FFF8E1", pill: "rgba(255,255,255,.18)" },
+    { bg: "#5E1224", bg2: "#8E2434", ink: "#FFFFFF", accent: "#FFD166", soft: "#FDECEF", pill: "rgba(255,255,255,.16)" }
   ];
+  // Apply a palette to a card flip container; both faces inherit the
+  // CSS variables, so front, inside band and pill stay in sync.
+  function applyPalette(el, palette) {
+    if (!el || !palette) return;
+    el.style.setProperty("--card-bg", "linear-gradient(150deg," + palette.bg + " 0%," + palette.bg2 + " 100%)");
+    el.style.setProperty("--card-bg-solid", palette.bg);
+    el.style.setProperty("--card-bg2", palette.bg2);
+    el.style.setProperty("--card-ink", palette.ink);
+    el.style.setProperty("--card-soft", palette.soft);
+    el.style.setProperty("--card-accent", palette.accent);
+    el.style.setProperty("--card-pill", palette.pill);
+  }
   var MOTIFS = {
     "christmas": ["🎄", "❄️", "🎁", "✨"],
     "birthday": ["🎂", "🎈", "🎉", "🧁"],
@@ -671,7 +686,7 @@
 
   var logic = {
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, CARDS: CARDS,
-    PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS,
+    PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
     occasionById: occasionById, groupById: groupById,
     poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard
   };
@@ -735,10 +750,7 @@
       var card = state.card;
       if (!card) return;
       var p = card.palette;
-      var front = $("card-front"), inside = $("card-inside");
-      front.style.background = "linear-gradient(150deg," + p.bg + "," + p.bg + "E6)";
-      front.style.color = p.ink;
-      inside.style.background = "#FFFDF8";
+      applyPalette($("card-flip"), p);
       $("card-motif").textContent = card.motif;
       $("card-occasion").textContent = card.occasion.label + " card · for " + card.group.label;
       $("card-headline").textContent = card.headline;
@@ -836,24 +848,55 @@
       canvas.width = 1080; canvas.height = 1350;
       var ctx = canvas.getContext("2d");
       var p = card.palette;
-      // Top band in palette colour, message on cream panel below.
-      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 1080, 560);
+      // Colourful festive top band matching the web card: gradient,
+      // string lights, confetti, inset frame, glowing motif badge,
+      // occasion pill, headline in palette ink. Message on cream below.
+      var grad = ctx.createLinearGradient(0, 0, 1080, 560);
+      grad.addColorStop(0, p.bg); grad.addColorStop(1, p.bg2);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 560);
       ctx.fillStyle = "#FFFDF8"; ctx.fillRect(0, 560, 1080, 790);
-      ctx.fillStyle = p.accent;
-      for (var i = 0; i < 40; i++) {
-        ctx.globalAlpha = 0.25 + Math.random() * 0.5;
+      var lights = ["#FFD166", "#FF8FA3", "#7FE0B2", "#FFD166", "#8EC5FF", "#FF8FA3", "#FFD166"];
+      lights.forEach(function (c, i) {
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.arc(90 + i * 150, i % 2 ? 34 : 58, 13, 0, Math.PI * 2); ctx.fill();
+      });
+      var confetti = [p.accent, "#FF8FA3", "#7FE0B2", "#8EC5FF", "#FFD166"];
+      for (var i = 0; i < 46; i++) {
+        ctx.fillStyle = confetti[i % confetti.length];
+        ctx.globalAlpha = 0.35 + Math.random() * 0.5;
         ctx.beginPath();
-        ctx.arc(Math.random() * 1080, Math.random() * 540, 3 + Math.random() * 5, 0, Math.PI * 2);
+        ctx.arc(Math.random() * 1080, 80 + Math.random() * 460, 3 + Math.random() * 5, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      ctx.textAlign = "center"; ctx.fillStyle = p.ink;
-      ctx.font = "110px serif";
-      ctx.fillText(card.motif, 540, 180);
-      ctx.font = "700 32px sans-serif";
-      ctx.fillText((card.occasion.label + " card · for " + card.group.label).toUpperCase(), 540, 250);
-      ctx.font = "700 68px Georgia, serif";
-      wrapText(ctx, card.headline, 540, 350, 900, 82);
+      ctx.strokeStyle = p.accent; ctx.lineWidth = 5; ctx.globalAlpha = 0.8;
+      ctx.strokeRect(28, 28, 1024, 504);
+      ctx.globalAlpha = 1;
+      // Ribbon stripe along the band bottom.
+      var ribbon = ctx.createLinearGradient(0, 0, 1080, 0);
+      ribbon.addColorStop(0, p.accent); ribbon.addColorStop(0.4, "#FF8FA3");
+      ribbon.addColorStop(0.7, "#7FE0B2"); ribbon.addColorStop(1, "#FFD166");
+      ctx.fillStyle = ribbon; ctx.fillRect(0, 544, 1080, 16);
+      ctx.textAlign = "center";
+      // Motif in a glowing white badge.
+      ctx.beginPath(); ctx.arc(540, 168, 86, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+      ctx.lineWidth = 7; ctx.strokeStyle = p.accent; ctx.stroke();
+      ctx.font = "92px serif"; ctx.fillStyle = p.ink;
+      ctx.fillText(card.motif, 540, 202);
+      // Occasion pill.
+      var pillText = (card.occasion.label + " card · for " + card.group.label).toUpperCase();
+      ctx.font = "800 30px sans-serif";
+      var pillW = ctx.measureText(pillText).width + 64;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(540 - pillW / 2, 282, pillW, 54, 27);
+      else ctx.rect(540 - pillW / 2, 282, pillW, 54);
+      ctx.fillStyle = p.pill; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = p.accent; ctx.stroke();
+      ctx.fillStyle = p.soft;
+      ctx.fillText(pillText, 540, 319);
+      ctx.font = "700 66px Georgia, serif"; ctx.fillStyle = p.ink;
+      wrapText(ctx, card.headline, 540, 425, 900, 80);
       // Message: dark plum on cream, auto-shrink until it fits.
       ctx.fillStyle = "#2B1B2E";
       var size = 46, lines = [], lineHeight = 66;

@@ -49,9 +49,7 @@
 
   function renderPreview() {
     var card = currentCard();
-    var front = $("send-card-front");
-    front.style.background = "linear-gradient(150deg," + card.palette.bg + "," + card.palette.bg + "E6)";
-    front.style.color = card.palette.ink;
+    L.applyPalette($("send-card-flip"), card.palette);
     $("send-card-motif").textContent = card.motif;
     $("send-card-occasion").textContent = "Christmas card · for " + L.groupById(state.group).label;
     $("send-card-headline").textContent = card.headline || "Your headline";
@@ -121,7 +119,7 @@
   function renderDesignPickers() {
     $("swatch-row").innerHTML = L.PALETTES.map(function (p, i) {
       return '<button type="button" class="swatch' + (i === state.customPalette ? " active" : "") +
-        '" data-i="' + i + '" style="background:' + p.bg + '" aria-label="Card colour ' + L.PALETTE_NAMES[i] + '"></button>';
+        '" data-i="' + i + '" style="background:radial-gradient(circle at 78% 22%,' + p.accent + ' 0 18%,transparent 19%),linear-gradient(140deg,' + p.bg + ',' + p.bg2 + ')" aria-label="Card colour ' + L.PALETTE_NAMES[i] + '"></button>';
     }).join("");
     Array.prototype.forEach.call($("swatch-row").querySelectorAll(".swatch"), function (btn) {
       btn.addEventListener("click", function () {

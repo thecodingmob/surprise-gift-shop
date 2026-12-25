@@ -16,7 +16,7 @@
   }
 
   function paletteFor(name) {
-    if (!L) return { bg: "#1E5B3A", ink: "#FFFFFF" };
+    if (!L) return { bg: "#0F5132", bg2: "#1E7A4C", ink: "#FFFFFF", soft: "#EAF7EE", accent: "#FFD166", pill: "rgba(255,255,255,.16)" };
     var idx = L.PALETTE_NAMES.indexOf(name);
     return L.PALETTES[idx === -1 ? 0 : idx];
   }
@@ -32,9 +32,7 @@
 
   function renderCard(card) {
     var palette = paletteFor(card.palette);
-    var front = $("view-card-front");
-    front.style.background = "linear-gradient(150deg," + palette.bg + "," + palette.bg + "E6)";
-    front.style.color = palette.ink;
+    if (L && L.applyPalette) L.applyPalette($("view-card-flip"), palette);
     $("view-card-motif").textContent = card.motif || "🎄";
     $("view-card-occasion").textContent = "Christmas card · for " + groupLabel(card.group);
     $("view-card-headline").textContent = card.headline;
