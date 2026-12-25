@@ -26,8 +26,8 @@
 @media (max-width:860px){.send-grid{grid-template-columns:1fr}.mode-row{grid-template-columns:1fr}}
 
 /* Recipient view: only the card, full screen, no shop clutter */
-.card-view-body{background:linear-gradient(160deg,#123524,#1E5B3A 45%,#2B1B2E);min-height:100vh;margin:0;padding:0}
-.card-view-main{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px 36px;box-sizing:border-box}
+.card-view-body{background:linear-gradient(160deg,#123524,#1E5B3A 45%,#2B1B2E);min-height:100vh;min-height:100dvh;margin:0;padding:0}
+.card-view-main{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(28px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));box-sizing:border-box}
 .card-view-main .card-flip{width:100%;max-width:520px}
 .envelope{width:100%;max-width:520px;background:#FFFDF8;border-radius:24px;padding:48px 30px;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.35);cursor:pointer;border:0;font:inherit}
 .envelope .seal{font-size:4.4rem;line-height:1}

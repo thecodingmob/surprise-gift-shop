@@ -105,7 +105,17 @@
   // Renew the access token from the rotating refresh token so a
   // login survives days, not one hour. Legacy sessions without a
   // refresh token clear once expired instead of pretending.
+  function adoptStoredSession() {
+    try {
+      var stored = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (JSON.stringify(stored) !== JSON.stringify(state.session)) {
+        state.session = stored;
+        if (typeof render === "function" && state.db) render();
+      }
+    } catch (e) {}
+  }
   function ensureFresh(force) {
+    adoptStoredSession();
     if (!state.session || !state.session.token || state.session.token === "demo") {
       return Promise.resolve(!!state.session);
     }
@@ -116,8 +126,13 @@
       return Promise.resolve(!force);
     }
     if (refreshPromise) return refreshPromise;
-    var refreshToken = state.session.refreshToken;
-    refreshPromise = fetch("/api/auth", {
+    var doRefresh = function () {
+      adoptStoredSession();
+      if (!state.session || !state.session.refreshToken) return Promise.resolve(false);
+      var expNow = sessionExpiry();
+      if (!force && expNow && expNow - Date.now() > 5 * 60 * 1000) return Promise.resolve(true);
+      var refreshToken = state.session.refreshToken;
+      return fetch("/api/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
@@ -138,7 +153,13 @@
     }).catch(function () {
       if (exp && exp <= Date.now()) { clearStaleSession(); return false; }
       return !force && !!state.session;
-    }).then(function (ok) { refreshPromise = null; return ok; });
+      });
+    };
+    if (navigator.locks && navigator.locks.request) {
+      refreshPromise = navigator.locks.request("surprise-dash-refresh", doRefresh)
+        .catch(function () { return doRefresh(); });
+    } else refreshPromise = doRefresh();
+    refreshPromise = refreshPromise.then(function (ok) { refreshPromise = null; return ok; });
     return refreshPromise;
   }
   function rawApi(path, options) {
@@ -197,6 +218,9 @@
   function restoreSession() {
     try { state.session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { state.session = null; }
   }
+  window.addEventListener("storage", function (e) {
+    if (e.key === SESSION_KEY) adoptStoredSession();
+  });
 
   // ---------- Mutations ----------
   function mutate(entity, action, data) {

@@ -12,7 +12,8 @@
   var MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
 
   var draft = null;
-  try { draft = JSON.parse(sessionStorage.getItem("surprise_card_draft") || "null"); } catch (e) {}
+  try { draft = JSON.parse(localStorage.getItem("surprise_card_draft") || sessionStorage.getItem("surprise_card_draft") || "null"); } catch (e) {}
+  if (draft && draft.savedAt && Date.now() - draft.savedAt > 7 * 24 * 60 * 60 * 1000) draft = null;
   var state = {
     group: L.groupById((draft && draft.group) || params.get("group") || "friends").id,
     tone: L.toneById((draft && draft.tone) || params.get("tone") || "warm").id,
@@ -239,6 +240,10 @@
       });
     }).then(function (body) {
       state.createdUrl = body.url;
+      try { localStorage.removeItem("surprise_card_draft"); sessionStorage.removeItem("surprise_card_draft"); } catch (e) {}
+      if (window.CardAuth && window.CardAuth.updateName && payload.senderName) {
+        window.CardAuth.updateName(payload.senderName);
+      }
       $("success-link").textContent = body.url;
       var waText = "I made you a Christmas card 🎄 Open it here: " + body.url;
       $("wa-share-btn").href = "https://wa.me/?text=" + encodeURIComponent(waText);
@@ -303,7 +308,8 @@
       if (draft.memoryLine) $("memory-line").value = draft.memoryLine;
       if (draft.headline) { $("custom-headline").value = draft.headline; state.edited = true; }
       if (draft.message) { $("custom-message").value = draft.message; state.edited = true; }
-      try { sessionStorage.removeItem("surprise_card_draft"); } catch (e) {}
+      // Draft stays on this device until the card is created, so a
+      // reload or coming back tomorrow does not lose the words.
     }
     setMode(params.get("mode") === "custom" ? "custom" : "shuffle");
     renderPreview(); updateCounter();
@@ -321,10 +327,23 @@
     $("send-card-flip").addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
     });
+    function saveDraft() {
+      try {
+        localStorage.setItem("surprise_card_draft", JSON.stringify({
+          group: state.group, tone: state.tone,
+          recipientName: $("recipient-name").value,
+          senderName: $("sender-name").value,
+          memoryLine: $("memory-line").value,
+          headline: $("custom-headline").value,
+          message: $("custom-message").value,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
     ["custom-headline", "custom-message", "recipient-name", "sender-name", "memory-line"].forEach(function (id) {
       $(id).addEventListener("input", function () {
         if (id === "custom-headline" || id === "custom-message") state.edited = true;
-        renderPreview(); updateCounter();
+        renderPreview(); updateCounter(); saveDraft();
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-memory-example]"), function (btn) {

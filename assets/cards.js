@@ -1036,9 +1036,9 @@
       var go = function () {
         if (state.occasion === "christmas") {
           var mine = personal();
-          try { sessionStorage.setItem("surprise_card_draft", JSON.stringify({
+          try { localStorage.setItem("surprise_card_draft", JSON.stringify({
             group: state.group, tone: state.tone, recipientName: mine.recipientName,
-            memoryLine: mine.memoryLine, headline: mine.headline, message: mine.message
+            memoryLine: mine.memoryLine, headline: mine.headline, message: mine.message, savedAt: Date.now()
           })); } catch (e) {}
           location.href = "/send-christmas-card?group=" + encodeURIComponent(state.group) + "&tone=" + encodeURIComponent(state.tone);
         } else {

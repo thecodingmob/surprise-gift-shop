@@ -129,11 +129,11 @@ async function currentUser(req, opts) {
   };
 }
 
-async function authRequest(path, body, accessToken) {
+async function authRequest(path, body, accessToken, method) {
   const headers = { apikey: SERVICE_KEY, "Content-Type": "application/json" };
   if (accessToken) headers.Authorization = "Bearer " + accessToken;
   const res = await fetch(SUPABASE_URL + path, {
-    method: "POST", headers, body: body ? JSON.stringify(body) : undefined
+    method: method || "POST", headers, body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -168,9 +168,13 @@ async function refreshSession(refreshToken) {
   return authRequest("/auth/v1/token?grant_type=refresh_token", { refresh_token: token });
 }
 
+// Sign out THIS device/browser only. Supabase logout defaults to
+// global scope, which revokes refresh tokens on every device and
+// was signing people out elsewhere. scope=local ends only the
+// session belonging to this access token.
 async function revokeSession(accessToken) {
   if (!accessToken) return;
-  try { await authRequest("/auth/v1/logout", null, accessToken); } catch (e) { /* already expired/revoked */ }
+  try { await authRequest("/auth/v1/logout?scope=local", null, accessToken); } catch (e) { /* already expired/revoked */ }
 }
 
 function cleanText(value, max) {

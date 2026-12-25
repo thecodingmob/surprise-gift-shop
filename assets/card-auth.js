@@ -48,6 +48,22 @@
     return session.user;
   }
   function token() { return session && session.token ? session.token : ""; }
+  function readStored() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; }
+  }
+  // Another tab may have refreshed (rotating the refresh token) or
+  // signed in/out. Always adopt the newest stored session before
+  // using a refresh token: replaying a rotated token can revoke
+  // the whole session family and sign out every tab.
+  function adoptStored() {
+    var stored = readStored();
+    if (JSON.stringify(stored) !== JSON.stringify(session)) {
+      session = stored;
+      renderBars();
+      listeners.forEach(function (fn) { try { fn(user()); } catch (e) {} });
+    }
+    return session;
+  }
   function setSession(next) {
     session = next;
     try {
@@ -66,6 +82,7 @@
   // Refresh the access token before it expires (or on demand after a
   // 401). Resolves true when a usable session exists afterwards.
   function ensureFresh(force) {
+    adoptStored();
     if (!session || !session.token) return Promise.resolve(false);
     var exp = expiry();
     if (!force && exp && exp - Date.now() > 5 * 60 * 1000) return Promise.resolve(true);
@@ -75,8 +92,13 @@
       return Promise.resolve(!force);
     }
     if (refreshPromise) return refreshPromise;
-    var refreshToken = session.refreshToken;
-    refreshPromise = fetch("/api/card-auth", {
+    var doRefresh = function () {
+      adoptStored();
+      if (!session || !session.refreshToken) return Promise.resolve(false);
+      var expNow = expiry();
+      if (!force && expNow && expNow - Date.now() > 5 * 60 * 1000) return Promise.resolve(true);
+      var refreshToken = session.refreshToken;
+      return fetch("/api/card-auth", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ action: "refresh", refreshToken: refreshToken })
@@ -96,7 +118,16 @@
       // rejected/expired one is cleared so the UI stops lying.
       if (exp && exp <= Date.now()) { clearStale(); return false; }
       return !force && !!session;
-    }).then(function (ok) { refreshPromise = null; return ok; });
+      }).then(function (ok) { return ok; });
+    };
+    // Serialize refresh across tabs of this browser where possible.
+    if (navigator.locks && navigator.locks.request) {
+      refreshPromise = navigator.locks.request("surprise-card-refresh", doRefresh)
+        .catch(function () { return doRefresh(); });
+    } else {
+      refreshPromise = doRefresh();
+    }
+    refreshPromise = refreshPromise.then(function (ok) { refreshPromise = null; return ok; });
     return refreshPromise;
   }
   // Authenticated fetch: fresh token first, one refresh-and-retry on 401.
@@ -131,11 +162,12 @@
     Array.prototype.forEach.call(document.querySelectorAll(".card-account-bar"), function (bar) {
       var u = user();
       if (u) {
-        bar.innerHTML = '<span class="account-chip">💌 Signed in as <strong>' +
-          esc(u.name || u.email) + "</strong> · " + esc(u.email) + "</span>" +
+        bar.innerHTML = '<span class="account-chip">💌 Signed in on this device as <strong>' +
+          esc(u.name || u.email) + "</strong> · " + esc(u.email) +
+          '<br><small>Cards you sent sync to any device where you log in with this email.</small></span>' +
           '<button type="button" class="btn btn-ghost btn-small" data-card-signout>Sign out</button>';
       } else {
-        bar.innerHTML = '<span class="account-chip">Free cards, free account. Sign up to send and track your cards.</span>' +
+        bar.innerHTML = '<span class="account-chip">Free cards, free account. Log in with the same email on any device to see cards you sent.</span>' +
           '<button type="button" class="btn btn-rose btn-small" data-card-signup>Create free account</button>' +
           '<button type="button" class="btn btn-ghost btn-small" data-card-login>Log in</button>';
       }
@@ -322,6 +354,24 @@
     }
   }
 
+  // Keep every tab of this browser in step: login, logout and
+  // token rotation in one tab update the others immediately.
+  window.addEventListener("storage", function (e) {
+    if (e.key === KEY) adoptStored();
+  });
+  function updateName(name) {
+    if (!user() || !name || (session.user && session.user.name === name)) return Promise.resolve(false);
+    return authFetch("/api/card-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ action: "update-name", name: name })
+    }).then(function (r) {
+      if (!r.ok) return false;
+      adoptStored();
+      if (session && session.user) { session.user.name = name; setSession(session); }
+      return true;
+    }).catch(function () { return false; });
+  }
   document.addEventListener("click", function (e) {
     if (e.target.closest("[data-card-signup]")) open("signup");
     else if (e.target.closest("[data-card-login]")) open("login");
@@ -356,6 +406,6 @@
     user: user, token: token, open: open, close: close,
     requireAuth: requireAuth, promptOnce: promptOnce,
     signOut: signOut, onChange: onChange,
-    ensureFresh: ensureFresh, authFetch: authFetch
+    ensureFresh: ensureFresh, authFetch: authFetch, updateName: updateName, adoptStored: adoptStored
   };
 })();

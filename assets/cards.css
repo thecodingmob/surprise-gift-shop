@@ -10,10 +10,10 @@
    CardsLogic.applyPalette on the flip container. Headline/eyebrow
    colours come only from --card-ink/--card-soft, never the global
    heading colour, so dark palettes always get white text. */
-.card-flip{position:relative;max-width:520px;margin:0 auto;display:grid;perspective:1200px;cursor:pointer;
+.card-flip{position:relative;width:100%;max-width:520px;margin:0 auto;display:grid;perspective:1200px;-webkit-perspective:1200px;cursor:pointer;-webkit-tap-highlight-color:transparent;
   --card-bg:linear-gradient(150deg,#0F5132,#1E7A4C);--card-bg-solid:#0F5132;--card-bg2:#1E7A4C;
   --card-ink:#FFFFFF;--card-soft:#EAF7EE;--card-accent:#FFD166;--card-pill:rgba(255,255,255,.16)}
-.card-face{grid-area:1/1;position:relative;overflow:hidden;border-radius:24px;padding:36px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .65s cubic-bezier(.2,.7,.3,1);box-shadow:0 24px 50px rgba(43,27,46,.22)}
+.card-face{grid-area:1/1;position:relative;overflow:hidden;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;border-radius:24px;padding:36px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .65s cubic-bezier(.2,.7,.3,1);box-shadow:0 24px 50px rgba(43,27,46,.22)}
 .card-front{transform:rotateY(0deg);min-height:420px;background:var(--card-bg);color:var(--card-ink)}
 /* Decorative layers sit behind content, away from the headline zone:
    string lights across the top, confetti dots at the corners,

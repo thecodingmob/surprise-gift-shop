@@ -433,6 +433,60 @@ async function myCards(req, res) {
   }, decodeTracking(r))) });
 }
 
+function isSavedTableMissing(err) {
+  const msg = String((err && err.message) || "").toLowerCase();
+  return msg.indexOf("saved_cards") !== -1 &&
+    (msg.indexOf("does not exist") !== -1 || msg.indexOf("schema cache") !== -1 ||
+     msg.indexOf("could not find") !== -1 || msg.indexOf("relation") !== -1);
+}
+// Cards a recipient kept, synced to their account so they appear on
+// every device they log in on. Local "saved on this phone" remains
+// the fallback until supabase-saved-cards.sql is run.
+async function savedCards(req, res, url) {
+  const user = await currentUser(req, { light: true });
+  if (!user) return send(res, 401, { error: "Log in to sync saved cards.", code: "signup_required" });
+  const email = String(user.email || "").toLowerCase();
+  try {
+    if (req.method === "GET") {
+      const rows = await supa("/rest/v1/saved_cards?user_email=eq." + encodeURIComponent(email) +
+        "&select=slug,created_at&order=created_at.desc&limit=100");
+      const slugs = (rows || []).map((r) => r.slug);
+      let cards = [];
+      if (slugs.length) {
+        const found = await selectCards("/rest/v1/shared_cards?slug=in.(" + slugs.map(encodeURIComponent).join(",") + ")", "");
+        const bySlug = {};
+        (found || []).forEach((r) => { bySlug[r.slug] = r; });
+        cards = slugs.filter((s) => bySlug[s]).map((s) => Object.assign(mapPublicCard(bySlug[s]), {
+          url: "https://usesurprise.cv/c/" + s, synced: true
+        }));
+      }
+      return send(res, 200, { cards, synced: true });
+    }
+    const body = readBody(req);
+    const slug = cleanText(body.slug || url.searchParams.get("slug"), 20);
+    if (!/^[A-Za-z0-9]{8,12}$/.test(slug)) return send(res, 400, { error: "Invalid card." });
+    if (req.method === "POST") {
+      await supa("/rest/v1/saved_cards", {
+        method: "POST",
+        headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+        body: { user_email: email, slug }
+      });
+      return send(res, 200, { ok: true, synced: true });
+    }
+    if (req.method === "DELETE") {
+      await supa("/rest/v1/saved_cards?user_email=eq." + encodeURIComponent(email) +
+        "&slug=eq." + encodeURIComponent(slug), { method: "DELETE" });
+      return send(res, 200, { ok: true, synced: true });
+    }
+    return send(res, 405, { error: "Method not allowed." });
+  } catch (err) {
+    if (isSavedTableMissing(err)) {
+      return send(res, 503, { error: "Account saved cards are opening soon.", code: "saved_cards_setup_pending" });
+    }
+    return send(res, 502, { error: "Could not sync saved cards." });
+  }
+}
+
 async function stats(req, res) {
   const user = await currentUser(req);
   if (!user || user.role !== "admin") return send(res, 403, { error: "Admin only." });
@@ -465,17 +519,16 @@ async function stats(req, res) {
 async function handler(req, res) {
   if (!configured()) return setupPending(res);
   try {
+    const url = new URL(req.url || "/", "https://usesurprise.cv");
+    if (url.searchParams.get("action") === "saved") return await savedCards(req, res, url);
     if (req.method === "DELETE") {
-      const url = new URL(req.url || "/", "https://usesurprise.cv");
       return await deleteCard(req, res, url.searchParams.get("slug") || url.searchParams.get("id") || "");
     }
     if (req.method === "POST") {
-      const url = new URL(req.url || "/", "https://usesurprise.cv");
       if (url.searchParams.get("action") === "react") return await reactCard(req, res);
       return await createCard(req, res);
     }
     if (req.method === "GET") {
-      const url = new URL(req.url || "/", "https://usesurprise.cv");
       if (url.searchParams.get("action") === "stats") return await stats(req, res);
       if (url.searchParams.get("action") === "mine") return await myCards(req, res);
       return await getCard(req, res, url.searchParams.get("slug") || "", url.searchParams.get("count") !== "0");

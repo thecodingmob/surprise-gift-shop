@@ -21,6 +21,8 @@
     return L.PALETTES[i === -1 ? 0 : i];
   }
   var sentCards = [];
+  var accountSaved = null; // null = not loaded / sync unavailable
+  var savedSyncNote = "";
   var pendingDelete = null;
   var deleteBusy = false;
   var lastTrigger = null;
@@ -172,35 +174,96 @@
       });
     });
   }
+  function mergedSaved() {
+    var local = L ? L.savedCards() : [];
+    var bySlug = {};
+    local.forEach(function (c) { bySlug[c.slug] = Object.assign({}, c, { synced: false }); });
+    (accountSaved || []).forEach(function (c) {
+      bySlug[c.slug] = Object.assign({}, bySlug[c.slug] || {}, c, { synced: true });
+    });
+    return Object.keys(bySlug).map(function (k) { return bySlug[k]; });
+  }
+  function syncSavedToAccount() {
+    if (!window.CardAuth || !window.CardAuth.user()) return Promise.resolve();
+    return window.CardAuth.authFetch("/api/cards?action=saved", {
+      headers: { Accept: "application/json" }
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        if (!r.ok) throw body;
+        accountSaved = body.cards || [];
+        savedSyncNote = "Synced to your account. Log in with the same email on another device to see them there.";
+        // Upload cards kept locally before login / on this device.
+        var localOnly = (L ? L.savedCards() : []).filter(function (c) {
+          return !accountSaved.some(function (a) { return a.slug === c.slug; });
+        });
+        return Promise.all(localOnly.map(function (c) {
+          return window.CardAuth.authFetch("/api/cards?action=saved", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ slug: c.slug })
+          }).then(function (r2) {
+            if (r2.ok) accountSaved.unshift(Object.assign({}, c, { synced: true }));
+          }).catch(function () {});
+        }));
+      });
+    }).catch(function (body) {
+      accountSaved = null;
+      savedSyncNote = body && body.code === "saved_cards_setup_pending"
+        ? "Saved cards are on this device only for now. Account sync is opening soon."
+        : "Could not sync saved cards just now. They are still kept on this device.";
+    }).then(function () { renderSavedSection(); });
+  }
+  function renderSavedSection() {
+    var host = document.getElementById("my-saved-list");
+    if (!host) return;
+    var saved = mergedSaved();
+    var user = window.CardAuth && window.CardAuth.user();
+    if (!saved.length && !user) { host.innerHTML = ""; return; }
+    var html = '<h2>Cards kept for you</h2><p class="my-card-meta">' +
+      esc(savedSyncNote || (user
+        ? "Cards you keep sync to your account."
+        : "Kept on this device only. Log in to sync them to your account and other devices.")) + "</p>";
+    if (!saved.length) html += '<p class="my-card-meta">No kept cards yet. Tap “Keep” on a card someone sends you.</p>';
+    html += saved.map(function (c) {
+      return '<div class="my-card-row"><div><strong>' + esc(c.headline || "Your card") + '</strong>' +
+        '<div class="my-card-meta">From ' + esc(c.senderName || "someone") + " · " +
+        esc(L.formatCardDate(c.createdAt)) + " · " +
+        (c.synced ? "Synced to account" : "This device only") + '</div></div>' +
+        '<div class="my-card-actions"><a class="btn btn-rose btn-small" href="' + esc(c.url || ("https://usesurprise.cv/c/" + c.slug)) + '">Open</a>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-remove-saved="' + esc(c.slug) + '">Remove</button></div></div>';
+    }).join("");
+    host.innerHTML = html;
+    Array.prototype.forEach.call(host.querySelectorAll("[data-remove-saved]"), function (b) {
+      b.addEventListener("click", function () {
+        var slug = b.getAttribute("data-remove-saved");
+        if (L) L.removeSavedCard(slug);
+        accountSaved = (accountSaved || []).filter(function (c) { return c.slug !== slug; });
+        renderSavedSection();
+        if (window.CardAuth && window.CardAuth.user()) {
+          window.CardAuth.authFetch("/api/cards?action=saved&slug=" + encodeURIComponent(slug), {
+            method: "DELETE", headers: { Accept: "application/json" }
+          }).catch(function () {});
+        }
+      });
+    });
+  }
   function render() {
     var host = document.getElementById("my-cards");
     if (!host) return;
     var saved = L ? L.savedCards() : [];
     var user = window.CardAuth && window.CardAuth.user();
-    var html = "";
-    if (saved.length) {
-      html += '<h2>Saved on this phone</h2><p class="my-card-meta">Cards sent to you, kept here so the memory does not disappear in chat.</p>' +
-        saved.map(function (c) {
-          return '<div class="my-card-row"><div><strong>' + esc(c.headline || "Your card") + '</strong>' +
-            '<div class="my-card-meta">From ' + esc(c.senderName || "someone") + " · " +
-            esc(L.formatCardDate(c.createdAt)) + '</div></div>' +
-            '<div class="my-card-actions"><a class="btn btn-rose btn-small" href="' + esc(c.url) + '">Open</a>' +
-            '<button type="button" class="btn btn-ghost btn-small" data-remove-saved="' + esc(c.slug) + '" title="Remove from this phone only" aria-label="Remove from this phone only">Remove</button></div></div>';
-        }).join("");
-    }
+    var html = '<div id="my-saved-list"></div>';
     if (user) {
-      html += '<h2 style="margin-top:26px">Cards you sent</h2><div id="my-sent-list"><p class="my-card-meta">Loading your cards…</p></div>';
+      html += '<h2 style="margin-top:26px">Cards you sent</h2>' +
+        '<p class="my-card-meta">Synced to ' + esc(user.email) + '. Log in with this email on any device to see the same list, opens and reactions.</p>' +
+        '<div id="my-sent-list"><p class="my-card-meta">Loading your cards…</p></div>';
     } else if (!saved.length) {
-      html = '<h2>Your cards, kept</h2><p class="my-card-meta">Create a free account and every card you send is kept here with its opens, so you can revisit the memory anytime.</p>';
+      html += '<h2>Your cards, kept</h2><p class="my-card-meta">Create a free account and every card you send is kept here with its opens. Log in with the same email on another device and the same cards appear there.</p>';
     }
     host.innerHTML = html;
-    Array.prototype.forEach.call(host.querySelectorAll("[data-remove-saved]"), function (b) {
-      b.addEventListener("click", function () {
-        if (L) L.removeSavedCard(b.getAttribute("data-remove-saved"));
-        render();
-      });
-    });
+    renderSavedSection();
     if (!user) return;
+    syncSavedToAccount();
     window.CardAuth.authFetch("/api/cards?action=mine", {
       headers: { Accept: "application/json" }
     }).then(function (r) { return r.json().catch(function () { return {}; }); })

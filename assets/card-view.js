@@ -84,6 +84,16 @@
   // to expire, so admin/sender previews are still recognised (and
   // never counted) hours or days after login.
   function freshStoredToken(key, endpoint, context) {
+    // Serialize with other tabs and re-read storage inside the lock,
+    // so a rotated refresh token is never replayed by a stale tab.
+    if (navigator.locks && navigator.locks.request) {
+      return navigator.locks.request("surprise-refresh-" + key, function () {
+        return freshStoredTokenInner(key, endpoint, context);
+      }).catch(function () { return freshStoredTokenInner(key, endpoint, context); });
+    }
+    return freshStoredTokenInner(key, endpoint, context);
+  }
+  function freshStoredTokenInner(key, endpoint, context) {
     var stored = storedSession(key);
     if (!stored || !stored.token || stored.token === "demo") return Promise.resolve("");
     var exp = Number(stored.expiresAt || 0) || jwtExpiry(stored.token);
@@ -207,7 +217,7 @@
   }
   function updateSaveButton() {
     var btn = $("view-save-btn");
-    if (btn) btn.textContent = isSaved() ? "Kept on this phone ✓" : "Keep on this phone";
+    if (btn) btn.textContent = isSaved() ? "Kept ✓" : "Keep this card";
   }
   function downloadCalendar() {
     if (!currentCard) return;
@@ -337,14 +347,36 @@
       if (!currentCard || !L) return;
       if (isSaved()) {
         L.removeSavedCard(currentSlug);
-        $("view-save-status").textContent = "Removed from this phone.";
+        $("view-save-status").textContent = "Removed from this device" +
+          (window.CardAuth && window.CardAuth.user() ? " and your account." : ".");
+        if (window.CardAuth && window.CardAuth.user()) {
+          window.CardAuth.authFetch("/api/cards?action=saved&slug=" + encodeURIComponent(currentSlug), {
+            method: "DELETE", headers: { Accept: "application/json" }
+          }).catch(function () {});
+        }
       } else {
         L.saveCardLocally({
           slug: currentSlug, url: "https://usesurprise.cv/c/" + currentSlug,
           headline: currentCard.headline, senderName: currentCard.senderName,
           recipientName: currentCard.recipientName, createdAt: currentCard.createdAt
         });
-        $("view-save-status").textContent = "Kept on this phone. Find it under Saved on this phone on the cards page.";
+        if (window.CardAuth && window.CardAuth.user()) {
+          $("view-save-status").textContent = "Kept. Syncing to your account…";
+          window.CardAuth.authFetch("/api/cards?action=saved", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ slug: currentSlug })
+          }).then(function (r) {
+            $("view-save-status").textContent = r.ok
+              ? "Kept and synced to your account. It will appear on any device where you log in with the same email."
+              : "Kept on this device. Account sync is opening soon.";
+          }).catch(function () {
+            $("view-save-status").textContent = "Kept on this device. It will sync when you are back online and logged in.";
+          });
+        } else {
+          $("view-save-status").innerHTML = "Kept on this device only. " +
+            '<a href="/cards?login=1">Log in</a> to sync kept cards to your account and other devices.';
+        }
       }
       updateSaveButton();
     setupReaction(card);

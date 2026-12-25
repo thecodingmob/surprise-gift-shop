@@ -53,6 +53,17 @@ module.exports = async (req, res) => {
         return send(res, 401, { error: "Please log in again.", code: "signup_required" });
       }
     }
+    if (body.action === "update-name") {
+      const user = await currentUser(req, { light: true });
+      if (!user) return send(res, 401, { error: "Please log in again.", code: "signup_required" });
+      const name = cleanText(body.name, 60);
+      if (!name) return send(res, 400, { error: "Add your name." });
+      // Signing name lives on the account, so it prefills the same
+      // on every device the sender logs in on.
+      await authRequest("/auth/v1/admin/users/" + encodeURIComponent(user.id),
+        { user_metadata: { full_name: name } }, null, "PUT");
+      return send(res, 200, { ok: true, name });
+    }
     if (body.action === "logout") {
       const header = req.headers.authorization || "";
       await revokeSession(header.replace(/^Bearer\s+/i, ""));
