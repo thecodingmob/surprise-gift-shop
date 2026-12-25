@@ -283,11 +283,14 @@
       } else done();
     });
     $("share-link-btn").addEventListener("click", function () {
-      var text = "I made you a Christmas card 🎄 Open it here: " + state.createdUrl;
+      // Keep the URL only in the url field: Android/WhatsApp append it to
+      // the text, so including it in both shares the link twice. The
+      // clipboard fallback has no url field, so it carries the link once.
+      var shareText = "I made you a Christmas card 🎄 Open it here:";
       if (navigator.share) {
-        navigator.share({ title: "A Christmas card for you", text: text, url: state.createdUrl }).catch(function () {});
+        navigator.share({ title: "A Christmas card for you", text: shareText, url: state.createdUrl }).catch(function () {});
       } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(function () {
+        navigator.clipboard.writeText(shareText + " " + state.createdUrl).then(function () {
           $("success-status").textContent = "Share text copied. Paste it anywhere.";
         });
       }
