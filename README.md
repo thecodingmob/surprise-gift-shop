@@ -30,13 +30,19 @@ Live: https://usesurprise.cv (also https://surprise-gift-shop-six.vercel.app)
   44 products and 10 combos (old `/vendors/featured-vendor-test` redirects there)
 - `how-it-works.html` — ordering, delivery, payment, FAQ
 - `christmas.html` (`/christmas`) — Christmas Surprise Week campaign page
-- `cards.html` (`/cards`) — Occasion Cards Shuffle (Christmas, birthday and more,
-  grouped for friends, lovers, tech bro, family, others)
-- `send-christmas-card.html` (`/send-christmas-card`) — send a Christmas card:
-  shuffle a ready-made card or write a custom one (30+ heartfelt words), add
-  names + sender email (tracking only), get a private link `/c/<slug>`
-- `card-view.html` (`/c/:slug`) — recipient page: only the card, envelope tap
-  to open, flip to read inside. Sender email is never shown here
+- `cards.html` (`/cards`) — intentional occasion cards: occasion, group,
+  recipient name, feeling (warm/funny/proud/grateful/romantic), one shared
+  memory line, editable words, keepsake download, sent/saved cards kept
+- `send-christmas-card.html` (`/send-christmas-card`) — guided card creation:
+  who, feeling, memory, editable words, design, exact preview, private
+  link `/c/<slug>`; sender account keeps sent cards and opens
+- `card-view.html` (`/c/:slug`) — recipient page: envelope, card, memory
+  line, date/postmark, keepsake image, keep-on-phone, yearly reminder.
+  Sender email is never shown here
+- Card typography: Fraunces headlines, Newsreader inside/signature,
+  DM Sans UI labels (card pages only; site headings stay Playfair)
+- `supabase-card-memory.sql` — optional tone/memory_line columns. The API
+  works before it runs by encoding the memory line and decoding on read
 - `dashboard.html` — vendor dashboard
 - `admin.html` (`/admin`) — locked admin sign-in/sign-up + admin page, not linked
   publicly; includes a Card usage tab (cards created, views, unique senders,

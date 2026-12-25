@@ -11,10 +11,13 @@
   var params = new URLSearchParams(location.search);
   var MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
 
+  var draft = null;
+  try { draft = JSON.parse(sessionStorage.getItem("surprise_card_draft") || "null"); } catch (e) {}
   var state = {
-    group: L.groupById(params.get("group") || "friends").id,
-    mode: "shuffle", // or "custom"
-    card: null, flipped: false,
+    group: L.groupById((draft && draft.group) || params.get("group") || "friends").id,
+    tone: L.toneById((draft && draft.tone) || params.get("tone") || "warm").id,
+    mode: "shuffle", // suggestions, always editable; or "custom"
+    card: null, flipped: false, edited: false,
     customPalette: 0, customMotif: "🎄",
     createdUrl: ""
   };
@@ -29,21 +32,15 @@
   }
 
   function currentCard() {
-    if (state.mode === "custom") {
-      return {
-        headline: $("custom-headline").value.trim(),
-        message: $("custom-message").value.trim(),
-        palette: L.PALETTES[state.customPalette],
-        paletteName: L.PALETTE_NAMES[state.customPalette],
-        motif: state.customMotif,
-        isCustom: true
-      };
-    }
-    var c = state.card;
     return {
-      headline: c.headline, message: c.message, palette: c.palette,
-      paletteName: L.PALETTE_NAMES[c.designIndex % L.PALETTES.length],
-      motif: c.motif, isCustom: false
+      headline: $("custom-headline").value.trim(),
+      message: $("custom-message").value.trim(),
+      memoryLine: $("memory-line").value.trim(),
+      tone: state.tone,
+      palette: L.PALETTES[state.customPalette],
+      paletteName: L.PALETTE_NAMES[state.customPalette],
+      motif: state.customMotif,
+      isCustom: state.mode === "custom" || state.edited || !!$("memory-line").value.trim()
     };
   }
 
@@ -51,25 +48,65 @@
     var card = currentCard();
     L.applyPalette($("send-card-flip"), card.palette);
     $("send-card-motif").textContent = card.motif;
-    $("send-card-occasion").textContent = "Christmas card · for " + L.groupById(state.group).label;
+    $("send-card-occasion").textContent = "Christmas card · " + L.toneById(state.tone).label + " · for " + L.groupById(state.group).label;
     $("send-card-headline").textContent = card.headline || "Your headline";
     var to = $("recipient-name").value.trim();
     var from = $("sender-name").value.trim();
     $("send-card-to").textContent = to ? "For " + to : "For someone special";
     $("send-inside-headline").textContent = card.headline || "Your headline";
     $("send-card-message").textContent = card.message;
+    $("send-card-memory").hidden = !card.memoryLine;
+    $("send-memory-text").textContent = card.memoryLine ? "\u201C" + card.memoryLine + "\u201D" : "";
+    var today = L.formatCardDate(new Date());
+    $("send-card-date").textContent = today;
+    $("send-inside-date").textContent = today;
+    $("send-postmark").innerHTML = "Surprise!!<br>" + esc(today);
+    updateProgress();
     $("send-card-from").textContent = from ? "With love, " + from : "With love, via Surprise!!";
     $("send-panel-headline").textContent = card.headline || "Your headline";
-    $("send-panel-message").textContent = card.message;
+    $("send-panel-message").textContent = card.message + (card.memoryLine ? "\n\nA memory only we know: " + card.memoryLine : "");
     $("send-card-flip").classList.toggle("flipped", state.flipped);
     $("send-flip-btn").textContent = state.flipped ? "See card front" : "Flip to read inside";
   }
 
   function shuffle() {
     var prev = state.card ? state.card.messageIndex : null;
-    state.card = L.drawCard("christmas", state.group, [], { avoidIndex: prev });
+    state.card = L.drawCard("christmas", state.group, [], { avoidIndex: prev, tone: state.tone });
+    state.customPalette = state.card.designIndex % L.PALETTES.length;
+    state.customMotif = state.card.motif;
+    state.edited = false;
+    $("custom-headline").value = state.card.headline;
+    $("custom-message").value = state.card.message;
     state.flipped = false;
+    renderDesignPickers();
     renderPreview();
+    updateCounter();
+  }
+  function renderTones() {
+    $("tone-chips").innerHTML = L.TONES.map(function (t) {
+      return '<button type="button" class="type-chip' + (t.id === state.tone ? " active" : "") +
+        '" data-id="' + t.id + '" aria-pressed="' + (t.id === state.tone) + '">' +
+        '<span class="chip-emoji" aria-hidden="true">' + t.emoji + "</span>" + esc(t.label) + "</button>";
+    }).join("");
+    Array.prototype.forEach.call($("tone-chips").querySelectorAll(".type-chip"), function (btn) {
+      btn.addEventListener("click", function () {
+        state.tone = btn.getAttribute("data-id");
+        renderTones();
+        if (state.mode === "shuffle") shuffle(); else renderPreview();
+      });
+    });
+  }
+  function updateProgress() {
+    var set = function (id, done) { var el = $(id); if (el) el.classList.toggle("done", !!done); };
+    set("prog-who", $("recipient-name").value.trim());
+    set("prog-feel", state.tone);
+    set("prog-memory", $("memory-line").value.trim());
+    set("prog-words", wordCount($("custom-message").value) >= 30);
+    set("prog-send", state.createdUrl);
+    var left = 180 - $("memory-line").value.length;
+    $("memory-counter").textContent = $("memory-line").value.trim()
+      ? "Beautiful. That line makes this card unmistakably theirs. " + left + " characters left."
+      : "One specific detail beats ten generic lines.";
   }
 
   function renderGroups() {
@@ -94,9 +131,11 @@
     $("mode-custom").classList.toggle("active", mode === "custom");
     $("mode-shuffle").setAttribute("aria-pressed", mode === "shuffle");
     $("mode-custom").setAttribute("aria-pressed", mode === "custom");
-    $("custom-fields").hidden = mode !== "custom";
     $("send-shuffle-btn").hidden = mode !== "shuffle";
-    $("names-heading").textContent = mode === "custom" ? "Names" : "3. Names";
+    if (mode === "custom" && !state.edited) {
+      $("custom-headline").value = "Merry Christmas, with all my heart";
+      $("custom-message").value = "This Christmas, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray this season brings you peace, good health, laughter and beautiful new beginnings. You are deeply appreciated, today and always.";
+    }
     renderPreview();
     updateCounter();
   }
@@ -156,6 +195,8 @@
       palette: card.paletteName,
       motif: card.motif,
       isCustom: card.isCustom,
+      tone: card.tone,
+      memoryLine: card.memoryLine,
       recipientName: $("recipient-name").value.trim(),
       senderName: $("sender-name").value.trim()
     };
@@ -199,6 +240,8 @@
       var waText = "I made you a Christmas card 🎄 Open it here: " + body.url;
       $("wa-share-btn").href = "https://wa.me/?text=" + encodeURIComponent(waText);
       $("success-panel").hidden = false;
+      updateProgress();
+      window.dispatchEvent(new Event("surprise-card-created"));
       $("success-status").textContent = "";
       $("success-panel").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
     }).catch(function (err) {
@@ -248,9 +291,19 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     renderGroups();
+    renderTones();
     renderDesignPickers();
     shuffle();
+    if (draft) {
+      if (draft.recipientName) $("recipient-name").value = draft.recipientName;
+      if (draft.senderName) $("sender-name").value = draft.senderName;
+      if (draft.memoryLine) $("memory-line").value = draft.memoryLine;
+      if (draft.headline) { $("custom-headline").value = draft.headline; state.edited = true; }
+      if (draft.message) { $("custom-message").value = draft.message; state.edited = true; }
+      try { sessionStorage.removeItem("surprise_card_draft"); } catch (e) {}
+    }
     setMode(params.get("mode") === "custom" ? "custom" : "shuffle");
+    renderPreview(); updateCounter();
     snow();
 
     $("mode-shuffle").addEventListener("click", function () { setMode("shuffle"); });
@@ -265,8 +318,17 @@
     $("send-card-flip").addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
     });
-    ["custom-headline", "custom-message", "recipient-name", "sender-name"].forEach(function (id) {
-      $(id).addEventListener("input", function () { renderPreview(); updateCounter(); });
+    ["custom-headline", "custom-message", "recipient-name", "sender-name", "memory-line"].forEach(function (id) {
+      $(id).addEventListener("input", function () {
+        if (id === "custom-headline" || id === "custom-message") state.edited = true;
+        renderPreview(); updateCounter();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-memory-example]"), function (btn) {
+      btn.addEventListener("click", function () {
+        $("memory-line").value = btn.getAttribute("data-memory-example");
+        renderPreview(); $("memory-line").focus();
+      });
     });
     $("create-link-btn").addEventListener("click", createLink);
     function prefillFromAccount() {
@@ -300,6 +362,8 @@
     $("create-another-btn").addEventListener("click", function () {
       $("success-panel").hidden = true;
       $("recipient-name").value = "";
+      $("memory-line").value = "";
+      state.createdUrl = "";
       if (state.mode === "shuffle") shuffle(); else renderPreview();
       window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     });

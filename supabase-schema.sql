@@ -242,6 +242,8 @@ create table if not exists public.shared_cards (
   recipient_name text not null default '',
   sender_name text not null default '',
   sender_email text not null,
+  tone text not null default 'warm',
+  memory_line text not null default '',
   is_custom boolean not null default false,
   view_count integer not null default 0,
   created_at timestamptz not null default now(),
@@ -250,3 +252,7 @@ create table if not exists public.shared_cards (
 alter table public.shared_cards enable row level security;
 create index if not exists shared_cards_created_idx on public.shared_cards(created_at desc);
 create index if not exists shared_cards_sender_email_idx on public.shared_cards(sender_email);
+
+-- Intentional cards (existing installs):
+alter table public.shared_cards add column if not exists tone text not null default 'warm';
+alter table public.shared_cards add column if not exists memory_line text not null default '';

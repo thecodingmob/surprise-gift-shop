@@ -39,6 +39,17 @@
       comboNames: ["Sweet and Simple", "Little Things", "Warm Wishes Mix", "Thoughtful Pick"] }
   ];
 
+  var TONES = [
+    { id: "warm", label: "Warm", emoji: "🤍", words: ["love","heart","warm","peace","home","kindness","gentle","comfort","always","cherish"] },
+    { id: "funny", label: "Funny", emoji: "😄", words: ["laugh","laughter","smile","joy","fun","wahala","party","dance","silly","ginger"] },
+    { id: "proud", label: "Proud", emoji: "🌟", words: ["proud","strong","growth","win","success","shine","brave","greatness","achieve","rise"] },
+    { id: "grateful", label: "Grateful", emoji: "🙏", words: ["thank","grateful","appreciate","blessing","support","kindness","help","presence","gift"] },
+    { id: "romantic", label: "Romantic", emoji: "💞", words: ["love","heart","you","forever","darling","beautiful","sweetheart","kiss","mine","adore"] }
+  ];
+  function toneById(id){return TONES.filter(function(t){return t.id===id;})[0]||TONES[0];}
+  function toneScore(variant,toneId){var t=toneById(toneId),text=(variant[0]+" "+variant[1]).toLowerCase(),score=0;t.words.forEach(function(w){if(text.indexOf(w)!==-1)score++;});return score;}
+  function formatCardDate(value){var d=value?new Date(value):new Date();if(isNaN(d))d=new Date();return d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});}
+
   // Colourful festive gradients. Ink/soft are paired per palette so
   // headline + eyebrow keep >= 4.5:1 contrast on BOTH gradient ends
   // (white/cream on dark palettes, dark plum on cream).
@@ -663,10 +674,15 @@
     var occ = occasionById(occasionId);
     var group = groupById(groupId);
     var variants = CARDS[occ.id][group.id];
-    var idx = Math.floor(rand() * variants.length);
-    if (opts.avoidIndex != null && variants.length > 1) {
-      while (idx === opts.avoidIndex) idx = Math.floor(rand() * variants.length);
+    var candidates = variants.map(function(v,i){return i;});
+    if (opts.tone) {
+      var scored = candidates.map(function(i){return {i:i,score:toneScore(variants[i],opts.tone)};}).sort(function(a,b){return b.score-a.score;});
+      var best = scored[0] ? scored[0].score : 0;
+      candidates = scored.filter(function(x){return x.score >= Math.max(1,best-1);}).map(function(x){return x.i;});
+      if (!candidates.length) candidates = variants.map(function(v,i){return i;});
     }
+    if (opts.avoidIndex != null && candidates.length > 1) candidates = candidates.filter(function(i){return i!==opts.avoidIndex;});
+    var idx = candidates[Math.floor(rand() * candidates.length)];
     var designIdx = opts.lockDesign && opts.current ? opts.current.designIndex : idx;
     var messageIdx = idx;
     var palette = PALETTES[designIdx % PALETTES.length];
@@ -674,7 +690,7 @@
     return {
       occasion: occ, group: group,
       designIndex: designIdx, messageIndex: messageIdx,
-      headline: variants[designIdx][0],
+      headline: variants[messageIdx][0],
       message: variants[messageIdx][1],
       palette: palette, motif: motif,
       combo: pickCombo(group, products, rand)
@@ -684,11 +700,81 @@
   // Stable palette names stored with shared cards (same order as PALETTES).
   var PALETTE_NAMES = ["green", "plum", "rose", "cream", "olive", "wine"];
 
+
+  function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,align){
+    var words=String(text||"").split(/\s+/).filter(Boolean),line="",yy=y;ctx.textAlign=align||"center";
+    words.forEach(function(word){var test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,yy);line=word;yy+=lineHeight;}else line=test;});
+    if(line){ctx.fillText(line,x,yy);yy+=lineHeight;}return yy;
+  }
+  // High-resolution keepsake: front + inside + memory + date in one
+  // image the recipient can keep in their gallery forever.
+  function downloadKeepsake(card){
+    card=card||{};
+    var render=function(){
+      var canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1620;
+      var ctx=canvas.getContext("2d"),p=card.palette||PALETTES[0];
+      ctx.fillStyle="#FFFDF8";ctx.fillRect(0,0,1080,1620);
+      // subtle paper grain
+      ctx.globalAlpha=.05;ctx.fillStyle="#8A6D1F";
+      for(var i=0;i<900;i++){ctx.fillRect(Math.random()*1080,Math.random()*1620,1.4,1.4);}
+      ctx.globalAlpha=1;
+      var grad=ctx.createLinearGradient(0,0,1080,650);grad.addColorStop(0,p.bg);grad.addColorStop(1,p.bg2);
+      ctx.fillStyle=grad;ctx.fillRect(0,0,1080,650);
+      ctx.strokeStyle=p.accent;ctx.lineWidth=3;ctx.globalAlpha=.75;ctx.strokeRect(34,34,1012,582);ctx.globalAlpha=1;
+      ctx.textAlign="center";
+      ctx.beginPath();ctx.arc(540,150,74,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.94)";ctx.fill();
+      ctx.lineWidth=5;ctx.strokeStyle=p.accent;ctx.stroke();
+      ctx.font="78px serif";ctx.fillStyle=p.ink;ctx.fillText(card.motif||"🎄",540,180);
+      ctx.font="700 27px 'DM Sans',sans-serif";ctx.fillStyle=p.soft;
+      ctx.fillText(String(card.occasionLabel||"Christmas card").toUpperCase(),540,282);
+      ctx.font="600 68px Fraunces,Georgia,serif";ctx.fillStyle=p.ink;
+      var hy=wrapCanvasText(ctx,card.headline||"",540,365,900,78);
+      ctx.font="italic 500 42px Newsreader,Georgia,serif";ctx.fillStyle=p.soft;
+      if(card.recipientName)ctx.fillText("For "+card.recipientName,540,Math.min(565,hy+38));
+      // postmark
+      ctx.save();ctx.translate(880,112);ctx.rotate(.12);ctx.strokeStyle=p.soft;ctx.lineWidth=3;ctx.globalAlpha=.85;
+      ctx.beginPath();ctx.arc(0,0,72,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(0,0,58,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle=p.soft;ctx.font="700 19px 'DM Sans',sans-serif";ctx.fillText("SURPRISE!!",0,-8);
+      ctx.font="500 18px 'DM Sans',sans-serif";wrapCanvasText(ctx,formatCardDate(card.createdAt),0,20,104,21);ctx.restore();ctx.globalAlpha=1;
+      var y=745;ctx.fillStyle="#A83E63";ctx.font="700 25px 'DM Sans',sans-serif";ctx.textAlign="center";
+      ctx.fillText("INSIDE THE CARD",540,y);y+=58;
+      ctx.fillStyle="#2B1B2E";ctx.font="600 50px Fraunces,Georgia,serif";
+      y=wrapCanvasText(ctx,card.headline||"",540,y,900,60)+18;
+      var size=42,lineHeight=62,lines;
+      function measure(sz){ctx.font="500 "+sz+"px Newsreader,Georgia,serif";var words=String(card.message||"").split(/\s+/),out=[],line="";words.forEach(function(w){var t=line?line+" "+w:w;if(ctx.measureText(t).width>880&&line){out.push(line);line=w;}else line=t;});if(line)out.push(line);return out;}
+      lines=measure(size);while(lines.length*lineHeight>360&&size>32){size-=2;lineHeight=Math.round(size*1.48);lines=measure(size);}
+      ctx.font="500 "+size+"px Newsreader,Georgia,serif";ctx.fillStyle="#2B1B2E";
+      lines.forEach(function(line){ctx.fillText(line,540,y);y+=lineHeight;});
+      if(card.memoryLine){y+=22;ctx.fillStyle="#A83E63";ctx.font="700 23px 'DM Sans',sans-serif";ctx.fillText("A MEMORY ONLY WE KNOW",540,y);y+=42;
+        ctx.fillStyle="#57465C";ctx.font="italic 500 38px Newsreader,Georgia,serif";y=wrapCanvasText(ctx,"“"+card.memoryLine+"”",540,y,860,50);}
+      ctx.fillStyle="#A83E63";ctx.font="italic 600 46px Newsreader,Georgia,serif";
+      ctx.fillText(card.senderName?"With love, "+card.senderName:"With love, via Surprise!!",540,1488);
+      ctx.fillStyle="#8D7C92";ctx.font="500 25px 'DM Sans',sans-serif";
+      ctx.fillText(formatCardDate(card.createdAt)+" · Surprise!! · usesurprise.cv",540,1552);
+      var a=document.createElement("a");a.download="surprise-card-keepsake.png";a.href=canvas.toDataURL("image/png");a.click();
+    };
+    if(document.fonts&&document.fonts.ready){
+      Promise.all([
+        document.fonts.load("600 68px Fraunces"),document.fonts.load("500 42px Newsreader"),
+        document.fonts.load("italic 500 42px Newsreader"),document.fonts.load("700 27px 'DM Sans'")
+      ]).catch(function(){}).then(render);
+    }else render();
+  }
+  function savedCards(){try{return JSON.parse(localStorage.getItem("surprise_saved_cards")||"[]");}catch(e){return[];}}
+  function saveCardLocally(entry){
+    var list=savedCards().filter(function(x){return x.slug!==entry.slug;});list.unshift(entry);
+    try{localStorage.setItem("surprise_saved_cards",JSON.stringify(list.slice(0,50)));}catch(e){}
+    return list;
+  }
+  function removeSavedCard(slug){var list=savedCards().filter(function(x){return x.slug!==slug;});try{localStorage.setItem("surprise_saved_cards",JSON.stringify(list));}catch(e){}return list;}
+
   var logic = {
-    OCCASIONS: OCCASIONS, GROUPS: GROUPS, CARDS: CARDS,
+    OCCASIONS: OCCASIONS, GROUPS: GROUPS, TONES: TONES, CARDS: CARDS,
     PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
     occasionById: occasionById, groupById: groupById,
-    poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard
+    poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, toneById: toneById, toneScore: toneScore,
+    formatCardDate: formatCardDate, downloadKeepsake: downloadKeepsake, savedCards: savedCards,
+    saveCardLocally: saveCardLocally, removeSavedCard: removeSavedCard
   };
   if (typeof module !== "undefined" && module.exports) module.exports = logic;
   if (typeof window !== "undefined") window.CardsLogic = logic;
@@ -706,7 +792,8 @@
     var state = {
       occasion: occasionById(params.get("occasion") || "christmas").id,
       group: groupById(params.get("group") || "friends").id,
-      card: null, flipped: false, lockDesign: false, data: null, shuffling: false
+      tone: toneById(params.get("tone") || "warm").id,
+      card: null, flipped: false, lockDesign: false, data: null, shuffling: false, edited: false
     };
     var $ = function (id) { return document.getElementById(id); };
 
@@ -720,6 +807,18 @@
       Array.prototype.forEach.call(el.querySelectorAll(".type-chip"), function (btn) {
         btn.addEventListener("click", function () { onPick(btn.getAttribute("data-id")); });
       });
+    }
+    function renderTones() {
+      var el = $("tone-chips"); if (!el) return;
+      chipRow(el, TONES, state.tone, function (id) { state.tone = id; renderTones(); draw(false); });
+    }
+    function personal() {
+      return {
+        recipientName: ($("card-recipient-name") || {}).value ? $("card-recipient-name").value.trim() : "",
+        memoryLine: ($("card-memory-line") || {}).value ? $("card-memory-line").value.trim() : "",
+        headline: ($("edit-headline") || {}).value ? $("edit-headline").value.trim() : (state.card ? state.card.headline : ""),
+        message: ($("edit-message") || {}).value ? $("edit-message").value.trim() : (state.card ? state.card.message : "")
+      };
     }
     function renderChips() {
       chipRow($("occasion-chips"), OCCASIONS, state.occasion, function (id) {
@@ -739,12 +838,17 @@
       var p = card.palette;
       applyPalette($("card-flip"), p);
       $("card-motif").textContent = card.motif;
-      $("card-occasion").textContent = card.occasion.label + " card · for " + card.group.label;
-      $("card-headline").textContent = card.headline;
-      $("card-inside-headline").textContent = card.headline;
-      $("card-message").textContent = card.message;
-      $("panel-headline").textContent = card.headline;
-      $("panel-message").textContent = card.message;
+      var mine = personal();
+      $("card-occasion").textContent = card.occasion.label + " card · " + toneById(state.tone).label + " · for " + card.group.label;
+      $("card-headline").textContent = mine.headline || card.headline;
+      $("card-inside-headline").textContent = mine.headline || card.headline;
+      $("card-message").textContent = mine.message || card.message;
+      $("card-to-line").textContent = mine.recipientName ? "For " + mine.recipientName : "For someone special";
+      var today = formatCardDate(new Date());
+      $("card-date-line").textContent = today;
+      $("card-postmark").innerHTML = "Surprise!!<br>" + S.esc(today);
+      $("card-memory").hidden = !mine.memoryLine;
+      $("card-memory-text").textContent = mine.memoryLine ? "\u201C" + mine.memoryLine + "\u201D" : "";
       $("card-flip").classList.toggle("flipped", state.flipped);
       $("flip-btn").textContent = state.flipped ? "See card front" : "Flip to read inside";
       var vendor = vendorFor(card);
@@ -773,8 +877,11 @@
       state.card = drawCard(state.occasion, state.group, state.data.products, {
         avoidIndex: !fresh && state.card ? state.card.messageIndex : null,
         lockDesign: state.lockDesign && !fresh,
-        current: state.card
+        current: state.card, tone: state.tone
       });
+      state.edited = false;
+      if ($("edit-headline")) $("edit-headline").value = state.card.headline;
+      if ($("edit-message")) $("edit-message").value = state.card.message;
       renderCard();
     }
     function confetti() {
@@ -806,14 +913,13 @@
         var v = variants[Math.floor(Math.random() * variants.length)];
         $("card-headline").textContent = v[0];
         $("card-motif").textContent = MOTIFS[state.occasion][Math.floor(Math.random() * MOTIFS[state.occasion].length)];
-        if (ticks >= 9) {
+        if (ticks >= 5) {
           clearInterval(timer);
           stage.classList.remove("shuffling");
           state.shuffling = false;
           draw(false);
-          confetti();
         }
-      }, 95);
+      }, 80);
     }
     function status(text) { $("card-status").textContent = text; }
     function copyText(text, done) {
@@ -833,89 +939,15 @@
       return yy;
     }
     function downloadPng() {
-      var card = state.card;
-      if (!card) return;
-      var canvas = document.createElement("canvas");
-      canvas.width = 1080; canvas.height = 1350;
-      var ctx = canvas.getContext("2d");
-      var p = card.palette;
-      // Colourful festive top band matching the web card: gradient,
-      // string lights, confetti, inset frame, glowing motif badge,
-      // occasion pill, headline in palette ink. Message on cream below.
-      var grad = ctx.createLinearGradient(0, 0, 1080, 560);
-      grad.addColorStop(0, p.bg); grad.addColorStop(1, p.bg2);
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 560);
-      ctx.fillStyle = "#FFFDF8"; ctx.fillRect(0, 560, 1080, 790);
-      var lights = ["#FFD166", "#FF8FA3", "#7FE0B2", "#FFD166", "#8EC5FF", "#FF8FA3", "#FFD166"];
-      lights.forEach(function (c, i) {
-        ctx.fillStyle = c;
-        ctx.beginPath(); ctx.arc(90 + i * 150, i % 2 ? 34 : 58, 13, 0, Math.PI * 2); ctx.fill();
+      var card = state.card; if (!card) return;
+      var mine = personal();
+      downloadKeepsake({
+        headline: mine.headline, message: mine.message, memoryLine: mine.memoryLine,
+        recipientName: mine.recipientName, senderName: "",
+        palette: card.palette, motif: card.motif, createdAt: new Date(),
+        occasionLabel: card.occasion.label + " card"
       });
-      var confetti = [p.accent, "#FF8FA3", "#7FE0B2", "#8EC5FF", "#FFD166"];
-      for (var i = 0; i < 46; i++) {
-        ctx.fillStyle = confetti[i % confetti.length];
-        ctx.globalAlpha = 0.35 + Math.random() * 0.5;
-        ctx.beginPath();
-        ctx.arc(Math.random() * 1080, 80 + Math.random() * 460, 3 + Math.random() * 5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = p.accent; ctx.lineWidth = 5; ctx.globalAlpha = 0.8;
-      ctx.strokeRect(28, 28, 1024, 504);
-      ctx.globalAlpha = 1;
-      // Ribbon stripe along the band bottom.
-      var ribbon = ctx.createLinearGradient(0, 0, 1080, 0);
-      ribbon.addColorStop(0, p.accent); ribbon.addColorStop(0.4, "#FF8FA3");
-      ribbon.addColorStop(0.7, "#7FE0B2"); ribbon.addColorStop(1, "#FFD166");
-      ctx.fillStyle = ribbon; ctx.fillRect(0, 544, 1080, 16);
-      ctx.textAlign = "center";
-      // Motif in a glowing white badge.
-      ctx.beginPath(); ctx.arc(540, 168, 86, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
-      ctx.lineWidth = 7; ctx.strokeStyle = p.accent; ctx.stroke();
-      ctx.font = "92px serif"; ctx.fillStyle = p.ink;
-      ctx.fillText(card.motif, 540, 202);
-      // Occasion pill.
-      var pillText = (card.occasion.label + " card · for " + card.group.label).toUpperCase();
-      ctx.font = "800 30px sans-serif";
-      var pillW = ctx.measureText(pillText).width + 64;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(540 - pillW / 2, 282, pillW, 54, 27);
-      else ctx.rect(540 - pillW / 2, 282, pillW, 54);
-      ctx.fillStyle = p.pill; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = p.accent; ctx.stroke();
-      ctx.fillStyle = p.soft;
-      ctx.fillText(pillText, 540, 319);
-      ctx.font = "700 66px Georgia, serif"; ctx.fillStyle = p.ink;
-      wrapText(ctx, card.headline, 540, 425, 900, 80);
-      // Message: dark plum on cream, auto-shrink until it fits.
-      ctx.fillStyle = "#2B1B2E";
-      var size = 46, lines = [], lineHeight = 66;
-      function measure(sz) {
-        ctx.font = "500 " + sz + "px Georgia, serif";
-        var words = card.message.split(" "), out = [], line = "";
-        words.forEach(function (word) {
-          var test = line ? line + " " + word : word;
-          if (ctx.measureText(test).width > 880 && line) { out.push(line); line = word; }
-          else line = test;
-        });
-        if (line) out.push(line);
-        return out;
-      }
-      lines = measure(size);
-      while (lines.length * lineHeight > 560 && size > 34) {
-        size -= 2; lineHeight = Math.round(size * 1.45); lines = measure(size);
-      }
-      ctx.font = "500 " + size + "px Georgia, serif";
-      var y = 660;
-      lines.forEach(function (line) { ctx.fillText(line, 540, y); y += lineHeight; });
-      ctx.font = "700 38px sans-serif"; ctx.fillStyle = "#A83E63";
-      ctx.fillText("Surprise!! · usesurprise.cv", 540, 1280);
-      var a = document.createElement("a");
-      a.download = "surprise-" + card.occasion.id + "-card.png";
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-      status("Card image downloaded. Send it to your person.");
+      status("Keepsake image downloaded. Send it to your person, or keep it safe.");
     }
 
     // Snow only for Christmas cards.
@@ -968,7 +1000,7 @@
     });
     $("lock-btn").addEventListener("click", function () {
       state.lockDesign = !state.lockDesign; renderCard();
-      status(state.lockDesign ? "Design locked. Shuffle will change the message and combo only." : "Design unlocked.");
+      status(state.lockDesign ? "Design locked. New words will keep this design." : "Design unlocked.");
     });
     $("copy-btn").addEventListener("click", function () {
       if (!state.card) return;
@@ -976,7 +1008,8 @@
         window.CardAuth.requireAuth(function () { $("copy-btn").click(); });
         return;
       }
-      copyText(state.card.headline + "\n\n" + state.card.message + "\n\nFrom Surprise!! usesurprise.cv/cards",
+      var mine = personal();
+      copyText(mine.headline + "\n\n" + mine.message + (mine.memoryLine ? "\n\nA memory only we know: " + mine.memoryLine : "") + "\n\nFrom Surprise!! usesurprise.cv/cards",
         function () { status("Message copied."); });
     });
     $("share-btn").addEventListener("click", function () {
@@ -985,7 +1018,8 @@
         window.CardAuth.requireAuth(function () { $("share-btn").click(); });
         return;
       }
-      var text = state.card.headline + "\n\n" + state.card.message;
+      var mine = personal();
+      var text = mine.headline + "\n\n" + mine.message + (mine.memoryLine ? "\n\nA memory only we know: " + mine.memoryLine : "");
       var url = "https://usesurprise.cv/cards?occasion=" + state.occasion + "&group=" + state.group;
       if (navigator.share) {
         navigator.share({ title: "Surprise!! occasion card", text: text, url: url }).catch(function () {});
@@ -1001,7 +1035,12 @@
     if (sendCardBtn) sendCardBtn.addEventListener("click", function () {
       var go = function () {
         if (state.occasion === "christmas") {
-          location.href = "/send-christmas-card?group=" + encodeURIComponent(state.group);
+          var mine = personal();
+          try { sessionStorage.setItem("surprise_card_draft", JSON.stringify({
+            group: state.group, tone: state.tone, recipientName: mine.recipientName,
+            memoryLine: mine.memoryLine, headline: mine.headline, message: mine.message
+          })); } catch (e) {}
+          location.href = "/send-christmas-card?group=" + encodeURIComponent(state.group) + "&tone=" + encodeURIComponent(state.tone);
         } else {
           $("share-btn").click();
         }
@@ -1010,6 +1049,14 @@
     });
 
     renderChips();
+    renderTones();
+    ["card-recipient-name", "card-memory-line", "edit-headline", "edit-message"].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.addEventListener("input", function () {
+        if (id.indexOf("edit-") === 0) state.edited = true;
+        renderCard();
+      });
+    });
     updateSnow();
     // Instant first card from the small seed catalogue; live data then
     // refreshes combo prices/vendor in the background without changing

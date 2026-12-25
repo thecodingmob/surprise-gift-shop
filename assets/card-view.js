@@ -7,6 +7,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var flipped = false;
+  var currentCard = null;
+  var currentSlug = "";
 
   function slugFromLocation() {
     var params = new URLSearchParams(location.search);
@@ -31,14 +33,22 @@
   }
 
   function renderCard(card) {
+    currentCard = card;
     var palette = paletteFor(card.palette);
     if (L && L.applyPalette) L.applyPalette($("view-card-flip"), palette);
     $("view-card-motif").textContent = card.motif || "🎄";
-    $("view-card-occasion").textContent = "Christmas card · for " + groupLabel(card.group);
+    $("view-card-occasion").textContent = "Christmas card" + (card.tone && L ? " · " + L.toneById(card.tone).label : "") + " · for " + groupLabel(card.group);
     $("view-card-headline").textContent = card.headline;
     $("view-card-to").textContent = card.recipientName ? "For " + card.recipientName : "For you";
     $("view-inside-headline").textContent = card.headline;
     $("view-card-message").textContent = card.message;
+    $("view-card-memory").hidden = !card.memoryLine;
+    $("view-memory-text").textContent = card.memoryLine ? "\u201C" + card.memoryLine + "\u201D" : "";
+    var dateText = L ? L.formatCardDate(card.createdAt) : "";
+    $("view-card-date").textContent = dateText;
+    $("view-inside-date").textContent = dateText;
+    $("view-postmark").innerHTML = "Surprise!!<br>" + dateText;
+    updateSaveButton();
     $("view-card-from").textContent = card.senderName
       ? "With love, " + card.senderName
       : "With love, via Surprise!!";
@@ -52,6 +62,33 @@
       : "Someone made this for you on Surprise!!";
     $("view-status").hidden = true;
     $("envelope").hidden = false;
+  }
+
+
+  function isSaved() {
+    return !!(L && currentSlug && L.savedCards().some(function (c) { return c.slug === currentSlug; }));
+  }
+  function updateSaveButton() {
+    var btn = $("view-save-btn");
+    if (btn) btn.textContent = isSaved() ? "Kept on this phone ✓" : "Keep on this phone";
+  }
+  function downloadCalendar() {
+    if (!currentCard) return;
+    var d = currentCard.createdAt ? new Date(currentCard.createdAt) : new Date();
+    if (isNaN(d)) d = new Date();
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    var stamp = d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + "T090000Z";
+    var ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Surprise!!//Card Memory//EN","BEGIN:VEVENT",
+      "UID:" + currentSlug + "@usesurprise.cv","DTSTAMP:" + stamp,"DTSTART:" + stamp,
+      "RRULE:FREQ=YEARLY",
+      "SUMMARY:Revisit your Surprise!! card from " + (currentCard.senderName || "someone special"),
+      "DESCRIPTION:Open your keepsake card: https://usesurprise.cv/c/" + currentSlug,
+      "END:VEVENT","END:VCALENDAR"].join("\r\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = "surprise-card-memory.ics"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    $("view-save-status").textContent = "Yearly reminder downloaded. Add it to your calendar to revisit this card.";
   }
 
   function flip() {
@@ -96,6 +133,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     snow();
     var slug = slugFromLocation();
+    currentSlug = slug;
     if (!slug) {
       showStatus("This card link does not look complete.<br><a href=\"/send-christmas-card\">Create your own Christmas card</a>");
       return;
@@ -141,5 +179,37 @@
     $("view-card-flip").addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
     });
+    $("view-keepsake-btn").addEventListener("click", function () {
+      if (!currentCard || !L) return;
+      L.downloadKeepsake({
+        headline: currentCard.headline, message: currentCard.message,
+        memoryLine: currentCard.memoryLine, recipientName: currentCard.recipientName,
+        senderName: currentCard.senderName, palette: paletteFor(currentCard.palette),
+        motif: currentCard.motif, createdAt: currentCard.createdAt,
+        occasionLabel: "Christmas card"
+      });
+      $("view-save-status").textContent = "Keepsake image saving to your downloads. Keep it in your gallery.";
+    });
+    $("view-save-btn").addEventListener("click", function () {
+      if (!currentCard || !L) return;
+      if (isSaved()) {
+        L.removeSavedCard(currentSlug);
+        $("view-save-status").textContent = "Removed from this phone.";
+      } else {
+        L.saveCardLocally({
+          slug: currentSlug, url: "https://usesurprise.cv/c/" + currentSlug,
+          headline: currentCard.headline, senderName: currentCard.senderName,
+          recipientName: currentCard.recipientName, createdAt: currentCard.createdAt
+        });
+        $("view-save-status").textContent = "Kept on this phone. Find it under Saved on this phone on the cards page.";
+      }
+      updateSaveButton();
+    });
+    $("view-copy-btn").addEventListener("click", function () {
+      var url = "https://usesurprise.cv/c/" + currentSlug;
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
+      $("view-save-status").textContent = "Card link copied.";
+    });
+    $("view-calendar-btn").addEventListener("click", downloadCalendar);
   });
 })();

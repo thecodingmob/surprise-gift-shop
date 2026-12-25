@@ -41,3 +41,8 @@
 .reveal{animation:cardReveal .7s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes cardReveal{from{transform:scale(.82) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
 @media (prefers-reduced-motion: reduce){.reveal{animation:none}}
+.preview-column{position:sticky;top:92px}
+@media(max-width:860px){.preview-column{position:static;order:-1}.send-grid{display:flex;flex-direction:column}.preview-column{width:100%}}
+.envelope h1{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.01em}
+.envelope{background-image:radial-gradient(rgba(138,109,31,.08) 1px,transparent 1.4px),linear-gradient(#FFFDF8,#FFF6E8);background-size:7px 7px,100% 100%}
+.view-keepsake-note{color:#EAF4EE;text-align:center;max-width:520px;line-height:1.55}

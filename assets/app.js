@@ -182,10 +182,10 @@
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
-        "<p>Free occasion cards for Christmas, birthdays and celebrations. Shuffle a card, create your free account, and send it to anybody with one link.</p></div>" +
+        "<p>Free occasion cards for Christmas, birthdays and celebrations. Choose words for your person, add a shared memory, and send it with one link they can keep.</p></div>" +
         "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Free cards</h3><p>Cards for friends, lovers, tech bro, family and others. Heartfelt messages, colourful designs.</p>" +
-        '<a href="/cards.html">Shuffle occasion cards</a><a href="/send-christmas-card">Send a Christmas card</a></div>' +
+        '<a href="/cards.html">Occasion cards</a><a href="/send-christmas-card">Send a Christmas card</a></div>' +
         "<div><h3>Send a card</h3><p>Create a free account, send your card with one link, and track when it is opened.</p>" +
         '<a class="btn btn-rose btn-small" href="/send-christmas-card">Send a free card</a></div>' +
         "</div>";

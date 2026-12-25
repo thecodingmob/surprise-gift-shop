@@ -23,6 +23,8 @@ create table if not exists public.shared_cards (
   recipient_name text not null default '',
   sender_name text not null default '',
   sender_email text not null,           -- tracking only, never shown to recipient
+  tone text not null default 'warm',
+  memory_line text not null default '',
   is_custom boolean not null default false,
   view_count integer not null default 0,
   created_at timestamptz not null default now(),
@@ -45,3 +47,7 @@ create index if not exists shared_cards_sender_email_idx on public.shared_cards(
 -- Null means the site adds up the item prices, or shows
 -- "Get price on WhatsApp" if any item has no price yet.
 alter table public.combos add column if not exists price numeric;
+
+-- Intentional cards (existing installs):
+alter table public.shared_cards add column if not exists tone text not null default 'warm';
+alter table public.shared_cards add column if not exists memory_line text not null default '';

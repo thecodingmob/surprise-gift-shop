@@ -12,6 +12,7 @@ try { waitUntil = require("@vercel/functions").waitUntil; } catch (e) { /* local
 const { configured, send, readBody, rateLimited, supa, currentUser, cleanText } = require("./_lib");
 
 const GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
+const TONES = ["warm", "funny", "proud", "grateful", "romantic"];
 const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine"];
 const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
 // SQL default is the ASCII alias "tree" (no emoji in SQL); map it to the
@@ -56,6 +57,9 @@ function validateCreate(body, user) {
   // Email is taken from the verified account, never from the client.
   const senderEmail = String((user && user.email) || "").toLowerCase();
   if (!EMAIL_RE.test(senderEmail)) return { error: "Please log in with your free account to send this card.", code: "signup_required" };
+  const toneRaw = cleanText(body.tone || "warm", 20).toLowerCase();
+  const tone = TONES.indexOf(toneRaw) !== -1 ? toneRaw : "warm";
+  const memoryLine = cleanText(body.memoryLine, 180);
   const palette = PALETTES.indexOf(cleanText(body.palette, 20).toLowerCase()) !== -1
     ? cleanText(body.palette, 20).toLowerCase() : "green";
   const motif = normalizeMotif(body.motif);
@@ -63,7 +67,7 @@ function validateCreate(body, user) {
     value: {
       occasion, group_name: group, headline, message,
       recipient_name: recipientName, sender_name: senderName,
-      sender_email: senderEmail, palette, motif,
+      sender_email: senderEmail, palette, motif, tone, memory_line: memoryLine,
       is_custom: body.isCustom === true
     }
   };
@@ -76,6 +80,32 @@ function isTableMissing(err) {
      msg.indexOf("could not find") !== -1 || msg.indexOf("relation") !== -1);
 }
 
+function isColumnMissing(err) {
+  const msg = String((err && err.message) || "").toLowerCase();
+  return (msg.indexOf("memory_line") !== -1 || msg.indexOf("tone") !== -1) &&
+    (msg.indexOf("does not exist") !== -1 || msg.indexOf("schema cache") !== -1 ||
+     msg.indexOf("could not find") !== -1 || msg.indexOf("column") !== -1);
+}
+const MEMORY_MARKER = "\n\n[[surprise-memory:";
+function encodeMemoryFallback(value) {
+  const copy = Object.assign({}, value);
+  const memory = copy.memory_line; delete copy.memory_line; delete copy.tone;
+  if (memory) copy.message = copy.message + MEMORY_MARKER + encodeURIComponent(memory) + "]]";
+  return copy;
+}
+function decodeMemory(row) {
+  let message = String((row && row.message) || "");
+  let memoryLine = String((row && row.memory_line) || "");
+  const at = message.indexOf(MEMORY_MARKER);
+  if (at !== -1) {
+    const end = message.indexOf("]]", at);
+    if (end !== -1) {
+      try { memoryLine = decodeURIComponent(message.slice(at + MEMORY_MARKER.length, end)); } catch (e) {}
+      message = message.slice(0, at);
+    }
+  }
+  return { message, memoryLine };
+}
 function setupPending(res) {
   return send(res, 503, {
     error: "Card links are being set up. Please try again soon.",
@@ -85,12 +115,15 @@ function setupPending(res) {
 
 function mapPublicCard(row) {
   // Deliberately no sender_email / sender id: recipient never sees it.
+  const decoded = decodeMemory(row);
   return {
     slug: row.slug,
     occasion: row.occasion,
     group: row.group_name,
     headline: row.headline,
-    message: row.message,
+    message: decoded.message,
+    memoryLine: decoded.memoryLine,
+    tone: row.tone || "warm",
     palette: row.palette || "green",
     motif: normalizeMotif(row.motif),
     recipientName: row.recipient_name || "",
@@ -120,10 +153,21 @@ async function createCard(req, res) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const slug = makeSlug();
     try {
-      const rows = await supa("/rest/v1/shared_cards", {
-        method: "POST",
-        body: Object.assign({ slug }, checked.value)
-      });
+      let rows;
+      try {
+        rows = await supa("/rest/v1/shared_cards", {
+          method: "POST",
+          body: Object.assign({ slug }, checked.value)
+        });
+      } catch (err) {
+        // Live before the optional tone/memory_line SQL: store the
+        // memory line encoded in the message and strip it on read.
+        if (!isColumnMissing(err)) throw err;
+        rows = await supa("/rest/v1/shared_cards", {
+          method: "POST",
+          body: Object.assign({ slug }, encodeMemoryFallback(checked.value))
+        });
+      }
       const row = Array.isArray(rows) && rows[0] ? rows[0] : { slug };
       return send(res, 201, {
         slug: row.slug || slug,
@@ -163,8 +207,14 @@ async function getCard(req, res, slug, shouldCount) {
   }
   let rows;
   try {
-    rows = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
-      "&select=slug,occasion,group_name,headline,message,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at");
+    try {
+      rows = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
+        "&select=slug,occasion,group_name,headline,message,memory_line,tone,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at");
+    } catch (err) {
+      if (!isColumnMissing(err)) throw err;
+      rows = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
+        "&select=slug,occasion,group_name,headline,message,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at");
+    }
   } catch (err) {
     if (isTableMissing(err)) return setupPending(res);
     return send(res, 502, { error: "Could not load this card. Please try again." });
@@ -182,6 +232,30 @@ async function getCard(req, res, slug, shouldCount) {
     }
   }
   return send(res, 200, { card: mapPublicCard(row) });
+}
+
+
+async function myCards(req, res) {
+  const user = await currentUser(req, { light: true });
+  if (!user) return send(res, 401, { error: "Log in to see your cards.", code: "signup_required" });
+  const email = String(user.email || "").toLowerCase();
+  let rows;
+  const base = "/rest/v1/shared_cards?sender_email=eq." + encodeURIComponent(email);
+  try {
+    rows = await supa(base + "&select=slug,occasion,group_name,headline,message,memory_line,tone,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at,last_viewed_at&order=created_at.desc&limit=100");
+  } catch (err) {
+    if (!isColumnMissing(err)) {
+      if (isTableMissing(err)) return setupPending(res);
+      return send(res, 502, { error: "Could not load your cards." });
+    }
+    rows = await supa(base + "&select=slug,occasion,group_name,headline,message,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at,last_viewed_at&order=created_at.desc&limit=100");
+  }
+  rows = Array.isArray(rows) ? rows : [];
+  return send(res, 200, { cards: rows.map((r) => Object.assign(mapPublicCard(r), {
+    url: "https://usesurprise.cv/c/" + r.slug,
+    views: Number(r.view_count) || 0,
+    lastViewedAt: r.last_viewed_at || null
+  })) });
 }
 
 async function stats(req, res) {
@@ -221,6 +295,7 @@ async function handler(req, res) {
     if (req.method === "GET") {
       const url = new URL(req.url || "/", "https://usesurprise.cv");
       if (url.searchParams.get("action") === "stats") return await stats(req, res);
+      if (url.searchParams.get("action") === "mine") return await myCards(req, res);
       return await getCard(req, res, url.searchParams.get("slug") || "", url.searchParams.get("count") !== "0");
     }
     return send(res, 405, { error: "Method not allowed." });
@@ -231,4 +306,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { validateCreate, makeSlug, mapPublicCard, isTableMissing, wordCount, GROUPS, PALETTES, MOTIFS };
+module.exports._test = { validateCreate, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, wordCount, GROUPS, TONES, PALETTES, MOTIFS };

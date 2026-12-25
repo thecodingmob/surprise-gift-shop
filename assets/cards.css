@@ -104,3 +104,44 @@ body.card-auth-open{overflow:hidden}
 .card-auth-modal .notice{border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:600}
 .card-auth-modal .notice.error{background:#FDECEC;color:#8E1F2F}
 .card-auth-modal .notice.ok{background:#E6F5EC;color:#14532D}
+
+/* Intentional card typography: Fraunces for the keepsake headline,
+   Newsreader for the letter inside, DM Sans only for UI labels.
+   Playfair felt generic on cards; this pairing reads warm/editorial. */
+.shuffle-title,.cards-hero h1,.send-hero h1{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.015em}
+.card-front .card-headline{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.card-inside-headline{font-family:"Fraunces",Georgia,serif;font-weight:600;text-wrap:balance}
+.card-message{font-family:"Newsreader",Georgia,serif;font-weight:500;font-size:20px;line-height:1.62;text-wrap:pretty}
+.message-panel h2{font-family:"Fraunces",Georgia,serif;font-weight:600}
+.message-panel p{font-family:"Newsreader",Georgia,serif;font-weight:500;font-size:20px;line-height:1.6}
+.card-occasion,.picker-label,.eyebrow{font-family:"DM Sans",system-ui,sans-serif}
+.card-to-line{font-family:"Newsreader",Georgia,serif;font-style:italic;font-weight:500;font-size:1.35rem;color:var(--card-soft);margin-top:18px}
+.card-date-line{font-family:"DM Sans",system-ui,sans-serif;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--card-soft);opacity:.9;margin-top:10px}
+.card-signature{font-family:"Newsreader",Georgia,serif;font-style:italic;font-weight:500;font-size:1.55rem;color:#A83E63;margin-top:26px}
+.card-memory{margin-top:24px;padding:16px 18px;border-top:1px solid #E8D9DE;border-bottom:1px solid #E8D9DE;max-width:26rem}
+.card-memory .memory-label{font-family:"DM Sans",system-ui,sans-serif;font-size:.68rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#A83E63;margin:0 0 8px}
+.card-memory .memory-text{font-family:"Newsreader",Georgia,serif;font-style:italic;font-weight:500;font-size:19px;line-height:1.5;color:#57465C;margin:0}
+.card-postmark{position:absolute;top:22px;right:22px;width:74px;height:74px;border:2px solid var(--card-soft);border-radius:50%;display:grid;place-items:center;text-align:center;transform:rotate(10deg);opacity:.82;color:var(--card-soft);font-family:"DM Sans",system-ui,sans-serif;font-size:.55rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;line-height:1.35;padding:8px;box-sizing:border-box;z-index:2}
+.card-postmark::after{content:"";position:absolute;inset:5px;border:1px solid var(--card-soft);border-radius:50%;opacity:.7}
+/* Paper feel, quieter decoration: grain + soft vignette, fewer lights */
+.card-front{background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.4px),var(--card-bg);background-size:7px 7px,100% 100%}
+.card-inside{background-image:radial-gradient(rgba(138,109,31,.07) 1px,transparent 1.4px),linear-gradient(#FFFDF8,#FFF9EF);background-size:7px 7px,100% 100%}
+.card-front::before{opacity:.45}
+.card-motif{width:88px;height:88px;font-size:2.8rem;margin-bottom:14px}
+@media(max-width:560px){.card-message{font-size:19px}.message-panel p{font-size:19px}.card-postmark{width:62px;height:62px;top:16px;right:16px;font-size:.48rem}.card-motif{width:78px;height:78px;font-size:2.45rem}}
+/* Guided intentional flow + memory retention */
+.progress-steps{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 4px}
+.progress-steps span{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:.82rem;font-weight:700;color:var(--muted)}
+.progress-steps span.done{background:#EFF8F1;border-color:#B9D8C2;color:#14532D}
+.guide-step{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:16px;text-align:left}
+.guide-step h2{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.35rem;margin:0 0 6px}
+.guide-step .step-hint{color:var(--muted);margin:0 0 14px;line-height:1.5}
+.memory-examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.memory-examples button{border:1px dashed #DDCDD4;background:#FFF9EF;border-radius:999px;padding:7px 11px;font:inherit;font-size:.85rem;cursor:pointer;color:#57465C}
+.char-counter{font-size:.85rem;color:var(--muted);font-weight:600}
+.editable-words textarea{font-family:"Newsreader",Georgia,serif;font-size:18px;line-height:1.55}
+.my-cards{max-width:860px;margin:30px auto 0;text-align:left}
+.my-card-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px}
+.my-card-row strong{font-family:"Fraunces",Georgia,serif;font-weight:600;color:var(--ink)}
+.my-card-meta{color:var(--muted);font-size:.9rem}
+.my-card-actions{display:flex;flex-wrap:wrap;gap:8px}
