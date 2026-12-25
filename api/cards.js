@@ -11,6 +11,13 @@ const { configured, send, readBody, rateLimited, supa, currentUser, cleanText } 
 const GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
 const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine"];
 const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
+// SQL default is the ASCII alias "tree" (no emoji in SQL); map it to the
+// tree motif the UI renders, and accept it from clients too.
+const MOTIF_ALIASES = { tree: "🎄" };
+function normalizeMotif(m) {
+  if (MOTIF_ALIASES[m]) return MOTIF_ALIASES[m];
+  return MOTIFS.indexOf(m) !== -1 ? m : "🎄";
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[A-Za-z0-9]{8,12}$/;
 
@@ -46,7 +53,7 @@ function validateCreate(body) {
   if (!EMAIL_RE.test(senderEmail)) return { error: "Enter a valid email. We use it only to track card usage, and it is never shown to the recipient." };
   const palette = PALETTES.indexOf(cleanText(body.palette, 20).toLowerCase()) !== -1
     ? cleanText(body.palette, 20).toLowerCase() : "green";
-  const motif = MOTIFS.indexOf(body.motif) !== -1 ? body.motif : "🎄";
+  const motif = normalizeMotif(body.motif);
   return {
     value: {
       occasion, group_name: group, headline, message,
@@ -80,7 +87,7 @@ function mapPublicCard(row) {
     headline: row.headline,
     message: row.message,
     palette: row.palette || "green",
-    motif: row.motif || "🎄",
+    motif: normalizeMotif(row.motif),
     recipientName: row.recipient_name || "",
     senderName: row.sender_name || "",
     isCustom: row.is_custom === true,

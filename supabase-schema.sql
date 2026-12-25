@@ -234,7 +234,7 @@ create table if not exists public.shared_cards (
   headline text not null,
   message text not null,
   palette text not null default 'green',
-  motif text not null default '🎄',
+  motif text not null default 'tree',
   recipient_name text not null default '',
   sender_name text not null default '',
   sender_email text not null,
