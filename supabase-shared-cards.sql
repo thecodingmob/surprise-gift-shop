@@ -28,6 +28,11 @@ create table if not exists public.shared_cards (
   is_custom boolean not null default false,
   view_count integer not null default 0,
   created_at timestamptz not null default now(),
+  opened_at timestamptz,
+  reaction text not null default '',
+  reaction_reply text not null default '',
+  reaction_name text not null default '',
+  reacted_at timestamptz,
   last_viewed_at timestamptz
 );
 
@@ -51,3 +56,10 @@ alter table public.combos add column if not exists price numeric;
 -- Intentional cards (existing installs):
 alter table public.shared_cards add column if not exists tone text not null default 'warm';
 alter table public.shared_cards add column if not exists memory_line text not null default '';
+
+-- Card opened + reaction tracking (existing installs):
+alter table public.shared_cards add column if not exists opened_at timestamptz;
+alter table public.shared_cards add column if not exists reaction text not null default '';
+alter table public.shared_cards add column if not exists reaction_reply text not null default '';
+alter table public.shared_cards add column if not exists reaction_name text not null default '';
+alter table public.shared_cards add column if not exists reacted_at timestamptz;

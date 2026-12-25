@@ -18,6 +18,7 @@ const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
 // SQL default is the ASCII alias "tree" (no emoji in SQL); map it to the
 // tree motif the UI renders, and accept it from clients too.
 const MOTIF_ALIASES = { tree: "🎄" };
+const REACTIONS = ["❤️", "🥹", "😂", "🙏"];
 function normalizeMotif(m) {
   if (MOTIF_ALIASES[m]) return MOTIF_ALIASES[m];
   return MOTIFS.indexOf(m) !== -1 ? m : "🎄";
@@ -82,7 +83,7 @@ function isTableMissing(err) {
 
 function isColumnMissing(err) {
   const msg = String((err && err.message) || "").toLowerCase();
-  return (msg.indexOf("memory_line") !== -1 || msg.indexOf("tone") !== -1) &&
+  return ["memory_line","tone","opened_at","reaction","reaction_reply","reaction_name","reacted_at"].some((c)=>msg.indexOf(c)!==-1) &&
     (msg.indexOf("does not exist") !== -1 || msg.indexOf("schema cache") !== -1 ||
      msg.indexOf("could not find") !== -1 || msg.indexOf("column") !== -1);
 }
@@ -94,7 +95,7 @@ function encodeMemoryFallback(value) {
   return copy;
 }
 function decodeMemory(row) {
-  let message = String((row && row.message) || "");
+  let message = messageWithoutReaction(row);
   let memoryLine = String((row && row.memory_line) || "");
   const at = message.indexOf(MEMORY_MARKER);
   if (at !== -1) {
@@ -105,6 +106,66 @@ function decodeMemory(row) {
     }
   }
   return { message, memoryLine };
+}
+
+const REACTION_MARKER = "\n\n[[surprise-reaction:";
+function stripMarker(message, marker) {
+  const at = message.indexOf(marker);
+  if (at === -1) return { message, value: "" };
+  const end = message.indexOf("]]", at);
+  if (end === -1) return { message, value: "" };
+  return { message: message.slice(0, at) + message.slice(end + 2), value: message.slice(at + marker.length, end) };
+}
+function decodeTracking(row) {
+  const raw = String((row && row.message) || "");
+  const stripped = stripMarker(raw, REACTION_MARKER);
+  let stored = {};
+  if (stripped.value) {
+    try { stored = JSON.parse(decodeURIComponent(stripped.value)) || {}; } catch (e) { stored = {}; }
+  }
+  const views = Number(row && row.view_count) || 0;
+  return {
+    openedAt: (row && row.opened_at) || stored.openedAt || (views > 0 ? (row && row.last_viewed_at) || null : null),
+    reaction: (row && row.reaction) || stored.reaction || "",
+    reactionReply: (row && row.reaction_reply) || stored.reply || "",
+    reactionName: (row && row.reaction_name) || stored.name || "",
+    reactedAt: (row && row.reacted_at) || stored.reactedAt || null,
+    views,
+    lastViewedAt: (row && row.last_viewed_at) || null
+  };
+}
+function messageWithoutReaction(row) {
+  return stripMarker(String((row && row.message) || ""), REACTION_MARKER).message;
+}
+function encodeReactionFallback(row, tracking) {
+  return messageWithoutReaction(row) + REACTION_MARKER + encodeURIComponent(JSON.stringify(tracking)) + "]]";
+}
+function validateReaction(body) {
+  body = body || {};
+  const slug = cleanText(body.slug, 20);
+  if (!SLUG_RE.test(slug)) return { error: "This card link does not look right.", code: "card_not_found", status: 404 };
+  const reaction = cleanText(body.reaction, 10);
+  if (REACTIONS.indexOf(reaction) === -1) return { error: "Pick a reaction first.", status: 400 };
+  if (String(body.reply || "").length > 140) return { error: "Keep your reply under 140 characters.", status: 400 };
+  return { value: { slug, reaction, reply: cleanText(body.reply, 140), name: cleanText(body.name, 60) } };
+}
+function viewerKind(viewer, row) {
+  if (!viewer) return "recipient";
+  if (viewer.role === "admin") return "admin";
+  if (String(viewer.email || "").toLowerCase() === String((row && row.sender_email) || "").toLowerCase()) return "sender";
+  return "recipient";
+}
+const CARD_SELECT_FULL = "slug,occasion,group_name,headline,message,memory_line,tone,palette,motif,recipient_name,sender_name,sender_email,is_custom,view_count,created_at,last_viewed_at,opened_at,reaction,reaction_reply,reaction_name,reacted_at";
+const CARD_SELECT_MID = "slug,occasion,group_name,headline,message,memory_line,tone,palette,motif,recipient_name,sender_name,sender_email,is_custom,view_count,created_at,last_viewed_at";
+const CARD_SELECT_BASE = "slug,occasion,group_name,headline,message,palette,motif,recipient_name,sender_name,sender_email,is_custom,view_count,created_at,last_viewed_at";
+async function selectCards(base, suffix) {
+  const selects = [CARD_SELECT_FULL, CARD_SELECT_MID, CARD_SELECT_BASE];
+  let lastErr = null;
+  for (const select of selects) {
+    try { return await supa(base + "&select=" + select + (suffix || "")); }
+    catch (err) { if (!isColumnMissing(err)) throw err; lastErr = err; }
+  }
+  throw lastErr;
 }
 function setupPending(res) {
   return send(res, 503, {
@@ -183,17 +244,27 @@ async function createCard(req, res) {
   return send(res, 502, { error: "Could not create your card link. Please try again." });
 }
 
-async function countView(slug, knownCount) {
+async function countView(slug, knownCount, openedAt) {
   // Compare-and-swap increment: only updates if the count is still the
   // value we read, retrying on a concurrent view, so viral traffic on
   // one card does not lose counts to last-write-wins races.
   let current = Number(knownCount) || 0;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const rows = await supa(
-      "/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
-      "&view_count=eq." + current,
-      { method: "PATCH", body: { view_count: current + 1, last_viewed_at: new Date().toISOString() } }
-    );
+    let rows;
+    try {
+      rows = await supa(
+        "/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
+        "&view_count=eq." + current,
+        { method: "PATCH", body: Object.assign({ view_count: current + 1, last_viewed_at: new Date().toISOString() }, openedAt ? {} : { opened_at: new Date().toISOString() }) }
+      );
+    } catch (err) {
+      if (!isColumnMissing(err)) throw err;
+      rows = await supa(
+        "/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
+        "&view_count=eq." + current,
+        { method: "PATCH", body: { view_count: current + 1, last_viewed_at: new Date().toISOString() } }
+      );
+    }
     if (Array.isArray(rows) && rows.length) return;
     const fresh = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) + "&select=view_count");
     if (!Array.isArray(fresh) || !fresh[0]) return;
@@ -201,61 +272,113 @@ async function countView(slug, knownCount) {
   }
 }
 
+async function fetchCardRow(slug) {
+  const rows = await selectCards("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug), "&limit=1");
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
+}
+async function viewerFrom(req) {
+  if (!req.headers.authorization) return null;
+  try { return await currentUser(req, { light: true }); } catch (e) { return null; }
+}
 async function getCard(req, res, slug, shouldCount) {
   if (!SLUG_RE.test(slug || "")) {
     return send(res, 404, { error: "This card link does not look right.", code: "card_not_found" });
   }
-  let rows;
-  try {
-    try {
-      rows = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
-        "&select=slug,occasion,group_name,headline,message,memory_line,tone,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at");
-    } catch (err) {
-      if (!isColumnMissing(err)) throw err;
-      rows = await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(slug) +
-        "&select=slug,occasion,group_name,headline,message,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at");
-    }
-  } catch (err) {
+  let row;
+  try { row = await fetchCardRow(slug); }
+  catch (err) {
     if (isTableMissing(err)) return setupPending(res);
     return send(res, 502, { error: "Could not load this card. Please try again." });
   }
-  const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
   if (!row) return send(res, 404, { error: "We could not find this card. The link may be incomplete.", code: "card_not_found" });
-  if (shouldCount) {
-    // Best-effort tracking after the response via waitUntil, so the
-    // recipient never waits on a database write to see their card.
-    const task = countView(slug, row.view_count).catch(function () {});
+  const viewer = await viewerFrom(req);
+  const kind = viewerKind(viewer, row);
+  const preview = kind === "admin" || kind === "sender";
+  if (shouldCount && !preview) {
+    const tracking = decodeTracking(row);
+    const task = countView(slug, row.view_count, tracking.openedAt).catch(function () {});
     if (waitUntil) {
       try { waitUntil(task); } catch (e) { await task; }
-    } else {
-      await task;
-    }
+    } else await task;
   }
-  return send(res, 200, { card: mapPublicCard(row) });
+  return send(res, 200, {
+    card: mapPublicCard(row),
+    viewerIsAdmin: kind === "admin",
+    viewerIsSender: kind === "sender",
+    preview
+  });
 }
 
+async function reactCard(req, res) {
+  const checked = validateReaction(readBody(req));
+  if (checked.error) return send(res, checked.status || 400, { error: checked.error, code: checked.code });
+  const ip = String(req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
+  if (rateLimited("cards:react:" + ip + ":" + checked.value.slug, 20, 60 * 60 * 1000) ||
+      rateLimited("cards:react-ip:" + ip, 200, 60 * 60 * 1000)) {
+    return send(res, 429, { error: "Too many reactions. Please wait a little and try again." });
+  }
+  let row;
+  try { row = await fetchCardRow(checked.value.slug); }
+  catch (err) {
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Could not send your reaction. Please try again." });
+  }
+  if (!row) return send(res, 404, { error: "We could not find this card.", code: "card_not_found" });
+  const viewer = await viewerFrom(req);
+  const kind = viewerKind(viewer, row);
+  if (kind === "admin" || kind === "sender") {
+    return send(res, 403, { error: "Preview opens cannot send reactions.", code: "preview_no_reaction", viewerIsAdmin: kind === "admin", viewerIsSender: kind === "sender" });
+  }
+  const now = new Date().toISOString();
+  const before = decodeTracking(row);
+  const tracking = {
+    openedAt: before.openedAt || now,
+    reaction: checked.value.reaction,
+    reply: checked.value.reply,
+    name: checked.value.name,
+    reactedAt: now
+  };
+  try {
+    try {
+      await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(checked.value.slug), {
+        method: "PATCH",
+        body: {
+          opened_at: tracking.openedAt, reaction: tracking.reaction,
+          reaction_reply: tracking.reply, reaction_name: tracking.name,
+          reacted_at: tracking.reactedAt, last_viewed_at: now
+        }
+      });
+    } catch (err) {
+      if (!isColumnMissing(err)) throw err;
+      // Works before the reactions SQL: store encoded in the message
+      // (stripped on every read, like the memory-line fallback).
+      await supa("/rest/v1/shared_cards?slug=eq." + encodeURIComponent(checked.value.slug), {
+        method: "PATCH",
+        body: { message: encodeReactionFallback(row, tracking), last_viewed_at: now }
+      });
+    }
+  } catch (err) {
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Could not send your reaction. Please try again." });
+  }
+  return send(res, 200, { ok: true, reaction: tracking.reaction, reactedAt: tracking.reactedAt });
+}
 
 async function myCards(req, res) {
   const user = await currentUser(req, { light: true });
   if (!user) return send(res, 401, { error: "Log in to see your cards.", code: "signup_required" });
   const email = String(user.email || "").toLowerCase();
   let rows;
-  const base = "/rest/v1/shared_cards?sender_email=eq." + encodeURIComponent(email);
   try {
-    rows = await supa(base + "&select=slug,occasion,group_name,headline,message,memory_line,tone,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at,last_viewed_at&order=created_at.desc&limit=100");
+    rows = await selectCards("/rest/v1/shared_cards?sender_email=eq." + encodeURIComponent(email), "&order=created_at.desc&limit=100");
   } catch (err) {
-    if (!isColumnMissing(err)) {
-      if (isTableMissing(err)) return setupPending(res);
-      return send(res, 502, { error: "Could not load your cards." });
-    }
-    rows = await supa(base + "&select=slug,occasion,group_name,headline,message,palette,motif,recipient_name,sender_name,is_custom,view_count,created_at,last_viewed_at&order=created_at.desc&limit=100");
+    if (isTableMissing(err)) return setupPending(res);
+    return send(res, 502, { error: "Could not load your cards." });
   }
   rows = Array.isArray(rows) ? rows : [];
   return send(res, 200, { cards: rows.map((r) => Object.assign(mapPublicCard(r), {
-    url: "https://usesurprise.cv/c/" + r.slug,
-    views: Number(r.view_count) || 0,
-    lastViewedAt: r.last_viewed_at || null
-  })) });
+    url: "https://usesurprise.cv/c/" + r.slug
+  }, decodeTracking(r))) });
 }
 
 async function stats(req, res) {
@@ -263,7 +386,7 @@ async function stats(req, res) {
   if (!user || user.role !== "admin") return send(res, 403, { error: "Admin only." });
   let rows;
   try {
-    rows = await supa("/rest/v1/shared_cards?select=slug,group_name,sender_name,sender_email,is_custom,view_count,created_at,last_viewed_at&order=created_at.desc&limit=1000");
+    rows = await selectCards("/rest/v1/shared_cards?slug=not.is.null", "&order=created_at.desc&limit=1000");
   } catch (err) {
     if (isTableMissing(err)) return setupPending(res);
     return send(res, 502, { error: "Could not load card usage." });
@@ -279,19 +402,22 @@ async function stats(req, res) {
     totalCards: rows.length,
     totalViews,
     uniqueSenders: Object.keys(emails).length,
-    recent: rows.slice(0, 50).map((r) => ({
+    recent: rows.slice(0, 50).map((r) => Object.assign({
       slug: r.slug, group: r.group_name, senderName: r.sender_name || "",
-      senderEmail: r.sender_email || "", isCustom: r.is_custom === true,
-      views: Number(r.view_count) || 0, createdAt: r.created_at || null,
-      lastViewedAt: r.last_viewed_at || null
-    }))
+      senderEmail: r.sender_email || "", recipientName: r.recipient_name || "",
+      isCustom: r.is_custom === true, createdAt: r.created_at || null
+    }, decodeTracking(r)))
   });
 }
 
 async function handler(req, res) {
   if (!configured()) return setupPending(res);
   try {
-    if (req.method === "POST") return await createCard(req, res);
+    if (req.method === "POST") {
+      const url = new URL(req.url || "/", "https://usesurprise.cv");
+      if (url.searchParams.get("action") === "react") return await reactCard(req, res);
+      return await createCard(req, res);
+    }
     if (req.method === "GET") {
       const url = new URL(req.url || "/", "https://usesurprise.cv");
       if (url.searchParams.get("action") === "stats") return await stats(req, res);
@@ -306,4 +432,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { validateCreate, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, wordCount, GROUPS, TONES, PALETTES, MOTIFS };
+module.exports._test = { validateCreate, validateReaction, viewerKind, decodeTracking, encodeReactionFallback, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, wordCount, GROUPS, TONES, PALETTES, MOTIFS, REACTIONS };

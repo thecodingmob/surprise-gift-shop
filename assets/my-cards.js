@@ -8,6 +8,13 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function fmtDateTime(v) {
+    if (!v) return "";
+    var d = new Date(v);
+    if (isNaN(d)) return "";
+    return d.toLocaleDateString("en-NG", { day: "numeric", month: "short" }) + ", " +
+      d.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+  }
   function paletteFor(name) {
     if (!L) return null;
     var i = L.PALETTE_NAMES.indexOf(name);
@@ -57,7 +64,15 @@
           return '<div class="my-card-row"><div><strong>' + esc(c.headline) + '</strong>' +
             '<div class="my-card-meta">For ' + esc(c.recipientName) + " · " + esc(L.formatCardDate(c.createdAt)) +
             " · " + c.views + (c.views === 1 ? " open" : " opens") +
-            (c.memoryLine ? " · with your memory line" : "") + '</div></div>' +
+            (c.memoryLine ? " · with your memory line" : "") + '</div>' +
+            '<div class="my-card-meta">' + (c.openedAt
+              ? "Opened " + esc(fmtDateTime(c.openedAt))
+              : "Not opened yet") + '</div>' +
+            (c.reaction ? '<div class="my-card-meta">' + esc(c.reaction) +
+              (c.reactionName ? " from " + esc(c.reactionName) : "") +
+              (c.reactedAt ? " · " + esc(fmtDateTime(c.reactedAt)) : "") +
+              (c.reactionReply ? '<br>“' + esc(c.reactionReply) + '”' : "") + '</div>' : "") +
+            '</div>' +
             '<div class="my-card-actions">' +
             '<a class="btn btn-rose btn-small" href="' + esc(c.url) + '">Open</a>' +
             '<button type="button" class="btn btn-ghost btn-small" data-copy-card="' + i + '">Copy link</button>' +

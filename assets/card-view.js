@@ -9,6 +9,8 @@
   var flipped = false;
   var currentCard = null;
   var currentSlug = "";
+  var viewerFlags = {};
+  var selectedReaction = "❤️";
 
   function slugFromLocation() {
     var params = new URLSearchParams(location.search);
@@ -49,6 +51,7 @@
     $("view-inside-date").textContent = dateText;
     $("view-postmark").innerHTML = "Surprise!!<br>" + dateText;
     updateSaveButton();
+    setupReaction(card);
     $("view-card-from").textContent = card.senderName
       ? "With love, " + card.senderName
       : "With love, via Surprise!!";
@@ -65,6 +68,89 @@
   }
 
 
+
+  function authToken() {
+    // Admin dashboard session first (admin preview must never count),
+    // then the free card account session (sender preview).
+    try {
+      var dash = JSON.parse(localStorage.getItem("surprise_session_v1") || "null");
+      if (dash && dash.token) return dash.token;
+      var card = JSON.parse(localStorage.getItem("surprise_card_session") || "null");
+      if (card && card.token) return card.token;
+    } catch (e) {}
+    return "";
+  }
+  function reactionKey() { return "surprise_card_reaction_" + currentSlug; }
+  function setupReaction(card) {
+    var panel = $("reaction-panel");
+    var note = $("view-preview-note");
+    if (viewerFlags.viewerIsAdmin || viewerFlags.viewerIsSender) {
+      panel.hidden = true;
+      note.hidden = false;
+      note.textContent = viewerFlags.viewerIsAdmin
+        ? "Admin preview · this open is not counted or shown to the sender"
+        : "Your preview · this open is not counted";
+      return;
+    }
+    note.hidden = true;
+    $("reaction-title").textContent = card.senderName
+      ? "Let " + card.senderName + " know you loved it"
+      : "Let them know you loved it";
+    if (!$("reaction-name").value) $("reaction-name").value = card.recipientName || "";
+    try {
+      var saved = JSON.parse(localStorage.getItem(reactionKey()) || "null");
+      if (saved) {
+        selectedReaction = saved.reaction || selectedReaction;
+        $("reaction-name").value = saved.name || $("reaction-name").value;
+        $("reaction-reply").value = saved.reply || "";
+        $("reaction-send").textContent = "Update reaction";
+        $("reaction-status").textContent = "Reaction sent " + selectedReaction + " You can update it anytime.";
+      }
+    } catch (e) {}
+    syncReactionChoices();
+    updateReactionCount();
+  }
+  function syncReactionChoices() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-reaction]"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-reaction") === selectedReaction ? "true" : "false");
+    });
+  }
+  function updateReactionCount() {
+    $("reaction-count").textContent = String($("reaction-reply").value.length);
+  }
+  function sendReaction() {
+    var btn = $("reaction-send");
+    var payload = {
+      slug: currentSlug, reaction: selectedReaction,
+      name: $("reaction-name").value.trim(),
+      reply: $("reaction-reply").value.trim()
+    };
+    btn.disabled = true;
+    $("reaction-status").textContent = "Sending…";
+    var headers = { "Content-Type": "application/json", Accept: "application/json" };
+    var token = authToken();
+    if (token) headers.Authorization = "Bearer " + token;
+    fetch("/api/cards?action=react", { method: "POST", headers: headers, body: JSON.stringify(payload) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          if (!r.ok) throw body;
+          return body;
+        });
+      })
+      .then(function () {
+        try { localStorage.setItem(reactionKey(), JSON.stringify(payload)); } catch (e) {}
+        btn.textContent = "Update reaction";
+        $("reaction-status").textContent = "Sent " + payload.reaction + " " +
+          (currentCard && currentCard.senderName ? currentCard.senderName : "They") +
+          " will see it in their cards.";
+      })
+      .catch(function (body) {
+        $("reaction-status").textContent = body && body.code === "reactions_setup_pending"
+          ? "Reactions are opening soon. Your card is saved here meanwhile."
+          : (body && body.error) || "Could not send just now. Please try again.";
+      })
+      .then(function () { btn.disabled = false; });
+  }
   function isSaved() {
     return !!(L && currentSlug && L.savedCards().some(function (c) { return c.slug === currentSlug; }));
   }
@@ -146,8 +232,11 @@
       if (sessionStorage.getItem(seenKey)) countView = false;
       else sessionStorage.setItem(seenKey, "1");
     } catch (e) { /* private mode: count normally */ }
+    var headers = { Accept: "application/json" };
+    var token = authToken();
+    if (token) headers.Authorization = "Bearer " + token;
     fetch("/api/cards?slug=" + encodeURIComponent(slug) + (countView ? "" : "&count=0"),
-      { headers: { Accept: "application/json" } })
+      { headers: headers })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (body) {
           if (!r.ok) {
@@ -156,6 +245,7 @@
             }
             throw new Error("notfound");
           }
+          viewerFlags = body;
           return body.card;
         });
       })
@@ -173,6 +263,7 @@
       var wrap = $("card-wrap");
       wrap.hidden = false;
       wrap.classList.add("reveal");
+      if (!viewerFlags.viewerIsAdmin && !viewerFlags.viewerIsSender) $("reaction-panel").hidden = false;
     });
     $("view-flip-btn").addEventListener("click", flip);
     $("view-card-flip").addEventListener("click", flip);
@@ -204,12 +295,21 @@
         $("view-save-status").textContent = "Kept on this phone. Find it under Saved on this phone on the cards page.";
       }
       updateSaveButton();
+    setupReaction(card);
     });
     $("view-copy-btn").addEventListener("click", function () {
       var url = "https://usesurprise.cv/c/" + currentSlug;
       if (navigator.clipboard) navigator.clipboard.writeText(url);
       $("view-save-status").textContent = "Card link copied.";
     });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-reaction]"), function (b) {
+      b.addEventListener("click", function () {
+        selectedReaction = b.getAttribute("data-reaction");
+        syncReactionChoices();
+      });
+    });
+    $("reaction-reply").addEventListener("input", updateReactionCount);
+    $("reaction-send").addEventListener("click", sendReaction);
     $("view-calendar-btn").addEventListener("click", downloadCalendar);
   });
 })();

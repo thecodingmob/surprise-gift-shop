@@ -468,7 +468,7 @@
       state.cardStats = {
         demoSample: true, totalCards: 128, totalViews: 342, uniqueSenders: 57,
         recent: [
-          { slug: "demoCard01", group: "friends", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, createdAt: new Date().toISOString() },
+          { slug: "demoCard01", group: "friends", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "❤️", reactionReply: "This made my day", reactionName: "Adaeze", reactedAt: new Date().toISOString(), createdAt: new Date().toISOString() },
           { slug: "demoCard02", group: "family", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
           { slug: "demoCard03", group: "lovers", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
         ]
@@ -517,7 +517,12 @@
         '<span class="dash-meta">' + esc(r.senderEmail || "") + "</span>" +
         '<span class="dash-chips"><span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
         '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
-        '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span></span></div>" +
+        '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span>" +
+        '<span class="badge">' + (r.openedAt ? "Opened " + esc(fmtDate(r.openedAt)) : "Not opened") + "</span>" +
+        (r.reaction ? '<span class="badge">' + esc(r.reaction) + (r.reactionName ? " " + esc(r.reactionName) : "") + "</span>" : "") +
+        "</span>" +
+        (r.reactionReply ? '<span class="dash-meta">“' + esc(r.reactionReply) + '”</span>' : "") +
+        "</div>" +
         '<div class="dash-row-side"><span class="dash-big-num">' + esc(r.views) + '</span><span class="stat-label">views</span>' +
         '<a class="dash-link" href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">Open card</a></div></article>';
     }).join("") + "</div>";

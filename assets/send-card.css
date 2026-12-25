@@ -46,3 +46,17 @@
 .envelope h1{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.01em}
 .envelope{background-image:radial-gradient(rgba(138,109,31,.08) 1px,transparent 1.4px),linear-gradient(#FFFDF8,#FFF6E8);background-size:7px 7px,100% 100%}
 .view-keepsake-note{color:#EAF4EE;text-align:center;max-width:520px;line-height:1.55}
+
+.view-preview-note{background:#FFF3CD;color:#5F4B16;border-radius:999px;padding:8px 16px;font-weight:700;margin:22px auto 0;max-width:520px;text-align:center;position:relative;z-index:1}
+.reaction-panel{width:100%;max-width:520px;box-sizing:border-box;background:#FFFDF8;border-radius:24px;padding:24px;margin-top:24px;box-shadow:0 18px 40px rgba(0,0,0,.28);position:relative;z-index:1;text-align:left}
+.reaction-panel h2{font-family:"Fraunces",Georgia,serif;color:#2B1B2E;margin:0 0 16px;font-size:1.55rem}
+.reaction-choices{display:flex;gap:10px;margin-bottom:18px}
+.reaction-choices button{flex:1;min-height:56px;font-size:1.7rem;border:2px solid #ECE3E7;background:#fff;border-radius:16px;cursor:pointer}
+.reaction-choices button[aria-pressed="true"]{border-color:#C4577A;background:#F6DDE6;transform:scale(1.04)}
+.reaction-label{display:block;font-weight:700;color:#2B1B2E;margin:14px 0 6px}
+.reaction-label span{font-weight:400;color:#8D7C92}
+.reaction-panel input,.reaction-panel textarea{width:100%;box-sizing:border-box;border:1.5px solid #DDCDD4;border-radius:14px;padding:13px 14px;font:inherit;color:#2B1B2E;background:#fff}
+.reaction-count{text-align:right;color:#8D7C92;margin:4px 0 10px;font-size:.85rem}
+.reaction-panel .btn{width:100%;min-height:52px}
+.reaction-privacy{color:#57465C;line-height:1.5;font-size:.92rem}
+.reaction-status{color:#1E7A4C;font-weight:700;min-height:1.4em}
