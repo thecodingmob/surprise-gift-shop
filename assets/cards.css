@@ -6,20 +6,24 @@
 .featured-tag{background:var(--rose);color:#fff;border-radius:999px;padding:2px 8px;font-size:.68rem;font-weight:700;vertical-align:2px}
 .type-chip.active .featured-tag{background:#fff;color:var(--rose-deep)}
 .cards-stage{position:relative;margin-top:26px}
-.card-flip{position:relative;max-width:520px;margin:0 auto;aspect-ratio:4/5;perspective:1200px;cursor:pointer}
-.card-face{position:absolute;inset:0;border-radius:24px;padding:34px 30px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .65s cubic-bezier(.2,.7,.3,1);box-shadow:0 24px 50px rgba(43,27,46,.18);overflow:hidden}
-.card-front{transform:rotateY(0deg)}
-.card-inside{transform:rotateY(180deg);color:var(--ink);border:1px solid var(--line)}
+.card-flip{position:relative;max-width:520px;margin:0 auto;display:grid;perspective:1200px;cursor:pointer}
+.card-face{grid-area:1/1;position:relative;border-radius:24px;padding:36px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .65s cubic-bezier(.2,.7,.3,1);box-shadow:0 24px 50px rgba(43,27,46,.18)}
+.card-front{transform:rotateY(0deg);min-height:420px}
+.card-inside{transform:rotateY(180deg);color:#2B1B2E;background:#FFFDF8;border:2px solid #ECE3E7;justify-content:flex-start;padding-top:34px}
 .card-flip.flipped .card-front{transform:rotateY(-180deg)}
 .card-flip.flipped .card-inside{transform:rotateY(0deg)}
 .card-motif{font-size:4.2rem;line-height:1;margin-bottom:14px}
-.card-occasion{text-transform:uppercase;letter-spacing:.16em;font-size:.72rem;font-weight:700;opacity:.85;margin-bottom:12px}
-.card-headline{font-size:clamp(1.9rem,6vw,2.7rem);line-height:1.12;margin:0}
-.card-brand{margin-top:26px;font-weight:700;font-size:.9rem;opacity:.9}
-.inside-label{color:var(--rose)}
-.card-inside-headline{font-size:1.5rem;margin:0 0 16px}
-.card-message{font-size:1.08rem;line-height:1.65;color:var(--body);max-width:24rem}
-.inside-brand{color:var(--rose-deep)}
+.card-occasion{text-transform:uppercase;letter-spacing:.16em;font-size:.78rem;font-weight:700;margin-bottom:12px}
+.card-headline{font-size:clamp(2rem,6.5vw,2.8rem);line-height:1.15;margin:0;font-weight:700}
+.card-brand{margin-top:26px;font-weight:700;font-size:.95rem}
+.inside-label{color:#A83E63}
+.card-inside-headline{font-size:1.65rem;line-height:1.25;margin:0 0 18px;color:#2B1B2E}
+.card-message{font-size:19px;line-height:1.65;color:#2B1B2E;max-width:26rem;margin:0;font-weight:500}
+.inside-brand{color:#A83E63}
+.message-panel{max-width:640px;margin:26px auto 0;background:#FFFDF8;border:2px solid #ECE3E7;border-radius:20px;padding:24px 26px;text-align:left}
+.message-panel .eyebrow{color:#A83E63}
+.message-panel h2{font-size:1.5rem;line-height:1.25;margin:4px 0 12px;color:#2B1B2E}
+.message-panel p{font-size:19px;line-height:1.65;color:#2B1B2E;margin:0;font-weight:500}
 .cards-stage.shuffling .card-flip{animation:cardShake .12s ease-in-out infinite alternate}
 @keyframes cardShake{from{transform:rotate(-1.6deg) translateY(0)}to{transform:rotate(1.6deg) translateY(-6px)}}
 .combo-suggest{max-width:760px;margin:34px auto 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px}
@@ -30,8 +34,12 @@
 .cards-stage .shuffle-actions{justify-content:center}
 .group-chip-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 @media (max-width:560px){
-  .card-face{padding:26px 20px}
-  .card-motif{font-size:3.2rem}
+  .card-face{padding:30px 22px}
+  .card-front{min-height:380px}
+  .card-motif{font-size:3.4rem}
+  .card-message{font-size:18px;line-height:1.65}
+  .message-panel{padding:20px}
+  .message-panel p{font-size:18px}
   .combo-suggest{padding:16px}
 }
 @media (prefers-reduced-motion: reduce){

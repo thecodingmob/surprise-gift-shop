@@ -41,7 +41,7 @@
   var PALETTES = [
     { bg: "#1E5B3A", ink: "#FFFFFF", accent: "#C9A24B", soft: "#EAF4EE" },
     { bg: "#2B1B2E", ink: "#FFFFFF", accent: "#C4577A", soft: "#F6DDE6" },
-    { bg: "#C4577A", ink: "#FFFFFF", accent: "#FFD9E4", soft: "#FDF0F4" },
+    { bg: "#A83E63", ink: "#FFFFFF", accent: "#FFD9E4", soft: "#FDF0F4" },
     { bg: "#FAF7F5", ink: "#2B1B2E", accent: "#A83E63", soft: "#FFFFFF" },
     { bg: "#705C2A", ink: "#FFFFFF", accent: "#F3D98B", soft: "#F7F0DC" },
     { bg: "#7A1F2B", ink: "#FFFFFF", accent: "#C9A24B", soft: "#F9E8EA" }
@@ -56,172 +56,556 @@
     "just-because": ["💌", "🌸", "🎁", "☀️"]
   };
 
-  // Explicit card library: [headline, inside message].
-  // Christmas and Birthday carry 4 variants per group.
+  // Explicit card library: [headline, heartfelt inside message].
+  // Every inside message is at least 30 words. Christmas and
+  // Birthday carry 4 variants per group, other occasions 3.
   var LIBRARY = {
     "christmas": {
       "friends": [
-        ["Merry Christmas, my person", "Another Christmas, same solid friend. Thank you for always showing up. May your season be soft, your plate be full, and your joy be plenty."],
-        ["Christmas no go dull with you", "To the friend who makes every gathering better, Merry Christmas. More laughter, more wins, and more memories together in the new year."],
-        ["Season greetings, bestie", "Wishing you a Christmas as warm as your heart and as bright as your smile. Enjoy every bit of this season, you deserve it."],
-        ["Merry Christmas, partner in crime", "From small small plans to big dreams, we don try. This Christmas, rest well, chop well, and shine well. I dey root for you always."]
+        [
+          "Merry Christmas, my person",
+          "Through every season of this year, your friendship has been one of the steady gifts I never take for granted. May this season rest your heart, fill your table and remind you that better days are truly coming. We go again, my person, bigger and happier. I am rooting for you always."
+        ],
+        [
+          "Christmas no go dull with you",
+          "Through every season of this year, your friendship has been one of the steady gifts I never take for granted. I pray this Christmas brings healing, peace and joy that stays long after the decorations come down. Thank you for being family by choice. You have a friend who truly has your back."
+        ],
+        [
+          "Season greetings, bestie",
+          "Through every season of this year, your friendship has been one of the steady gifts I never take for granted. May light find the quiet corners of your life where you have been hoping for a breakthrough. More memories, more wins, more reasons to celebrate us. I appreciate you deeply."
+        ],
+        [
+          "Merry Christmas, partner in crime",
+          "Through every season of this year, your friendship has been one of the steady gifts I never take for granted. May your Christmas be warm, surrounded by love, good food, sincere laughter and people who wish you well. Stay soft, stay strong, stay yourself. I am grateful to call you my friend."
+        ]
       ],
       "lovers": [
-        ["All I want this Christmas is you", "Forget the lights and the music for a second. You are the best part of my season, today and always. Merry Christmas, my love."],
-        ["Merry Christmas, my heartbeat", "Every Christmas wish I ever made somehow looks like you. Thank you for loving me the way you do. Here is to us, this season and beyond."],
-        ["You make Christmas feel like home", "Wherever you are, that is where my celebration is. Merry Christmas to the one who holds my heart gently and completely."],
-        ["My favourite gift is you", "No box can contain what you mean to me. Wishing you a Christmas filled with the same warmth you give me every single day."]
+        [
+          "All I want this Christmas is you",
+          "In a year of many moments, the ones spent close to you are still the ones my heart returns to most. I pray this Christmas brings healing, peace and joy that stays long after the decorations come down. I love you deeply, and I will keep choosing you in every season of life."
+        ],
+        [
+          "Merry Christmas, my heartbeat",
+          "In a year of many moments, the ones spent close to you are still the ones my heart returns to most. May light find the quiet corners of your life where you have been hoping for a breakthrough. Thank you for being my peace, my joy and my home, my darling."
+        ],
+        [
+          "You make Christmas feel like home",
+          "In a year of many moments, the ones spent close to you are still the ones my heart returns to most. May your Christmas be warm, surrounded by love, good food, sincere laughter and people who wish you well. Whatever comes next, we face it together, hand in hand, heart to heart."
+        ],
+        [
+          "My favourite gift is you",
+          "In a year of many moments, the ones spent close to you are still the ones my heart returns to most. May this season rest your heart, fill your table and remind you that better days are truly coming. You are loved beyond measure and beyond distance. Never doubt that, my love."
+        ]
       ],
       "tech-bro": [
-        ["Merry Christmas, big man", "May your gadgets never lag, your battery never die at 1 percent, and your ideas always compile on the first try. Enjoy your Christmas, boss."],
-        ["Season greetings, tech bro", "Wishing you fast internet, zero bugs, and a holiday with no emergency calls. Rest that brain, you have earned it. Merry Christmas."],
-        ["Merry Christmas, code wizard", "May your Christmas be bug free and your new year deploy without errors. More wins, more gadgets, more soft life."],
-        ["Christmas mode: activated", "Time to log off small and enjoy. Merry Christmas to the one who fixes everything. This season, let life fix something sweet for you too."]
+        [
+          "Merry Christmas, big man",
+          "I see how hard you build, how much you carry quietly, and how you still show up for everybody around you. May light find the quiet corners of your life where you have been hoping for a breakthrough. Keep building and remember to rest too. Soft life is coming for you soon."
+        ],
+        [
+          "Season greetings, tech bro",
+          "I see how hard you build, how much you carry quietly, and how you still show up for everybody around you. May your Christmas be warm, surrounded by love, good food, sincere laughter and people who wish you well. More wins and open doors, boss. I dey your corner, proud of you always."
+        ],
+        [
+          "Merry Christmas, code wizard",
+          "I see how hard you build, how much you carry quietly, and how you still show up for everybody around you. May this season rest your heart, fill your table and remind you that better days are truly coming. May your ideas find honour and your name enter rooms of great opportunity."
+        ],
+        [
+          "Christmas mode: activated",
+          "I see how hard you build, how much you carry quietly, and how you still show up for everybody around you. I pray this Christmas brings healing, peace and joy that stays long after the decorations come down. No dulling, big man. The best chapters of your story are still ahead."
+        ]
       ],
       "family": [
-        ["Merry Christmas to the heart of home", "Home is not a place, it is you people. Thank you for every prayer, every meal, and every sacrifice. May this Christmas return love to you in full."],
-        ["Season greetings, dear family", "Wishing our home peace, good health, and plenty laughter this Christmas. May we gather like this for many more years."],
-        ["Merry Christmas, my first team", "Before the world knew my name, you believed in me. This Christmas, I celebrate you. Thank you for being my foundation."],
-        ["Home for Christmas, always", "Distance means nothing when family means everything. Sending you all my love this Christmas, wherever you are reading this."]
+        [
+          "Merry Christmas to the heart of home",
+          "Your prayers, sacrifices and everyday love have carried this family through more than words can say. May your Christmas be warm, surrounded by love, good food, sincere laughter and people who wish you well. We love you deeply. May our home keep knowing peace, unity and long life."
+        ],
+        [
+          "Season greetings, dear family",
+          "Your prayers, sacrifices and everyday love have carried this family through more than words can say. May this season rest your heart, fill your table and remind you that better days are truly coming. Thank you for being our foundation. May you enjoy the fruits of your sacrifices."
+        ],
+        [
+          "Merry Christmas, my first team",
+          "Your prayers, sacrifices and everyday love have carried this family through more than words can say. I pray this Christmas brings healing, peace and joy that stays long after the decorations come down. Home will always be where your love is. We celebrate you today."
+        ],
+        [
+          "Home for Christmas, always",
+          "Your prayers, sacrifices and everyday love have carried this family through more than words can say. May light find the quiet corners of your life where you have been hoping for a breakthrough. May God keep you and reward you openly. This family is blessed by you."
+        ]
       ],
       "others": [
-        ["Season's greetings and warm wishes", "Wishing you a peaceful Christmas and a joyful new year. May the season bring you rest, good news, and reasons to smile."],
-        ["Merry Christmas to you", "May your Christmas be filled with warmth, kindness, and the company of people who appreciate you. Warm wishes from my heart."],
-        ["Warm wishes this Christmas", "Thank you for being part of this year. Wishing you health, happiness, and a beautiful start to the new year."],
-        ["Joy to you this season", "May the light of Christmas find you wherever you are. Have a wonderful celebration and a blessed new year ahead."]
+        [
+          "Season's greetings and warm wishes",
+          "I may not say it often, but your presence and kindness this year have truly meant more than you know. May this season rest your heart, fill your table and remind you that better days are truly coming. Wishing you health, happiness and beautiful days ahead, from my heart to yours."
+        ],
+        [
+          "Merry Christmas to you",
+          "I may not say it often, but your presence and kindness this year have truly meant more than you know. I pray this Christmas brings healing, peace and joy that stays long after the decorations come down. May good things locate you and the coming days be kinder and brighter."
+        ],
+        [
+          "Warm wishes this Christmas",
+          "I may not say it often, but your presence and kindness this year have truly meant more than you know. May light find the quiet corners of your life where you have been hoping for a breakthrough. Warm wishes to you. Your story still has beautiful pages ahead, keep hoping."
+        ],
+        [
+          "Joy to you this season",
+          "I may not say it often, but your presence and kindness this year have truly meant more than you know. May your Christmas be warm, surrounded by love, good food, sincere laughter and people who wish you well. May you be surrounded by love and rewarded for every quiet effort."
+        ]
       ]
     },
     "birthday": {
       "friends": [
-        ["Happy birthday, my person", "Another year of you being the realest friend anybody could ask for. May this new age bring you soft life, big wins, and zero stress."],
-        ["Birthday blessings, bestie", "Today we celebrate the one who never misses. Enjoy your day to the fullest, you have earned every bit of the love coming your way."],
-        ["Happy birthday, partner in crime", "From laughter to late night gist, life is better with you in it. Cheers to more adventures and bigger blessings this year."],
-        ["Your day don reach", "Happy birthday to a friend who is family by choice. May your cake be sweet and your year be even sweeter."]
+        [
+          "Happy birthday, my person",
+          "Another year of you is another year of laughter, loyalty and the kind of friendship people pray to find. May this new age open the right doors and reward the effort you have been putting in quietly. Thank you for being family by choice. You have a friend who truly has your back."
+        ],
+        [
+          "Birthday blessings, bestie",
+          "Another year of you is another year of laughter, loyalty and the kind of friendship people pray to find. I pray this year brings you health, peace, favour and love that never makes you beg. More memories, more wins, more reasons to celebrate us. I appreciate you deeply."
+        ],
+        [
+          "Happy birthday, partner in crime",
+          "Another year of you is another year of laughter, loyalty and the kind of friendship people pray to find. May the dreams you whispered in private begin to answer you in public, one testimony after another. Stay soft, stay strong, stay yourself. I am grateful to call you my friend."
+        ],
+        [
+          "Your day don reach",
+          "Another year of you is another year of laughter, loyalty and the kind of friendship people pray to find. May you laugh more, worry less and receive the goodness you freely give to other people. We go again, my person, bigger and happier. I am rooting for you always."
+        ]
       ],
       "lovers": [
-        ["Happy birthday, my love", "The day you were born, my favourite story began. Thank you for being my calm, my joy, and my home. I celebrate you today and always."],
-        ["Birthday blessings, heartbeat", "Wishing the love of my life a year as beautiful as your heart. May every dream you whispered come true, one by one."],
-        ["Happy birthday to my everything", "You make ordinary days feel special, so today we go all out for you. I love you more with every year."],
-        ["Another year of loving you", "Happy birthday, sweetheart. May this year hold you gently and reward you richly. I will be right beside you for all of it."]
+        [
+          "Happy birthday, my love",
+          "The day you came into this world quietly prepared one of the greatest blessings my own life would ever receive. I pray this year brings you health, peace, favour and love that never makes you beg. Thank you for being my peace, my joy and my home, my darling."
+        ],
+        [
+          "Birthday blessings, heartbeat",
+          "The day you came into this world quietly prepared one of the greatest blessings my own life would ever receive. May the dreams you whispered in private begin to answer you in public, one testimony after another. Whatever comes next, we face it together, hand in hand, heart to heart."
+        ],
+        [
+          "Happy birthday to my everything",
+          "The day you came into this world quietly prepared one of the greatest blessings my own life would ever receive. May you laugh more, worry less and receive the goodness you freely give to other people. You are loved beyond measure and beyond distance. Never doubt that, my love."
+        ],
+        [
+          "Another year of loving you",
+          "The day you came into this world quietly prepared one of the greatest blessings my own life would ever receive. May this new age open the right doors and reward the effort you have been putting in quietly. I love you deeply, and I will keep choosing you in every season of life."
+        ]
       ],
       "tech-bro": [
-        ["Happy birthday, big man", "New age, new level. May your code ship clean, your deals close fast, and your gadgets upgrade themselves. Enjoy your day, boss."],
-        ["Birthday blessings, tech bro", "Version update successful. Wishing you a year with zero downtime, plenty bandwidth, and blessings loading every day."],
-        ["Happy birthday, code wizard", "May this year bring you big bags, bigger ideas, and rest when you need it. Keep building, we dey see you."],
-        ["Level up, my guy", "Happy birthday to the one who solves every problem. This year, may life solve a few sweet ones for you too."]
+        [
+          "Happy birthday, big man",
+          "I have watched you think, build and push through hard days, and I am genuinely proud of the man you are becoming. May the dreams you whispered in private begin to answer you in public, one testimony after another. More wins and open doors, boss. I dey your corner, proud of you always."
+        ],
+        [
+          "Birthday blessings, tech bro",
+          "I have watched you think, build and push through hard days, and I am genuinely proud of the man you are becoming. May you laugh more, worry less and receive the goodness you freely give to other people. May your ideas find honour and your name enter rooms of great opportunity."
+        ],
+        [
+          "Happy birthday, code wizard",
+          "I have watched you think, build and push through hard days, and I am genuinely proud of the man you are becoming. May this new age open the right doors and reward the effort you have been putting in quietly. No dulling, big man. The best chapters of your story are still ahead."
+        ],
+        [
+          "Level up, my guy",
+          "I have watched you think, build and push through hard days, and I am genuinely proud of the man you are becoming. I pray this year brings you health, peace, favour and love that never makes you beg. Keep building and remember to rest too. Soft life is coming for you soon."
+        ]
       ],
       "family": [
-        ["Happy birthday to our pillar", "Thank you for holding this family together with love and strength. May your new year return every sacrifice as blessing. We love you."],
-        ["Birthday blessings, dear one", "Wishing you good health, long life, and laughter that fills the house. Happy birthday from all of us who love you."],
-        ["Happy birthday, heart of home", "Your love built this home. Today we celebrate you and pray this year is gentle and generous with you."],
-        ["Many happy returns", "May your days be long, your heart be light, and your table always full. Happy birthday, we are grateful for you."]
+        [
+          "Happy birthday to our pillar",
+          "Happy birthday to someone our home cannot do without. Your strength, prayers and sacrifices hold more of this family together than you realise. May you laugh more, worry less and receive the goodness you freely give to other people. Thank you for being our foundation. May you enjoy the fruits of your sacrifices."
+        ],
+        [
+          "Birthday blessings, dear one",
+          "Happy birthday to someone our home cannot do without. Your strength, prayers and sacrifices hold more of this family together than you realise. May this new age open the right doors and reward the effort you have been putting in quietly. Home will always be where your love is. We celebrate you today."
+        ],
+        [
+          "Happy birthday, heart of home",
+          "Happy birthday to someone our home cannot do without. Your strength, prayers and sacrifices hold more of this family together than you realise. I pray this year brings you health, peace, favour and love that never makes you beg. May God keep you and reward you openly. This family is blessed by you."
+        ],
+        [
+          "Many happy returns",
+          "Happy birthday to someone our home cannot do without. Your strength, prayers and sacrifices hold more of this family together than you realise. May the dreams you whispered in private begin to answer you in public, one testimony after another. We love you deeply. May our home keep knowing peace, unity and long life."
+        ]
       ],
       "others": [
-        ["Happy birthday to you", "Wishing you a wonderful birthday and a year filled with good health, favour, and pleasant surprises. Enjoy your day."],
-        ["Birthday wishes, warmly", "May this new year of your life bring you closer to everything you have been hoping for. Happy birthday."],
-        ["Cheers to your new age", "Wishing you joy today and blessings all year long. Have a beautiful celebration."],
-        ["Happy birthday, enjoy your day", "May your year ahead be bright, peaceful, and full of good news. Warm birthday wishes to you."]
+        [
+          "Happy birthday to you",
+          "Today is a good day to pause and honour the life you are living and the person you are becoming. May this new age open the right doors and reward the effort you have been putting in quietly. May good things locate you and the coming days be kinder and brighter."
+        ],
+        [
+          "Birthday wishes, warmly",
+          "Today is a good day to pause and honour the life you are living and the person you are becoming. I pray this year brings you health, peace, favour and love that never makes you beg. Warm wishes to you. Your story still has beautiful pages ahead, keep hoping."
+        ],
+        [
+          "Cheers to your new age",
+          "Today is a good day to pause and honour the life you are living and the person you are becoming. May the dreams you whispered in private begin to answer you in public, one testimony after another. May you be surrounded by love and rewarded for every quiet effort."
+        ],
+        [
+          "Happy birthday, enjoy your day",
+          "Today is a good day to pause and honour the life you are living and the person you are becoming. May you laugh more, worry less and receive the goodness you freely give to other people. Wishing you health, happiness and beautiful days ahead, from my heart to yours."
+        ]
+      ]
+    },
+    "anniversary": {
+      "friends": [
+        [
+          "Happy anniversary, my person",
+          "Watching your love grow has been a quiet lesson in patience, friendship and choosing each other on ordinary days too. May the years ahead deepen your friendship, protect your peace and multiply your laughter together. More memories, more wins, more reasons to celebrate us. I appreciate you deeply."
+        ],
+        [
+          "Cheers to another year, my person",
+          "Watching your love grow has been a quiet lesson in patience, friendship and choosing each other on ordinary days too. I pray your home remains a soft place to land and your love keeps maturing beautifully. Stay soft, stay strong, stay yourself. I am grateful to call you my friend."
+        ],
+        [
+          "Love, still going strong, my person",
+          "Watching your love grow has been a quiet lesson in patience, friendship and choosing each other on ordinary days too. May you keep growing together, forgiving quickly and celebrating even the small wins side by side. We go again, my person, bigger and happier. I am rooting for you always."
+        ]
+      ],
+      "lovers": [
+        [
+          "Happy anniversary, my love",
+          "Another year beside you has taught me that real love is not loud, it is steady, kind and always present. I pray your home remains a soft place to land and your love keeps maturing beautifully. Whatever comes next, we face it together, hand in hand, heart to heart."
+        ],
+        [
+          "Cheers to another year, my love",
+          "Another year beside you has taught me that real love is not loud, it is steady, kind and always present. May you keep growing together, forgiving quickly and celebrating even the small wins side by side. You are loved beyond measure and beyond distance. Never doubt that, my love."
+        ],
+        [
+          "Love, still going strong, my love",
+          "Another year beside you has taught me that real love is not loud, it is steady, kind and always present. May God renew your strength, bless your plans and fill your home with health and peace. I love you deeply, and I will keep choosing you in every season of life."
+        ]
+      ],
+      "tech-bro": [
+        [
+          "Happy anniversary, big man",
+          "Behind all the building and busy days, the way you protect and honour your home truly inspires me. May you keep growing together, forgiving quickly and celebrating even the small wins side by side. May your ideas find honour and your name enter rooms of great opportunity."
+        ],
+        [
+          "Cheers to another year, big man",
+          "Behind all the building and busy days, the way you protect and honour your home truly inspires me. May God renew your strength, bless your plans and fill your home with health and peace. No dulling, big man. The best chapters of your story are still ahead."
+        ],
+        [
+          "Love, still going strong, big man",
+          "Behind all the building and busy days, the way you protect and honour your home truly inspires me. May the years ahead deepen your friendship, protect your peace and multiply your laughter together. Keep building and remember to rest too. Soft life is coming for you soon."
+        ]
+      ],
+      "family": [
+        [
+          "Happy anniversary, dear family",
+          "Happy anniversary to a union that blesses this whole family. Your love has given us stability, laughter and a beautiful example to follow. May God renew your strength, bless your plans and fill your home with health and peace. Home will always be where your love is. We celebrate you today."
+        ],
+        [
+          "Cheers to another year, dear family",
+          "Happy anniversary to a union that blesses this whole family. Your love has given us stability, laughter and a beautiful example to follow. May the years ahead deepen your friendship, protect your peace and multiply your laughter together. May God keep you and reward you openly. This family is blessed by you."
+        ],
+        [
+          "Love, still going strong, dear family",
+          "Happy anniversary to a union that blesses this whole family. Your love has given us stability, laughter and a beautiful example to follow. I pray your home remains a soft place to land and your love keeps maturing beautifully. We love you deeply. May our home keep knowing peace, unity and long life."
+        ]
+      ],
+      "others": [
+        [
+          "Happy anniversary",
+          "Your commitment to each other is something worth celebrating, and I am glad to witness another year of it. May the years ahead deepen your friendship, protect your peace and multiply your laughter together. Warm wishes to you. Your story still has beautiful pages ahead, keep hoping."
+        ],
+        [
+          "Cheers to another year",
+          "Your commitment to each other is something worth celebrating, and I am glad to witness another year of it. I pray your home remains a soft place to land and your love keeps maturing beautifully. May you be surrounded by love and rewarded for every quiet effort."
+        ],
+        [
+          "Love, still going strong",
+          "Your commitment to each other is something worth celebrating, and I am glad to witness another year of it. May you keep growing together, forgiving quickly and celebrating even the small wins side by side. Wishing you health, happiness and beautiful days ahead, from my heart to yours."
+        ]
+      ]
+    },
+    "new-year": {
+      "friends": [
+        [
+          "Happy New Year, my person",
+          "If this year taught me anything, it is that good friends make even hard seasons lighter to carry. May this year answer old prayers, restore what was lost and surprise you with unexpected goodness. Stay soft, stay strong, stay yourself. I am grateful to call you my friend."
+        ],
+        [
+          "Welcome to your year, my person",
+          "If this year taught me anything, it is that good friends make even hard seasons lighter to carry. I pray for open doors, sound health, clear direction and courage for every opportunity ahead. We go again, my person, bigger and happier. I am rooting for you always."
+        ],
+        [
+          "New year, new blessings, my person",
+          "If this year taught me anything, it is that good friends make even hard seasons lighter to carry. May old worries lose their power, your work bear fruit and your heart stay hopeful. Thank you for being family by choice. You have a friend who truly has your back."
+        ]
+      ],
+      "lovers": [
+        [
+          "Happy New Year, my love",
+          "Whatever this year brings, my favourite plan is still simple: face it together, hand in hand, heart to heart. I pray for open doors, sound health, clear direction and courage for every opportunity ahead. You are loved beyond measure and beyond distance. Never doubt that, my love."
+        ],
+        [
+          "Welcome to your year, my love",
+          "Whatever this year brings, my favourite plan is still simple: face it together, hand in hand, heart to heart. May old worries lose their power, your work bear fruit and your heart stay hopeful. I love you deeply, and I will keep choosing you in every season of life."
+        ],
+        [
+          "New year, new blessings, my love",
+          "Whatever this year brings, my favourite plan is still simple: face it together, hand in hand, heart to heart. May help find you early, favour locate you and joy stay with you all year. Thank you for being my peace, my joy and my home, my darling."
+        ]
+      ],
+      "tech-bro": [
+        [
+          "Happy New Year, big man",
+          "You ended last year building through pressure, and I believe this year will reward the seeds nobody saw you plant. May old worries lose their power, your work bear fruit and your heart stay hopeful. No dulling, big man. The best chapters of your story are still ahead."
+        ],
+        [
+          "Welcome to your year, big man",
+          "You ended last year building through pressure, and I believe this year will reward the seeds nobody saw you plant. May help find you early, favour locate you and joy stay with you all year. Keep building and remember to rest too. Soft life is coming for you soon."
+        ],
+        [
+          "New year, new blessings, big man",
+          "You ended last year building through pressure, and I believe this year will reward the seeds nobody saw you plant. May this year answer old prayers, restore what was lost and surprise you with unexpected goodness. More wins and open doors, boss. I dey your corner, proud of you always."
+        ]
+      ],
+      "family": [
+        [
+          "Happy New Year, dear family",
+          "We crossed into another year together, and that alone is a testimony I do not take lightly at all. May help find you early, favour locate you and joy stay with you all year. May God keep you and reward you openly. This family is blessed by you."
+        ],
+        [
+          "Welcome to your year, dear family",
+          "We crossed into another year together, and that alone is a testimony I do not take lightly at all. May this year answer old prayers, restore what was lost and surprise you with unexpected goodness. We love you deeply. May our home keep knowing peace, unity and long life."
+        ],
+        [
+          "New year, new blessings, dear family",
+          "We crossed into another year together, and that alone is a testimony I do not take lightly at all. I pray for open doors, sound health, clear direction and courage for every opportunity ahead. Thank you for being our foundation. May you enjoy the fruits of your sacrifices."
+        ]
+      ],
+      "others": [
+        [
+          "Happy New Year",
+          "A fresh year is a gentle reminder that life still has beautiful chapters waiting to be written for you. May this year answer old prayers, restore what was lost and surprise you with unexpected goodness. May you be surrounded by love and rewarded for every quiet effort."
+        ],
+        [
+          "Welcome to your year",
+          "A fresh year is a gentle reminder that life still has beautiful chapters waiting to be written for you. I pray for open doors, sound health, clear direction and courage for every opportunity ahead. Wishing you health, happiness and beautiful days ahead, from my heart to yours."
+        ],
+        [
+          "New year, new blessings",
+          "A fresh year is a gentle reminder that life still has beautiful chapters waiting to be written for you. May old worries lose their power, your work bear fruit and your heart stay hopeful. May good things locate you and the coming days be kinder and brighter."
+        ]
+      ]
+    },
+    "congratulations": {
+      "friends": [
+        [
+          "Congratulations, my person",
+          "I know the nights, the doubts and the quiet effort behind this win, and nobody deserves this moment more than you. May this achievement open bigger doors and remind you that you are capable of great things. We go again, my person, bigger and happier. I am rooting for you always."
+        ],
+        [
+          "You did it, my person",
+          "I know the nights, the doubts and the quiet effort behind this win, and nobody deserves this moment more than you. I pray this win becomes a foundation, and greater opportunities keep finding you prepared and ready. Thank you for being family by choice. You have a friend who truly has your back."
+        ],
+        [
+          "Big win energy, my person",
+          "I know the nights, the doubts and the quiet effort behind this win, and nobody deserves this moment more than you. Enjoy this moment fully, you earned it. Your consistency will keep speaking for you. More memories, more wins, more reasons to celebrate us. I appreciate you deeply."
+        ]
+      ],
+      "lovers": [
+        [
+          "Congratulations, my love",
+          "Watching you work for this and finally hold it in your hands fills my heart with a pride words cannot carry. I pray this win becomes a foundation, and greater opportunities keep finding you prepared and ready. I love you deeply, and I will keep choosing you in every season of life."
+        ],
+        [
+          "You did it, my love",
+          "Watching you work for this and finally hold it in your hands fills my heart with a pride words cannot carry. Enjoy this moment fully, you earned it. Your consistency will keep speaking for you. Thank you for being my peace, my joy and my home, my darling."
+        ],
+        [
+          "Big win energy, my love",
+          "Watching you work for this and finally hold it in your hands fills my heart with a pride words cannot carry. May favour follow this success and your next level come with peace and honour. Whatever comes next, we face it together, hand in hand, heart to heart."
+        ]
+      ],
+      "tech-bro": [
+        [
+          "Congratulations, big man",
+          "You built, you waited, you stayed consistent when results were slow, and now the evidence is speaking for itself. Enjoy this moment fully, you earned it. Your consistency will keep speaking for you. Keep building and remember to rest too. Soft life is coming for you soon."
+        ],
+        [
+          "You did it, big man",
+          "You built, you waited, you stayed consistent when results were slow, and now the evidence is speaking for itself. May favour follow this success and your next level come with peace and honour. More wins and open doors, boss. I dey your corner, proud of you always."
+        ],
+        [
+          "Big win energy, big man",
+          "You built, you waited, you stayed consistent when results were slow, and now the evidence is speaking for itself. May this achievement open bigger doors and remind you that you are capable of great things. May your ideas find honour and your name enter rooms of great opportunity."
+        ]
+      ],
+      "family": [
+        [
+          "Congratulations, dear family",
+          "This win belongs to you, but it lifts this whole family, because your rising has always carried others with it. May favour follow this success and your next level come with peace and honour. We love you deeply. May our home keep knowing peace, unity and long life."
+        ],
+        [
+          "You did it, dear family",
+          "This win belongs to you, but it lifts this whole family, because your rising has always carried others with it. May this achievement open bigger doors and remind you that you are capable of great things. Thank you for being our foundation. May you enjoy the fruits of your sacrifices."
+        ],
+        [
+          "Big win energy, dear family",
+          "This win belongs to you, but it lifts this whole family, because your rising has always carried others with it. I pray this win becomes a foundation, and greater opportunities keep finding you prepared and ready. Home will always be where your love is. We celebrate you today."
+        ]
+      ],
+      "others": [
+        [
+          "Congratulations",
+          "Behind this achievement is discipline and courage that many people never saw, and it deserves to be celebrated properly. May this achievement open bigger doors and remind you that you are capable of great things. Wishing you health, happiness and beautiful days ahead, from my heart to yours."
+        ],
+        [
+          "You did it",
+          "Behind this achievement is discipline and courage that many people never saw, and it deserves to be celebrated properly. I pray this win becomes a foundation, and greater opportunities keep finding you prepared and ready. May good things locate you and the coming days be kinder and brighter."
+        ],
+        [
+          "Big win energy",
+          "Behind this achievement is discipline and courage that many people never saw, and it deserves to be celebrated properly. Enjoy this moment fully, you earned it. Your consistency will keep speaking for you. Warm wishes to you. Your story still has beautiful pages ahead, keep hoping."
+        ]
+      ]
+    },
+    "thank-you": {
+      "friends": [
+        [
+          "Thank you so much, my person",
+          "When life got heavy, you did not just send words, you showed up, stayed close and helped me breathe again. May life return your kindness to you in ways that will leave you truly amazed. Thank you for being family by choice. You have a friend who truly has your back."
+        ],
+        [
+          "Grateful for you, my person",
+          "When life got heavy, you did not just send words, you showed up, stayed close and helped me breathe again. May help find you quickly, your burdens be lifted and your heart keep smiling. More memories, more wins, more reasons to celebrate us. I appreciate you deeply."
+        ],
+        [
+          "You are appreciated, my person",
+          "When life got heavy, you did not just send words, you showed up, stayed close and helped me breathe again. I pray God blesses your work, protects your home and surrounds you with genuine love. Stay soft, stay strong, stay yourself. I am grateful to call you my friend."
+        ]
+      ],
+      "lovers": [
+        [
+          "Thank you so much, my love",
+          "You have loved me in my strong moments and my weak ones, and that kind of love changes a person forever. May help find you quickly, your burdens be lifted and your heart keep smiling. Thank you for being my peace, my joy and my home, my darling."
+        ],
+        [
+          "Grateful for you, my love",
+          "You have loved me in my strong moments and my weak ones, and that kind of love changes a person forever. I pray God blesses your work, protects your home and surrounds you with genuine love. Whatever comes next, we face it together, hand in hand, heart to heart."
+        ],
+        [
+          "You are appreciated, my love",
+          "You have loved me in my strong moments and my weak ones, and that kind of love changes a person forever. Your goodness will not go unrewarded. May open doors and good news find you soon. You are loved beyond measure and beyond distance. Never doubt that, my love."
+        ]
+      ],
+      "tech-bro": [
+        [
+          "Thank you so much, big man",
+          "You came through for me with your time, your skill and your heart, and I have not forgotten any of it. I pray God blesses your work, protects your home and surrounds you with genuine love. More wins and open doors, boss. I dey your corner, proud of you always."
+        ],
+        [
+          "Grateful for you, big man",
+          "You came through for me with your time, your skill and your heart, and I have not forgotten any of it. Your goodness will not go unrewarded. May open doors and good news find you soon. May your ideas find honour and your name enter rooms of great opportunity."
+        ],
+        [
+          "You are appreciated, big man",
+          "You came through for me with your time, your skill and your heart, and I have not forgotten any of it. May life return your kindness to you in ways that will leave you truly amazed. No dulling, big man. The best chapters of your story are still ahead."
+        ]
+      ],
+      "family": [
+        [
+          "Thank you so much, dear family",
+          "So much of what I am today stands on sacrifices you made quietly, prayers you prayed and love you never withdrew. Your goodness will not go unrewarded. May open doors and good news find you soon. Thank you for being our foundation. May you enjoy the fruits of your sacrifices."
+        ],
+        [
+          "Grateful for you, dear family",
+          "So much of what I am today stands on sacrifices you made quietly, prayers you prayed and love you never withdrew. May life return your kindness to you in ways that will leave you truly amazed. Home will always be where your love is. We celebrate you today."
+        ],
+        [
+          "You are appreciated, dear family",
+          "So much of what I am today stands on sacrifices you made quietly, prayers you prayed and love you never withdrew. May help find you quickly, your burdens be lifted and your heart keep smiling. May God keep you and reward you openly. This family is blessed by you."
+        ]
+      ],
+      "others": [
+        [
+          "Thank you so much",
+          "Your kindness reached me at exactly the right time, and I want you to know it truly made a difference. May life return your kindness to you in ways that will leave you truly amazed. May good things locate you and the coming days be kinder and brighter."
+        ],
+        [
+          "Grateful for you",
+          "Your kindness reached me at exactly the right time, and I want you to know it truly made a difference. May help find you quickly, your burdens be lifted and your heart keep smiling. Warm wishes to you. Your story still has beautiful pages ahead, keep hoping."
+        ],
+        [
+          "You are appreciated",
+          "Your kindness reached me at exactly the right time, and I want you to know it truly made a difference. I pray God blesses your work, protects your home and surrounds you with genuine love. May you be surrounded by love and rewarded for every quiet effort."
+        ]
+      ]
+    },
+    "just-because": {
+      "friends": [
+        [
+          "Just because, my person",
+          "No occasion, no big announcement, just a reminder that your friendship is one of my life's quiet blessings. May today remind you that you are valued, prayed for and deeply appreciated always. More memories, more wins, more reasons to celebrate us. I appreciate you deeply."
+        ],
+        [
+          "Thinking of you, my person",
+          "No occasion, no big announcement, just a reminder that your friendship is one of my life's quiet blessings. I pray something good finds you soon and makes you smile from your heart. Stay soft, stay strong, stay yourself. I am grateful to call you my friend."
+        ],
+        [
+          "A small surprise for you, my person",
+          "No occasion, no big announcement, just a reminder that your friendship is one of my life's quiet blessings. Keep going and keep believing. Your presence makes rooms warmer and burdens lighter. We go again, my person, bigger and happier. I am rooting for you always."
+        ]
+      ],
+      "lovers": [
+        [
+          "Just because, my love",
+          "I do not need a special date to tell you that loving you is still my favourite part of every day. I pray something good finds you soon and makes you smile from your heart. Whatever comes next, we face it together, hand in hand, heart to heart."
+        ],
+        [
+          "Thinking of you, my love",
+          "I do not need a special date to tell you that loving you is still my favourite part of every day. Keep going and keep believing. Your presence makes rooms warmer and burdens lighter. You are loved beyond measure and beyond distance. Never doubt that, my love."
+        ],
+        [
+          "A small surprise for you, my love",
+          "I do not need a special date to tell you that loving you is still my favourite part of every day. May peace settle in your heart and favour locate you in beautiful ways. I love you deeply, and I will keep choosing you in every season of life."
+        ]
+      ],
+      "tech-bro": [
+        [
+          "Just because, big man",
+          "In between all the building and pressure, I wanted you to receive something that simply says I see you. Keep going and keep believing. Your presence makes rooms warmer and burdens lighter. May your ideas find honour and your name enter rooms of great opportunity."
+        ],
+        [
+          "Thinking of you, big man",
+          "In between all the building and pressure, I wanted you to receive something that simply says I see you. May peace settle in your heart and favour locate you in beautiful ways. No dulling, big man. The best chapters of your story are still ahead."
+        ],
+        [
+          "A small surprise for you, big man",
+          "In between all the building and pressure, I wanted you to receive something that simply says I see you. May today remind you that you are valued, prayed for and deeply appreciated always. Keep building and remember to rest too. Soft life is coming for you soon."
+        ]
+      ],
+      "family": [
+        [
+          "Just because, dear family",
+          "Distance and busy days can never change the fact that home, for me, will always be you people. May peace settle in your heart and favour locate you in beautiful ways. Home will always be where your love is. We celebrate you today."
+        ],
+        [
+          "Thinking of you, dear family",
+          "Distance and busy days can never change the fact that home, for me, will always be you people. May today remind you that you are valued, prayed for and deeply appreciated always. May God keep you and reward you openly. This family is blessed by you."
+        ],
+        [
+          "A small surprise for you, dear family",
+          "Distance and busy days can never change the fact that home, for me, will always be you people. I pray something good finds you soon and makes you smile from your heart. We love you deeply. May our home keep knowing peace, unity and long life."
+        ]
+      ],
+      "others": [
+        [
+          "Just because",
+          "You crossed my mind today, and I wanted you to know that your life and presence genuinely matter to people. May today remind you that you are valued, prayed for and deeply appreciated always. Warm wishes to you. Your story still has beautiful pages ahead, keep hoping."
+        ],
+        [
+          "Thinking of you",
+          "You crossed my mind today, and I wanted you to know that your life and presence genuinely matter to people. I pray something good finds you soon and makes you smile from your heart. May you be surrounded by love and rewarded for every quiet effort."
+        ],
+        [
+          "A small surprise for you",
+          "You crossed my mind today, and I wanted you to know that your life and presence genuinely matter to people. Keep going and keep believing. Your presence makes rooms warmer and burdens lighter. Wishing you health, happiness and beautiful days ahead, from my heart to yours."
+        ]
       ]
     }
   };
-
-  // Other occasions: 3 variants per group, composed from occasion
-  // greetings and group-specific lines so every card stays personal.
-  var OTHER = {
-    "anniversary": {
-      greet: ["Happy anniversary", "Cheers to another year", "Love, still going strong"],
-      body: [
-        "Another year of choosing each other, and it still looks good on you. Wishing you many more years of love and laughter.",
-        "Your story keeps getting sweeter. May this new chapter bring you deeper love and bigger dreams together.",
-        "Years pass, but the spark is still there. Congratulations on another beautiful year together."
-      ],
-      groupLine: {
-        "friends": "We have watched this love story from the front row and we are proud of you both.",
-        "lovers": "Every year with you is my favourite year. Thank you for loving me so well.",
-        "tech-bro": "No bugs in this love story, just smooth running year after year. Respect, big man.",
-        "family": "Your union is a blessing to this whole family. We celebrate you today.",
-        "others": "Wishing you continued happiness and many more celebrations together."
-      }
-    },
-    "new-year": {
-      greet: ["Happy New Year", "Welcome to your year", "New year, new blessings"],
-      body: [
-        "May this year open doors you did not even knock on. Good health, favour, and soft life all the way.",
-        "Fresh page, fresh grace. Wishing you a year of answered prayers and pleasant surprises.",
-        "Step into this year with confidence. Everything you planted will start to show."
-      ],
-      groupLine: {
-        "friends": "My person, this year we go again, bigger and better. No dulling.",
-        "lovers": "Another year to love you louder. Let us make it our best one yet.",
-        "tech-bro": "New year, new builds, new bags. May your ideas ship and your wins stack.",
-        "family": "May our home know peace and plenty this year. We move together.",
-        "others": "Warm wishes for a healthy, happy, and prosperous year ahead."
-      }
-    },
-    "congratulations": {
-      greet: ["Congratulations", "You did it", "Big win energy"],
-      body: [
-        "All that hard work finally showed. This win is well deserved, enjoy every moment of it.",
-        "From dreaming it to doing it. We are so proud of you, and this is only the beginning.",
-        "Grace plus effort equals this moment. Congratulations on a job excellently done."
-      ],
-      groupLine: {
-        "friends": "My person don make am. I always knew you had it in you.",
-        "lovers": "Watching you win is my favourite thing. I am proud of you, my love.",
-        "tech-bro": "Shipped it. Big man moves only. More wins loading.",
-        "family": "You have made this family proud. We celebrate you with full chest.",
-        "others": "Wishing you even greater success in all that comes next."
-      }
-    },
-    "thank-you": {
-      greet: ["Thank you so much", "Grateful for you", "You are appreciated"],
-      body: [
-        "Words are small compared to what you did, but thank you. Your kindness will not be forgotten.",
-        "You showed up when it mattered, and that means everything. Thank you from my heart.",
-        "Some people make life lighter just by being in it. You are one of them. Thank you."
-      ],
-      groupLine: {
-        "friends": "Real friends are rare. Thank you for being one of the realest.",
-        "lovers": "Thank you for loving me in big and small ways, every single day.",
-        "tech-bro": "You came through like premium support. Thank you, boss.",
-        "family": "Thank you for every sacrifice nobody saw. We see you, and we love you.",
-        "others": "Your kindness is deeply appreciated. Thank you once again."
-      }
-    },
-    "just-because": {
-      greet: ["Just because", "Thinking of you", "A small surprise for you"],
-      body: [
-        "No occasion, no reason. You crossed my mind and I wanted you to smile today.",
-        "Sometimes the best surprises have no date attached. This one is simply for you.",
-        "Consider this a small reminder that you are loved, valued, and doing great."
-      ],
-      groupLine: {
-        "friends": "My person, just checking in with love. You matter to me.",
-        "lovers": "No special day needed to celebrate you. You are special every day.",
-        "tech-bro": "Small package, big respect. Keep going, big man.",
-        "family": "Just sending love home, because family is everything.",
-        "others": "Warm wishes, simply because you deserve them."
-      }
-    }
-  };
-
-  function buildLibrary() {
-    var lib = JSON.parse(JSON.stringify(LIBRARY));
-    Object.keys(OTHER).forEach(function (occ) {
-      lib[occ] = {};
-      GROUPS.forEach(function (g) {
-        lib[occ][g.id] = OTHER[occ].greet.map(function (head, i) {
-          var suffix = g.id === "friends" ? ", my person" :
-            g.id === "lovers" ? ", my love" :
-            g.id === "tech-bro" ? ", big man" :
-            g.id === "family" ? ", dear family" : "";
-          return [head + suffix, OTHER[occ].body[i] + " " + OTHER[occ].groupLine[g.id]];
-        });
-      });
-    });
-    return lib;
-  }
-  var CARDS = buildLibrary();
+  var CARDS = LIBRARY;
 
   function occasionById(id) {
     return OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
@@ -347,12 +731,14 @@
       var front = $("card-front"), inside = $("card-inside");
       front.style.background = "linear-gradient(150deg," + p.bg + "," + p.bg + "E6)";
       front.style.color = p.ink;
-      inside.style.background = p.soft;
+      inside.style.background = "#FFFDF8";
       $("card-motif").textContent = card.motif;
       $("card-occasion").textContent = card.occasion.label + " card · for " + card.group.label;
       $("card-headline").textContent = card.headline;
       $("card-inside-headline").textContent = card.headline;
       $("card-message").textContent = card.message;
+      $("panel-headline").textContent = card.headline;
+      $("panel-message").textContent = card.message;
       $("card-flip").classList.toggle("flipped", state.flipped);
       $("flip-btn").textContent = state.flipped ? "See card front" : "Flip to read inside";
       var vendor = vendorFor(card);
@@ -441,26 +827,47 @@
       canvas.width = 1080; canvas.height = 1350;
       var ctx = canvas.getContext("2d");
       var p = card.palette;
-      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 1080, 1350);
+      // Top band in palette colour, message on cream panel below.
+      ctx.fillStyle = p.bg; ctx.fillRect(0, 0, 1080, 560);
+      ctx.fillStyle = "#FFFDF8"; ctx.fillRect(0, 560, 1080, 790);
       ctx.fillStyle = p.accent;
-      for (var i = 0; i < 60; i++) {
+      for (var i = 0; i < 40; i++) {
         ctx.globalAlpha = 0.25 + Math.random() * 0.5;
         ctx.beginPath();
-        ctx.arc(Math.random() * 1080, Math.random() * 1350, 3 + Math.random() * 5, 0, Math.PI * 2);
+        ctx.arc(Math.random() * 1080, Math.random() * 540, 3 + Math.random() * 5, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
       ctx.textAlign = "center"; ctx.fillStyle = p.ink;
-      ctx.font = "120px serif";
-      ctx.fillText(card.motif, 540, 240);
-      ctx.font = "700 34px sans-serif";
-      ctx.fillText((card.occasion.label + " card · for " + card.group.label).toUpperCase(), 540, 330);
-      ctx.font = "700 76px Georgia, serif";
-      var y = wrapText(ctx, card.headline, 540, 450, 880, 92);
-      ctx.font = "42px Georgia, serif";
-      y = wrapText(ctx, card.message, 540, y + 50, 840, 60);
-      ctx.font = "700 40px sans-serif"; ctx.fillStyle = p.accent;
-      ctx.fillText("Surprise!! · usesurprise.cv", 540, 1260);
+      ctx.font = "110px serif";
+      ctx.fillText(card.motif, 540, 180);
+      ctx.font = "700 32px sans-serif";
+      ctx.fillText((card.occasion.label + " card · for " + card.group.label).toUpperCase(), 540, 250);
+      ctx.font = "700 68px Georgia, serif";
+      wrapText(ctx, card.headline, 540, 350, 900, 82);
+      // Message: dark plum on cream, auto-shrink until it fits.
+      ctx.fillStyle = "#2B1B2E";
+      var size = 46, lines = [], lineHeight = 66;
+      function measure(sz) {
+        ctx.font = "500 " + sz + "px Georgia, serif";
+        var words = card.message.split(" "), out = [], line = "";
+        words.forEach(function (word) {
+          var test = line ? line + " " + word : word;
+          if (ctx.measureText(test).width > 880 && line) { out.push(line); line = word; }
+          else line = test;
+        });
+        if (line) out.push(line);
+        return out;
+      }
+      lines = measure(size);
+      while (lines.length * lineHeight > 560 && size > 34) {
+        size -= 2; lineHeight = Math.round(size * 1.45); lines = measure(size);
+      }
+      ctx.font = "500 " + size + "px Georgia, serif";
+      var y = 660;
+      lines.forEach(function (line) { ctx.fillText(line, 540, y); y += lineHeight; });
+      ctx.font = "700 38px sans-serif"; ctx.fillStyle = "#A83E63";
+      ctx.fillText("Surprise!! · usesurprise.cv", 540, 1280);
       var a = document.createElement("a");
       a.download = "surprise-" + card.occasion.id + "-card.png";
       a.href = canvas.toDataURL("image/png");
