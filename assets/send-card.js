@@ -22,7 +22,7 @@
     mode: "shuffle", // suggestions, always editable; or "custom"
     card: null, flipped: false, edited: false,
     customPalette: OCCASION_ID === "boxing-day" ? 6 : 0, customMotif: OCCASION_ID === "boxing-day" ? "🎁" : "🎄",
-    createdUrl: ""
+    createdUrl: "", draftReady: false
   };
 
   function esc(v) {
@@ -93,7 +93,22 @@
     $("send-flip-btn").textContent = state.flipped ? "See card front" : "Flip to read inside";
   }
 
-  function shuffle() {
+  function saveDraft() {
+    if (!state.draftReady) return;
+    try {
+      localStorage.setItem("surprise_card_draft", JSON.stringify({
+        group: state.group, tone: state.tone,
+        recipientName: $("recipient-name").value,
+        senderName: $("sender-name").value,
+        memoryLine: $("memory-line").value,
+        headline: $("custom-headline").value,
+        message: $("custom-message").value,
+        savedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function shuffle(feedback) {
     var prev = state.card ? state.card.messageIndex : null;
     state.card = L.drawCard(OCCASION_ID, state.group, [], { avoidIndex: prev, tone: state.tone });
     state.customPalette = state.card.paletteIndex != null ? state.card.paletteIndex : state.card.designIndex % L.PALETTES.length;
@@ -105,6 +120,14 @@
     renderDesignPickers();
     renderPreview();
     updateCounter();
+    saveDraft();
+    if (feedback) {
+      var flip = $("send-card-flip");
+      flip.classList.remove("card-refreshed");
+      void flip.offsetWidth;
+      flip.classList.add("card-refreshed");
+      setTimeout(function () { flip.classList.remove("card-refreshed"); }, 520);
+    }
   }
   function renderTones() {
     $("tone-chips").innerHTML = L.TONES.map(function (t) {
@@ -357,14 +380,24 @@
       // reload or coming back tomorrow does not lose the words.
     }
     setMode(params.get("mode") === "custom" ? "custom" : "shuffle");
-    renderPreview(); updateCounter();
+    state.draftReady = true;
+    renderPreview(); updateCounter(); saveDraft();
     snow();
 
     $("mode-shuffle").addEventListener("click", function () { setMode("shuffle"); });
     $("mode-custom").addEventListener("click", function () { setMode("custom"); });
     $("send-shuffle-btn").addEventListener("click", function () {
-      shuffle();
-      if (window.CardAuth) window.CardAuth.promptOnce();
+      var btn = $("send-shuffle-btn");
+      btn.disabled = true;
+      btn.textContent = "Finding another…";
+      shuffle(true);
+      setTimeout(function () {
+        btn.disabled = false;
+        btn.textContent = "Show me another that fits";
+      }, reduced ? 180 : 520);
+      // No signup prompt here: it used to cover this button after the
+      // first shuffle. The account gate still appears when creating
+      // the card link.
     });
     function flip() { state.flipped = !state.flipped; renderPreview(); }
     $("send-flip-btn").addEventListener("click", flip);
@@ -372,19 +405,6 @@
     $("send-card-flip").addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
     });
-    function saveDraft() {
-      try {
-        localStorage.setItem("surprise_card_draft", JSON.stringify({
-          group: state.group, tone: state.tone,
-          recipientName: $("recipient-name").value,
-          senderName: $("sender-name").value,
-          memoryLine: $("memory-line").value,
-          headline: $("custom-headline").value,
-          message: $("custom-message").value,
-          savedAt: Date.now()
-        }));
-      } catch (e) {}
-    }
     window.addEventListener("surprise-preserve-draft", saveDraft);
     ["custom-headline", "custom-message", "recipient-name", "sender-name", "memory-line"].forEach(function (id) {
       $(id).addEventListener("input", function () {

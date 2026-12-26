@@ -1000,21 +1000,59 @@
       items: picked
     };
   }
+  // Shuffle-bag draw: every distinct headline/message for this
+  // occasion + group + tone is used once before the bag refills.
+  // Tone changes the weighted order (best fits tend to come first),
+  // but it can no longer shrink the pool to a single card and make
+  // "Show me another" repeat the same words forever.
+  var drawBags = {};
+  var lastDrawn = {};
+  function resetDrawBags() { drawBags = {}; lastDrawn = {}; }
+  function refillDrawBag(key, variants, tone, rand) {
+    var seen = {};
+    var entries = [];
+    variants.forEach(function (variant, i) {
+      var signature = variant[0] + "\n" + variant[1];
+      if (seen[signature]) return;
+      seen[signature] = true;
+      var score = tone ? toneScore(variant, tone) : 0;
+      // Exact tone tags score +6 in toneScore; keep that meaningful
+      // without excluding the rest of the library from the cycle.
+      var weight = tone ? 1 + (score * score) / 4 : 1;
+      entries.push({ i: i, key: Math.pow(Math.max(rand(), 1e-9), 1 / weight) });
+    });
+    entries.sort(function (a, b) { return b.key - a.key; });
+    drawBags[key] = entries.map(function (entry) { return entry.i; });
+    return drawBags[key];
+  }
   function drawCard(occasionId, groupId, products, opts) {
     opts = opts || {};
     var rand = opts.rand || Math.random;
     var occ = occasionById(occasionId);
     var group = groupById(groupId);
     var variants = CARDS[occ.id][group.id];
-    var candidates = variants.map(function(v,i){return i;});
-    if (opts.tone) {
-      var scored = candidates.map(function(i){return {i:i,score:toneScore(variants[i],opts.tone)};}).sort(function(a,b){return b.score-a.score;});
-      var best = scored[0] ? scored[0].score : 0;
-      candidates = scored.filter(function(x){return x.score >= Math.max(1,best-1);}).map(function(x){return x.i;});
-      if (!candidates.length) candidates = variants.map(function(v,i){return i;});
+    var tone = opts.tone ? toneById(opts.tone).id : "";
+    var bagKey = occ.id + "|" + group.id + "|" + (tone || "any");
+    var bag = drawBags[bagKey];
+    if (!bag || !bag.length) bag = refillDrawBag(bagKey, variants, tone, rand);
+    var avoid = opts.avoidIndex != null ? opts.avoidIndex : lastDrawn[bagKey];
+    if (variants.length > 1 && bag.length === 1 && bag[0] === avoid) {
+      bag = refillDrawBag(bagKey, variants, tone, rand);
     }
-    if (opts.avoidIndex != null && candidates.length > 1) candidates = candidates.filter(function(i){return i!==opts.avoidIndex;});
-    var idx = candidates[Math.floor(rand() * candidates.length)];
+    if (variants.length > 1 && bag.length > 1 && bag[0] === avoid) {
+      // Keep the avoided card in this cycle, just not immediately.
+      bag.push(bag.shift());
+      if (bag[0] === avoid) {
+        for (var swap = 1; swap < bag.length; swap++) {
+          if (bag[swap] !== avoid) {
+            var held = bag[0]; bag[0] = bag[swap]; bag[swap] = held;
+            break;
+          }
+        }
+      }
+    }
+    var idx = bag.shift();
+    lastDrawn[bagKey] = idx;
     var designIdx = opts.lockDesign && opts.current ? opts.current.designIndex : idx;
     var messageIdx = idx;
     var paletteIdx = occ.id === "boxing-day" ? [6, 7, 0, 3][designIdx % 4] : designIdx % PALETTES.length;
@@ -1105,7 +1143,7 @@
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, TONES: TONES, CARDS: CARDS,
     PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
     occasionById: occasionById, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
-    poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, toneById: toneById, toneScore: toneScore,
+    poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, resetDrawBags: resetDrawBags, toneById: toneById, toneScore: toneScore,
     formatCardDate: formatCardDate, downloadKeepsake: downloadKeepsake, savedCards: savedCards,
     saveCardLocally: saveCardLocally, removeSavedCard: removeSavedCard
   };
@@ -1241,6 +1279,7 @@
     }
     function draw(fresh) {
       if (!state.data) return;
+      var previousHeadline = state.card ? state.card.headline : "";
       state.card = drawCard(state.occasion, state.group, state.data.products, {
         avoidIndex: !fresh && state.card ? state.card.messageIndex : null,
         lockDesign: state.lockDesign && !fresh,
@@ -1250,6 +1289,16 @@
       if ($("edit-headline")) $("edit-headline").value = state.card.headline;
       if ($("edit-message")) $("edit-message").value = state.card.message;
       renderCard();
+      if (!fresh) {
+        var flip = $("card-flip");
+        flip.classList.remove("card-refreshed");
+        void flip.offsetWidth;
+        flip.classList.add("card-refreshed");
+        setTimeout(function () { flip.classList.remove("card-refreshed"); }, 520);
+        status(state.card.headline === previousHeadline
+          ? "New message found. Tap Flip to read inside."
+          : "New words that fit: " + state.card.headline);
+      }
     }
     function confetti() {
       if (reduced || (navigator.connection && navigator.connection.saveData)) return;
@@ -1354,8 +1403,17 @@
     }
 
     $("shuffle-btn").addEventListener("click", function () {
+      var btn = $("shuffle-btn");
+      var label = btn.querySelector(".btn-label") || btn;
+      btn.disabled = true;
+      label.textContent = "Finding another…";
       shuffle();
-      if (window.CardAuth) window.CardAuth.promptOnce();
+      setTimeout(function () {
+        btn.disabled = false;
+        label.textContent = "Find words that fit";
+      }, reduced ? 180 : 520);
+      // No signup prompt here: it used to cover the button after the
+      // first shuffle. The account gate still appears on send/share.
     });
     $("flip-btn").addEventListener("click", function () {
       state.flipped = !state.flipped; renderCard();

@@ -153,3 +153,9 @@ body.card-auth-open{overflow:hidden}
 .card-auth-forgot-row .btn{min-height:44px}
 
 .card-auth-modal [hidden]{display:none!important}
+
+/* Clear feedback that a shuffle really changed the card. */
+.card-flip.card-refreshed{animation:cardRefreshed .48s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes cardRefreshed{0%{transform:scale(.965) rotate(-1deg)}55%{transform:scale(1.018) rotate(.6deg)}100%{transform:scale(1) rotate(0)}}
+#shuffle-btn:disabled,#send-shuffle-btn:disabled{opacity:.72;cursor:wait}
+@media (prefers-reduced-motion: reduce){.card-flip.card-refreshed{animation:none}}
