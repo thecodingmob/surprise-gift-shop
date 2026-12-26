@@ -8,6 +8,10 @@
  ],
  "rewrites": [
   {
+   "source": "/reset-password",
+   "destination": "/reset-password.html"
+  },
+  {
    "source": "/send-christmas-card",
    "destination": "/send-christmas-card.html"
   },
@@ -186,6 +190,15 @@
   },
   {
    "source": "/send-boxing-day-card",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/reset-password",
    "headers": [
     {
      "key": "Cache-Control",

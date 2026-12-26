@@ -363,6 +363,12 @@
         '<div class="field"><label for="login-email">Admin email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
         '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
         '<button class="btn btn-wa btn-block" type="submit">Sign in as admin</button></form>' +
+        '<p class="dashboard-foot-actions"><button class="btn btn-ghost btn-small" type="button" id="forgot-toggle">Forgot password?</button></p>' +
+        '<form class="form-card" id="forgot-form" hidden><h2>Reset your password</h2>' +
+        '<p class="muted">Enter your account email and we will send you a link to choose a new password.</p>' +
+        '<div class="field"><label for="forgot-email">Email</label><input id="forgot-email" type="email" required autocomplete="email"></div>' +
+        '<button class="btn btn-rose btn-block" type="submit">Send reset link</button></form>' +
+        
         '<form class="form-card" id="admin-signup-form"><h2>Admin sign up</h2>' +
         '<p class="muted">Approved admin emails only.</p>' +
         '<div class="field"><label for="asu-email">Approved admin email</label><input id="asu-email" type="email" required autocomplete="email"></div>' +
@@ -375,6 +381,12 @@
         '<div class="field"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
         '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
         '<button class="btn btn-wa btn-block" type="submit">Log in</button></form>' +
+        '<p class="dashboard-foot-actions"><button class="btn btn-ghost btn-small" type="button" id="forgot-toggle">Forgot password?</button></p>' +
+        '<form class="form-card" id="forgot-form" hidden><h2>Reset your password</h2>' +
+        '<p class="muted">Enter your account email and we will send you a link to choose a new password.</p>' +
+        '<div class="field"><label for="forgot-email">Email</label><input id="forgot-email" type="email" required autocomplete="email"></div>' +
+        '<button class="btn btn-rose btn-block" type="submit">Send reset link</button></form>' +
+        
         '<form class="form-card" id="signup-form"><h2>Vendor sign up</h2>' +
         '<p class="muted">Shop goes live after admin approval. Claiming a shop? Use the exact email the admin set for you.</p>' +
         '<div class="field"><label for="su-business">Business name</label><input id="su-business" required maxlength="80"></div>' +
@@ -400,6 +412,33 @@
         .then(function () { state.notice = null; render(); })
         .catch(function (err) { notice("error", err.message); render(); });
     });
+    var forgotToggle = document.getElementById("forgot-toggle");
+    var forgotForm = document.getElementById("forgot-form");
+    if (forgotToggle && forgotForm) {
+      forgotToggle.addEventListener("click", function () {
+        forgotForm.hidden = !forgotForm.hidden;
+        if (!forgotForm.hidden) {
+          var fe = document.getElementById("forgot-email");
+          var le = document.getElementById("login-email");
+          if (fe && le && le.value) fe.value = le.value;
+          if (fe) fe.focus();
+        }
+      });
+      forgotForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var email = document.getElementById("forgot-email").value.trim();
+        if (state.mode !== "live") {
+          notice("success", "Demo mode has no email. Demo admin login is admin@surprise.test / surprise-admin.");
+          render(); return;
+        }
+        api("/api/auth", { method: "POST", body: JSON.stringify({ action: "request-reset", email: email }) })
+          .then(function (body) {
+            notice("success", body.message || "If an account exists for that email, a password reset link is on its way. Check your inbox and spam folder.");
+            render();
+          })
+          .catch(function (err) { notice("error", err.message); render(); });
+      });
+    }
     var adminSignup = document.getElementById("admin-signup-form");
     if (adminSignup) adminSignup.addEventListener("submit", function (e) {
       e.preventDefault();

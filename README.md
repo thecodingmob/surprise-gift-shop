@@ -141,3 +141,23 @@ bash scripts/bump-asset-version.sh <new-version>
 Use a fresh value each time (date plus a letter works, e.g. `20251226a`).
 Commit the changed HTML files with the asset change; Vercel then serves the
 new URLs and phones fetch the fresh files instead of stale cached copies.
+
+## Forgot password
+
+Card sender, vendor and admin logins all have a **Forgot password?**
+link. It emails a Supabase recovery link to
+`https://usesurprise.cv/reset-password`, where the user chooses a new
+password (one account works for cards, vendor shop and admin).
+
+One-time Supabase setup so the email link is allowed to land there:
+Supabase dashboard → project `surprise` → **Authentication → URL
+Configuration**:
+
+- **Site URL:** `https://usesurprise.cv`
+- **Redirect URLs:** add `https://usesurprise.cv/reset-password`
+  (and `https://www.usesurprise.cv/reset-password` if www is used)
+
+Without that allowlist entry Supabase refuses the redirect and no
+usable reset email arrives. The request endpoint always answers with
+the same generic message, whether or not the email has an account,
+so it cannot be used to check who is registered.

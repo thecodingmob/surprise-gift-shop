@@ -3,6 +3,7 @@ const {
   currentUser, authRequest, sessionFields, refreshSession, revokeSession,
   cleanText, cleanWhatsapp, slugify, mapVendor, mapProduct, mapCombo
 } = require("./_lib");
+const { handlePasswordReset } = require("./_password-reset");
 
 async function dashboardDb(user) {
   if (user.role === "admin") {
@@ -69,6 +70,7 @@ module.exports = async (req, res) => {
       await revokeSession(header.replace(/^Bearer\s+/i, ""));
       return send(res, 200, { ok: true });
     }
+    if (await handlePasswordReset(body, req, res)) return;
     const email = cleanText(body.email, 160).toLowerCase();
     const password = String(body.password || "");
     const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";

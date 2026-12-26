@@ -8,6 +8,7 @@ const {
   ADMIN_EMAILS, configured, send, readBody, rateLimited, currentUser,
   authRequest, sessionFields, refreshSession, revokeSession, cleanText
 } = require("./_lib");
+const { handlePasswordReset } = require("./_password-reset");
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -69,6 +70,7 @@ module.exports = async (req, res) => {
       await revokeSession(header.replace(/^Bearer\s+/i, ""));
       return send(res, 200, { ok: true });
     }
+    if (await handlePasswordReset(body, req, res)) return;
     if (rateLimited("card-auth:" + ip + ":" + emailKey, 20, 10 * 60 * 1000) ||
         rateLimited("card-auth-ip:" + ip, 300, 10 * 60 * 1000)) {
       return send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });

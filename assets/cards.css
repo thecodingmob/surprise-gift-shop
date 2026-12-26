@@ -148,3 +148,8 @@ body.card-auth-open{overflow:hidden}
 .my-card-meta{color:var(--muted);font-size:.9rem}
 .my-card-actions{display:flex;flex-wrap:wrap;gap:8px}
 #card-delete-modal[hidden]{display:none}
+
+.card-auth-forgot-row{text-align:right;margin:2px 0 10px}
+.card-auth-forgot-row .btn{min-height:44px}
+
+.card-auth-modal [hidden]{display:none!important}

@@ -198,7 +198,11 @@
       '<input id="card-auth-password" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>' +
       '<div class="notice error" id="card-auth-error" hidden></div>' +
       '<div class="notice ok" id="card-auth-ok" hidden></div>' +
+      '<p class="card-auth-forgot-row" data-forgot-row hidden>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-auth-forgot>Forgot password?</button></p>' +
       '<button type="submit" class="btn btn-rose btn-block" id="card-auth-submit" style="min-height:52px">Create free account</button>' +
+      '<p class="card-auth-forgot-row" data-back-row hidden>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-auth-back>Back to log in</button></p>' +
       '<p class="privacy-note">Free forever for cards. No shop needed. ' +
       'Already have a vendor or admin account? Log in with the same email and password.</p>' +
       "</form></div>";
@@ -210,6 +214,8 @@
       btn.addEventListener("click", function () { setTab(btn.getAttribute("data-auth-tab")); });
     });
     modal.querySelector("#card-auth-form").addEventListener("submit", submit);
+    modal.querySelector("[data-auth-forgot]").addEventListener("click", function () { setTab("forgot"); });
+    modal.querySelector("[data-auth-back]").addEventListener("click", function () { setTab("login"); });
     modal.addEventListener("keydown", function (e) {
       if (e.key === "Escape") close();
       if (e.key === "Tab") trapTab(e);
@@ -225,19 +231,31 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
   function setTab(tab) {
+    if (tab !== "signup" && tab !== "login" && tab !== "forgot") tab = "signup";
     modal.setAttribute("data-tab", tab);
     Array.prototype.forEach.call(modal.querySelectorAll("[data-auth-tab]"), function (btn) {
       var active = btn.getAttribute("data-auth-tab") === tab;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
+    modal.querySelector(".card-auth-tabs").hidden = tab === "forgot";
     modal.querySelector("[data-name-field]").hidden = tab !== "signup";
+    modal.querySelector("#card-auth-password").closest(".field").hidden = tab === "forgot";
+    modal.querySelector("[data-forgot-row]").hidden = tab !== "login";
+    modal.querySelector("[data-back-row]").hidden = tab !== "forgot";
     modal.querySelector("#card-auth-password").autocomplete = tab === "signup" ? "new-password" : "current-password";
-    modal.querySelector("#card-auth-submit").textContent = tab === "signup" ? "Create free account" : "Log in";
-    modal.querySelector("#card-auth-title").textContent = tab === "signup"
-      ? "Create your free account to send this card"
-      : "Welcome back, log in to send your card";
+    modal.querySelector("#card-auth-submit").textContent =
+      tab === "signup" ? "Create free account" :
+      tab === "forgot" ? "Send reset link" : "Log in";
+    modal.querySelector("#card-auth-title").textContent =
+      tab === "signup" ? "Create your free account to send this card" :
+      tab === "forgot" ? "Reset your password" :
+      "Welcome back, log in to send your card";
+    modal.querySelector(".card-auth-benefit").textContent = tab === "forgot"
+      ? "Enter your account email and we will send you a link to choose a new password."
+      : "Send your card with one link and track when it is opened. Your email is never shown to the recipient.";
     showError("");
+    showOk("");
   }
   function showError(text) {
     var el = modal.querySelector("#card-auth-error");
@@ -253,13 +271,13 @@
     buildModal();
     if (action) pending = action;
     lastFocus = document.activeElement;
-    setTab(tab === "login" ? "login" : "signup");
+    setTab(tab === "login" || tab === "forgot" ? tab : "signup");
     showOk("");
     var emailInput = modal.querySelector("#card-auth-email");
     if (!emailInput.value && lastEmail()) emailInput.value = lastEmail();
     modal.hidden = false;
     document.body.classList.add("card-auth-open");
-    var first = modal.querySelector(tab === "login" ? "#card-auth-email" : "#card-auth-name");
+    var first = modal.querySelector(tab === "signup" ? "#card-auth-name" : "#card-auth-email");
     setTimeout(function () { first.focus(); }, 30);
   }
   function close() {
@@ -272,18 +290,19 @@
     e.preventDefault();
     var tab = modal.getAttribute("data-tab") || "signup";
     var payload = {
-      action: tab === "signup" ? "sender-signup" : "sender-login",
+      action: tab === "signup" ? "sender-signup" : tab === "forgot" ? "request-reset" : "sender-login",
       name: modal.querySelector("#card-auth-name").value.trim(),
       email: modal.querySelector("#card-auth-email").value.trim(),
       password: modal.querySelector("#card-auth-password").value
     };
     if (tab === "signup" && !payload.name) return showError("Add your name so your person knows who sent the card.");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email)) return showError("Enter a valid email address.");
-    if (payload.password.length < 8) return showError("Password must be at least 8 characters.");
+    if (tab !== "forgot" && payload.password.length < 8) return showError("Password must be at least 8 characters.");
     showError("");
     var btn = modal.querySelector("#card-auth-submit");
     btn.disabled = true;
-    btn.textContent = tab === "signup" ? "Creating your account…" : "Logging you in…";
+    btn.textContent = tab === "signup" ? "Creating your account…" :
+      tab === "forgot" ? "Sending reset link…" : "Logging you in…";
     fetch("/api/card-auth", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -294,6 +313,10 @@
         return body;
       });
     }).then(function (body) {
+      if (tab === "forgot") {
+        showOk(body.message || "If an account exists for that email, a password reset link is on its way. Check your inbox and spam folder.");
+        return;
+      }
       if (!body.token) {
         showOk(body.message || "Check your email to confirm your account, then log in.");
         setTab("login");
@@ -312,7 +335,9 @@
       showError(err.message);
     }).then(function () {
       btn.disabled = false;
-      btn.textContent = (modal.getAttribute("data-tab") === "login") ? "Log in" : "Create free account";
+      var nowTab = modal.getAttribute("data-tab");
+      btn.textContent = nowTab === "login" ? "Log in" :
+        nowTab === "forgot" ? "Send reset link" : "Create free account";
     });
   }
 
@@ -381,8 +406,8 @@
   document.addEventListener("DOMContentLoaded", function () {
     renderBars();
     var params = new URLSearchParams(location.search);
-    if (!user() && (params.get("signup") === "1" || params.get("login") === "1")) {
-      open(params.get("login") === "1" ? "login" : "signup");
+    if (!user() && (params.get("signup") === "1" || params.get("login") === "1" || params.get("forgot") === "1")) {
+      open(params.get("forgot") === "1" ? "forgot" : params.get("login") === "1" ? "login" : "signup");
     }
     // Legacy sessions (access token only, already expired) are
     // cleared immediately so the signed-in chip never lies, and the

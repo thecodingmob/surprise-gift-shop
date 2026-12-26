@@ -172,6 +172,43 @@ async function refreshSession(refreshToken) {
 // global scope, which revokes refresh tokens on every device and
 // was signing people out elsewhere. scope=local ends only the
 // session belonging to this access token.
+const RESET_REDIRECT_URL = "https://usesurprise.cv/reset-password";
+const RESET_GENERIC_MESSAGE = "If an account exists for that email, a password reset link is on its way. Check your inbox and spam folder.";
+
+// Ask Supabase to email a recovery link. Callers always answer with
+// the generic message so this endpoint cannot be used to discover
+// whether an email has an account.
+async function requestPasswordReset(email) {
+  return authRequest(
+    "/auth/v1/recover?redirect_to=" + encodeURIComponent(RESET_REDIRECT_URL),
+    { email }
+  );
+}
+
+// Exchange the token Supabase puts in the recovery email link for a
+// short-lived session. Supports the token_hash form (verify OTP) and
+// a PKCE auth code when one is present.
+async function exchangeRecoveryToken(body) {
+  body = body || {};
+  if (body.tokenHash) {
+    return authRequest("/auth/v1/verify", {
+      type: "recovery",
+      token_hash: cleanText(body.tokenHash, 2000)
+    });
+  }
+  if (body.code) {
+    return authRequest("/auth/v1/token?grant_type=pkce", {
+      auth_code: cleanText(body.code, 2000),
+      code_verifier: cleanText(body.codeVerifier, 500)
+    });
+  }
+  return null;
+}
+
+async function resetPasswordWithToken(accessToken, password) {
+  return authRequest("/auth/v1/user", { password }, accessToken, "PUT");
+}
+
 async function revokeSession(accessToken) {
   if (!accessToken) return;
   try { await authRequest("/auth/v1/logout?scope=local", null, accessToken); } catch (e) { /* already expired/revoked */ }
@@ -239,6 +276,8 @@ function mapCombo(row) {
 module.exports = {
   SUPABASE_URL, SERVICE_KEY, ADMIN_EMAILS, configured, send, readBody,
   rateLimited, supa, currentUser, authRequest, sessionFields,
-  refreshSession, revokeSession, cleanText, cleanWhatsapp, slugify,
+  refreshSession, revokeSession, requestPasswordReset,
+  exchangeRecoveryToken, resetPasswordWithToken,
+  RESET_REDIRECT_URL, RESET_GENERIC_MESSAGE, cleanText, cleanWhatsapp, slugify,
   validImage, mapVendor, mapPublicVendor, mapProduct, mapCombo
 };
