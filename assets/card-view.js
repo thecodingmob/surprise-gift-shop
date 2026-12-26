@@ -27,6 +27,7 @@
   function groupLabel(id) {
     return L ? L.groupById(id).label : "someone special";
   }
+  function isGroupCard(card) { return !!(L && card && L.isWhatsAppGroup(card.group)); }
   function occasionLabel(card) {
     return L ? L.occasionById(card && card.occasion).label : "Christmas";
   }
@@ -48,6 +49,7 @@
     $("view-inside-headline").textContent = card.headline;
     $("view-card-message").textContent = card.message;
     $("view-card-memory").hidden = !card.memoryLine;
+    if ($("view-memory-display-label")) $("view-memory-display-label").textContent = isGroupCard(card) ? "A memory this group shares" : "A memory only we know";
     $("view-memory-text").textContent = card.memoryLine ? "\u201C" + card.memoryLine + "\u201D" : "";
     var dateText = L ? L.formatCardDate(card.createdAt) : "";
     $("view-card-date").textContent = dateText;
@@ -63,9 +65,11 @@
     $("envelope-title").textContent = card.recipientName
       ? "A " + occasionLabel(card) + " card for " + card.recipientName
       : "A " + occasionLabel(card) + " card for you";
-    $("envelope-sub").textContent = card.senderName
-      ? card.senderName + " made this for you on Surprise!!"
-      : "Someone made this for you on Surprise!!";
+    $("envelope-sub").textContent = isGroupCard(card)
+      ? (card.senderName ? card.senderName + " made this for your WhatsApp group on Surprise!!" : "Someone made this for your WhatsApp group on Surprise!!")
+      : (card.senderName
+        ? card.senderName + " made this for you on Surprise!!"
+        : "Someone made this for you on Surprise!!");
     $("view-status").hidden = true;
     $("envelope").hidden = false;
   }
@@ -156,10 +160,16 @@
       return;
     }
     note.hidden = true;
-    $("reaction-title").textContent = card.senderName
-      ? "Let " + card.senderName + " know you loved it"
-      : "Let them know you loved it";
-    if (!$("reaction-name").value) $("reaction-name").value = card.recipientName || "";
+    $("reaction-title").textContent = isGroupCard(card)
+      ? "Let " + (card.senderName || "the sender") + " know the group loved it"
+      : (card.senderName
+        ? "Let " + card.senderName + " know you loved it"
+        : "Let them know you loved it");
+    if ($("reaction-name-label")) $("reaction-name-label").innerHTML = isGroupCard(card)
+      ? "Your name, as group representative <span>(optional)</span>"
+      : "Your name <span>(optional)</span>";
+    $("reaction-name").placeholder = isGroupCard(card) ? "e.g. Adaeze, class rep" : "";
+    if (!$("reaction-name").value && !isGroupCard(card)) $("reaction-name").value = card.recipientName || "";
     try {
       var saved = JSON.parse(localStorage.getItem(reactionKey()) || "null");
       if (saved) {
@@ -342,6 +352,7 @@
         memoryLine: currentCard.memoryLine, recipientName: currentCard.recipientName,
         senderName: currentCard.senderName, palette: paletteFor(currentCard.palette),
         motif: currentCard.motif, createdAt: currentCard.createdAt,
+        memoryLabel: isGroupCard(currentCard) ? "A memory this group shares" : "A memory only we know",
         occasionLabel: occasionLabel(currentCard) + " card"
       });
       $("view-save-status").textContent = "Keepsake image saving to your downloads. Keep it in your gallery.";

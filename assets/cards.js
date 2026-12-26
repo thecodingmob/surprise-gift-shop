@@ -1,6 +1,6 @@
 // Surprise!! Occasion Cards Shuffle.
-// Pick an occasion, pick who it is for (17 groups from Bestie to
-// Uncles, Aunties, Pastor and Neighbours), find greeting card words, flip to read the
+// Pick an occasion, pick who it is for (people plus WhatsApp groups
+// like Tech Group and School Class Group), find greeting card words, flip to read the
 // inside message, then send it free with an account.
 // Prices are never invented: a combo total shows only when every
 // suggested item is priced by the vendor.
@@ -82,6 +82,56 @@
       ids: ["p42", "p40", "p09", "p13", "p28"],
       keywords: ["teddy", "blender", "spray", "beanie"],
       comboNames: ["Good Neighbour Pack", "Street Family Mix", "Next Door Blessings", "Compound Love Pack"] },
+    { id: "tech-group", label: "Tech Group", emoji: "💻", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. Naija Devs Circle",
+      ids: ["p23", "p24", "p21", "p41", "p18", "p16"],
+      keywords: ["smartwatch", "ring light", "turbo", "flask", "fan", "tumbler"],
+      comboNames: ["For The Tech Group", "No Lag Crew Pack", "Builders Circle Mix", "Ship It Surprise"] },
+    { id: "school-class-group", label: "School Class Group", emoji: "🎓", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. SS3 Class of 2026",
+      ids: ["p16", "p17", "p28", "p20", "p03", "p19"],
+      keywords: ["tumbler", "beanie", "patches", "fan"],
+      comboNames: ["For The Class Group", "Class Memories Pack", "School Family Mix", "No Dulling Class"] },
+    { id: "family-group", label: "Family Group", emoji: "👨‍👩‍👧‍👦", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. The Adeyemi Family",
+      ids: ["p35", "p41", "p40", "p42", "p09"],
+      keywords: ["luggage", "flask", "blender", "teddy", "spray"],
+      comboNames: ["For The Family Group", "Our People Pack", "Home Is Us Mix", "Family Love Bundle"] },
+    { id: "church-group", label: "Church Group", emoji: "⛪", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. Grace Chapel Youth",
+      ids: ["p41", "p42", "p09", "p15"],
+      keywords: ["flask", "teddy", "spray"],
+      comboNames: ["For The Church Family", "Grace And Favour Pack", "Fellowship Mix", "Blessings Bundle"] },
+    { id: "office-team", label: "Office Team", emoji: "🧑‍💼", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. Sales Team",
+      ids: ["p41", "p16", "p18", "p23", "p10"],
+      keywords: ["flask", "tumbler", "fan", "smartwatch", "spray"],
+      comboNames: ["For The Office Team", "Team Wins Pack", "Work Family Mix", "No Wahala Office"] },
+    { id: "study-group", label: "Study Group", emoji: "📚", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. WAEC Study Circle",
+      ids: ["p16", "p41", "p18", "p29", "p28"],
+      keywords: ["tumbler", "flask", "fan", "beanie"],
+      comboNames: ["For The Study Group", "Brain Work Pack", "We Go Pass Mix", "Focus Crew Bundle"] },
+    { id: "alumni-group", label: "Alumni Group", emoji: "🏫", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. Class of 2018 Alumni",
+      ids: ["p30", "p16", "p27", "p10", "p42"],
+      keywords: ["jersey", "tumbler", "sunglasses", "spray", "teddy"],
+      comboNames: ["For The Alumni Group", "Old School Memories", "Class Forever Pack", "Reunion Mix"] },
+    { id: "community-group", label: "Community Group", emoji: "🤲", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. Ado Youth Forum",
+      ids: ["p42", "p40", "p09", "p28", "p13"],
+      keywords: ["teddy", "blender", "spray", "beanie"],
+      comboNames: ["For Our Community", "Together We Rise Pack", "Neighbourhood Love Mix", "Community Blessings"] },
+    { id: "sports-group", label: "Football / Sports Group", emoji: "⚽", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. Saturday Football Crew",
+      ids: ["p30", "p41", "p10", "p19", "p16"],
+      keywords: ["jersey", "flask", "spray", "fan", "tumbler"],
+      comboNames: ["For The Sports Crew", "Match Day Pack", "Team Spirit Mix", "Champions Bundle"] },
+    { id: "business-group", label: "Business Group", emoji: "📈", section: "WhatsApp groups", whatsappGroup: true,
+      namePlaceholder: "e.g. Ado Business Connect",
+      ids: ["p41", "p23", "p06", "p16", "p02"],
+      keywords: ["flask", "smartwatch", "perfume", "tumbler", "necklace"],
+      comboNames: ["For The Business Group", "Growth Circle Pack", "Money With Peace Mix", "Builders Bundle"] },
     { id: "others", label: "Others", emoji: "🎁", section: "Respect & work",
       ids: ["p42", "p09", "p01", "p28", "p08", "p20", "p17", "p13"],
       keywords: ["teddy", "spray", "bracelet", "beanie", "patches", "tumbler"],
@@ -693,17 +743,217 @@
   // least 35 words, warm and respectful where the group calls for it.
   var EXTRA_VOICE = {"friends": {"address": ["my person", "my friend", "partner in crime"], "tones": ["grateful", "funny"], "heart": ["Some friendships quietly become family, and yours has done exactly that in my life without any noise or announcement.", "You have laughed with me in good times and stood close in the hard ones, and I have never forgotten either."], "closer": ["Thank you for always showing up. I pray life shows up for you in big, beautiful ways too.", "No wahala between us, ever. I am proud of you and I will always be in your corner."]}, "lovers": {"address": ["my love", "my darling", "my heartbeat"], "tones": ["romantic", "warm"], "heart": ["Loving you has taught my heart a softer language, one made of patience, laughter, prayer and choosing each other daily.", "Every ordinary day feels a little more golden because your love is woven quietly through the middle of it."], "closer": ["I will keep loving you with intention, in words and in action, for as long as God gives us breath.", "You are my peace and my favourite answered prayer. Thank you for making love feel safe and sweet."]}, "tech-bro": {"address": ["big man", "boss", "tech bro"], "tones": ["proud", "funny"], "heart": ["Behind every late night, every deadline and every quiet sacrifice, I see a man building something that will outlive the struggle.", "Your consistency is inspiring, even on the days nobody claps for you or sees how much you carry."], "closer": ["Keep going, but rest when you need to. Your soft life season is loading, and I am proud of you.", "More open doors, more honour, more money with peace of mind. I dey your corner always, big man."]}, "family": {"address": ["dear family", "my people", "heart of home"], "tones": ["grateful", "warm"], "heart": ["Family is the first place love taught me its name, and every sacrifice made for this home still speaks loudly.", "Through distance, busy seasons and changing times, the bond we share remains one of God's kindest gifts to me."], "closer": ["May God keep this family in unity, health and long life. I love you all more than words can carry.", "Home will always be where your love is. Thank you for prayers, covering and a place to belong."]}, "others": {"address": ["dear one", "friend", "special one"], "tones": ["warm", "grateful"], "heart": ["Sometimes a person crosses your path and leaves warmth behind without even knowing how much it mattered to others.", "Your presence carries a quiet goodness, and people around you are better for the kindness you give so freely."], "closer": ["May life repay your goodness openly, with health, peace and people who celebrate you the way you deserve.", "Wishing you beautiful days ahead and reasons to smile from your heart. You are appreciated more than you know."]}, "bestie": {"address": ["bestie", "my bestie", "my forever person"], "tones": ["warm", "funny", "grateful"], "heart": ["Bestie, you know my stories before I finish telling them, and you have loved me through every version of myself.", "You are my emergency contact for laughter, tears, gist and prayer, and life simply makes more sense with you in it.", "Some people are friends, but you are family I got to choose, and choosing you remains one of my best decisions."], "closer": ["Thank you for being my safe place and my loudest cheerleader. Besties for life, no negotiation, no expiry date.", "May your own dreams locate you quickly. I will be front row, screaming your name when they do, bestie.", "I appreciate you deeply, today and always. Whatever life brings, we face it together, side by side, heart to heart."]}, "parents": {"address": ["Mummy and Daddy", "my dear parents", "my first heroes"], "tones": ["grateful", "warm", "proud"], "heart": ["Mummy and Daddy, your sacrifices built the ground I stand on today, including the ones you made silently so we would not worry.", "Your prayers have carried me through seasons I did not even understand, and your love remains my safest covering on earth.", "Everything good in me has your fingerprints on it, from your discipline to your kindness to your unshakeable faith in God."], "closer": ["May God reward you openly, keep you in health and long life, and let you enjoy the fruits of your labour.", "Thank you for loving us with everything you had. I honour you today and I will keep making you proud.", "I pray your latter days are sweeter than the former, filled with peace, honour, laughter and answered prayers."]}, "siblings": {"address": ["my sibling", "my own blood", "partner in crime"], "tones": ["warm", "funny", "proud"], "heart": ["Growing up with you gave me a built in friend, a rival for the last piece of meat, and a witness to my whole story.", "We may argue like it is our full time job, but nobody should ever try you, because my blood will always defend you.", "You know where all the family stories are buried, and somehow you still choose to love me through every chapter."], "closer": ["I am proud of the person you are becoming. May life favour you loudly and keep us close for life.", "Same house, same blood, same team forever. Thank you for being my person since day one, no wahala.", "May God bless your hustle, guard your heart and give you wins worth celebrating together as a family."]}, "uncles": {"address": ["Uncle", "my dear Uncle", "Uncle mi"], "tones": ["grateful", "warm", "proud"], "heart": ["Uncle, your guidance, jokes and timely support have carried this family more times than people may ever fully know or say.", "You have been a father figure, a protector and a steady voice of wisdom, and I honour the place you hold in our lives.", "Sir, the respect I have for you is deep, because you show up for family with strength, humour and a generous heart."], "closer": ["May God bless you with long life, good health and honour, and reward every seed you have sown into this family.", "Thank you for standing for us, Uncle. I pray your own children and dreams rise and make you proud.", "We celebrate you today, sir. May favour locate you, may peace guard your home, and may your strength never fail."]}, "aunties": {"address": ["Aunty", "my dear Aunty", "Aunty mi"], "tones": ["grateful", "warm", "proud"], "heart": ["Aunty, your love has a way of making everybody feel covered, fed, prayed for and remembered, all at the same time.", "You are grace, strength and softness in one person, and this family is warmer because your heart is in it.", "Ma, your advice, your laughter and your open door have blessed more lives than you may ever count or imagine."], "closer": ["May God honour you openly, keep you in health and long life, and fill your home with the joy you give others.", "Thank you for mothering us in your own beautiful way, Aunty. I pray soft life finds you and stays with you.", "We celebrate you today, ma. May your prayers return to you as testimonies, and may your strength be renewed daily."]}, "relatives": {"address": ["my dear relative", "family", "my own person"], "tones": ["warm", "grateful", "proud"], "heart": ["Family ties are a gift we did not choose, yet I am grateful that life connected my story to yours in this way.", "Even when distance and busy seasons keep us apart, knowing we share blood and history still means something deep to me.", "Our family story has many chapters, and your place in it matters, in the laughter, the lessons and the love we share."], "closer": ["May God keep you and your household in peace, health and favour, and may we gather more often for joy, not only emergencies.", "Wishing you open doors and quiet victories. Family is family, and I am glad you are part of mine.", "May love, unity and long life follow our whole family tree, and may your own branch flourish beautifully this year."]}, "grandparents": {"address": ["Grandma and Grandpa", "our dear grandparents", "my dear grandparents"], "tones": ["grateful", "warm", "proud"], "heart": ["Your lives are living history, full of prayers, sacrifices and stories that still teach this family how to stand strong.", "The love you poured into generations before us is the reason many of us can dream, pray and hope today.", "Every wrinkle carries wisdom, every prayer you whisper still covers us, and your presence is a blessing we never take lightly."], "closer": ["May God keep you in health, peace and long life, surrounded by children and grandchildren who honour you well.", "Thank you for your prayers and your legacy. We pray your days are gentle, joyful and full of honour.", "We celebrate you today with full hearts. May your latter years be sweet, and may your blessings speak for generations."]}, "cousins": {"address": ["cousin", "my cousin", "cousin mi"], "tones": ["funny", "warm", "proud"], "heart": ["Cousin, you are the family member who doubles as a friend, and every gathering is louder and better when you arrive.", "We grew up sharing secrets, snacks and family gist, and that bond still feels like one of life's sweetest gifts.", "You understand the family madness from the inside, which is exactly why laughing with you heals something in me."], "closer": ["May your wins come loudly this year, cousin. I will be there celebrating like it is my own testimony.", "Cousins for life, no dulling. Thank you for the laughter, the loyalty and the memories we keep making together.", "I am proud of you and rooting for you always. May favour, money and peace of mind locate you quickly."]}, "mentor-boss": {"address": ["my mentor", "Boss", "sir and ma"], "tones": ["grateful", "proud", "warm"], "heart": ["Your guidance has shaped how I think, work and carry myself, and I do not take that investment in me lightly.", "You corrected me with wisdom, opened doors with generosity and believed in my growth before the results were visible to anyone.", "Leadership looks good on you because you lead with excellence and humanity, and working under you has stretched me in the best ways."], "closer": ["Thank you for pouring into me. May God honour your labour, expand your influence and reward you openly in due season.", "I pray for greater wisdom, health and open doors for you, and I hope to make your investment in me proud.", "With gratitude and respect, I celebrate you today. May your own dreams receive the same support you give others."]}, "pastor": {"address": ["Pastor", "my dear Pastor", "sir and ma"], "tones": ["grateful", "warm", "proud"], "heart": ["Pastor, your prayers, teaching and quiet sacrifices have strengthened my faith and steadied my life in seasons I could not explain.", "You shepherd people with patience and truth, and many of us are standing today because you refused to give up on us.", "Your words have corrected, comforted and redirected me more times than you know, and I honour the grace of God on your life."], "closer": ["May God renew your strength, bless your family and reward every hidden labour with open testimonies and lasting fruit.", "Thank you for standing in the gap for us. I pray fresh oil, long life and peace over you and your household.", "With honour and gratitude, I celebrate you today. May the God you serve honour you before men in beautiful ways."]}, "colleagues": {"address": ["my colleague", "team", "work family"], "tones": ["warm", "proud", "grateful"], "heart": ["Work is easier and days are lighter because of colleagues like you who bring competence, kindness and good energy to the team.", "I appreciate how you show up, share knowledge and keep things moving even when deadlines are doing the most.", "Beyond the tasks and meetings, your presence has made this workplace feel a little more human and a lot more bearable."], "closer": ["Wishing you growth, recognition and wins that match your effort. Thank you for being a great person to work with.", "May your career open up beautifully this year, with favour, good health and people who value what you bring.", "Cheers to more collaboration and less wahala. I am glad our paths crossed in this season of work and life."]}, "neighbours": {"address": ["my good neighbour", "neighbour", "next door family"], "tones": ["warm", "grateful", "funny"], "heart": ["A good neighbour is a quiet blessing, and your kindness, greetings and watchful presence make this street feel safer and warmer.", "Thank you for the small things that are never really small, the check ins, the help and the peace you bring around here.", "Living near people with good hearts is a gift, and I do not take the harmony we share for granted at all."], "closer": ["May God bless your home with peace, health and provision, and reward the kindness you show this neighbourhood daily.", "Wishing you and your household beautiful days ahead. Thank you for being the kind of neighbour everybody prays for.", "May favour locate your family, may your doors open to good news, and may our street keep knowing peace."]}};
   var OCCASION_WISHES = {"boxing-day": {"head": ["Happy Boxing Day, {a}", "Boxing Day blessings, {a}", "Unwrap some love, {a}"], "wish": ["After all the Christmas rush, I pray today gives you real rest, warm leftovers, easy laughter and time with people who make your heart feel at home.", "Boxing Day is for gratitude after the celebration, so thank you for every gift of love, prayer, food and kindness you shared with us this season.", "May today unwrap fresh joy for you, with family visits, generous hearts, sweet memories and a gentle reminder that you are deeply loved and appreciated."]}, "christmas": {"head": ["Merry Christmas, {a}", "Season greetings, {a}", "Christmas blessings, {a}"], "wish": ["This Christmas, I pray your home is filled with peace, good food, sincere laughter and the warmth of people who truly love you.", "May the joy of this season rest your heart, answer quiet prayers and remind you that better days are truly coming.", "I pray light finds every corner of your life this Christmas, bringing healing, favour and reasons to dance with gratitude."]}, "birthday": {"head": ["Happy birthday, {a}", "Birthday blessings, {a}", "Cheers to you, {a}"], "wish": ["On your birthday, I pray this new year of your life brings health, favour, open doors and joy that does not need announcement.", "May this next chapter reward your quiet efforts, surprise you with goodness and surround you with people who celebrate you well.", "I pray long life, peace of mind and beautiful testimonies follow you into this new age, today and every day after."]}, "anniversary": {"head": ["Happy anniversary, {a}", "Cheers to love, {a}", "Anniversary blessings, {a}"], "wish": ["This anniversary is proof that love, patience and grace can build something beautiful that time only makes stronger and sweeter.", "May the years ahead bring deeper laughter, fresh romance, answered prayers and a home that keeps knowing peace and plenty.", "I celebrate the commitment, friendship and tenderness in this union, and I pray God keeps renewing your love daily."]}, "new-year": {"head": ["Happy New Year, {a}", "New Year blessings, {a}", "Cheers to a fresh start, {a}"], "wish": ["This new year, I pray doors open with ease, your health stays strong and your efforts finally meet the honour they deserve.", "May the months ahead bring clarity, favour, good news and the courage to walk boldly into everything God has prepared for you.", "I pray this year is kinder, richer and more peaceful, with testimonies that make last year's tears make sense at last."]}, "congratulations": {"head": ["Congratulations, {a}", "You did it, {a}", "Big congratulations, {a}"], "wish": ["This win did not happen by luck alone, it carries your discipline, prayers and persistence, and it deserves to be celebrated loudly.", "I am so proud of how far you have come, and I pray this breakthrough is only the beginning of greater open doors.", "May this achievement bring honour, fresh opportunities and the confidence to aim even higher in the seasons ahead of you."]}, "thank-you": {"head": ["Thank you, {a}", "With gratitude, {a}", "I appreciate you, {a}"], "wish": ["Thank you for the help, prayers, patience and kindness you gave when it truly mattered, even when nobody was watching or clapping.", "Your support made a hard season lighter, and I carry that gratitude with me more deeply than these words can fully express.", "May God repay you openly for every seed of kindness you sowed into my life, in health, favour and answered prayers."]}, "just-because": {"head": ["Just because, {a}", "Thinking of you, {a}", "A small surprise for you, {a}"], "wish": ["No occasion and no big announcement, just a reminder that you are valued, prayed for and appreciated more than you know.", "You crossed my mind today, and I wanted your heart to receive a little warmth, encouragement and sincere good wishes from me.", "May something good find you soon, make you smile from your heart and remind you that your story still has beautiful pages."]}};
+  // WhatsApp groups speak in plural voice: admins, members, shared
+  // gist, group memories and everybody celebrating together.
+  var WHATSAPP_VOICE = {
+    "tech-group": {
+      address: ["tech family", "builders", "my tech people"], tones: ["proud", "funny", "grateful"],
+      heart: [
+        "This tech group has carried late night debugging, job links, honest reviews and the kind of encouragement that keeps builders building when motivation is low.",
+        "From shared resources to quick answers and loud celebrations for every small win, this group proves that nobody has to grow in tech alone.",
+        "Admins and members alike have made this space useful, funny and safe for questions, and that culture is worth celebrating properly together."
+      ],
+      closer: [
+        "May our laptops stay charged, our code ship cleanly and our soft life season arrive with money and peace of mind.",
+        "More open doors, remote roles, clients and honour for everybody here. We rise together, and nobody gets left behind in this group.",
+        "Thank you all for the knowledge and ginger. May the next level locate every member, one beautiful testimony after another."
+      ]
+    },
+    "school-class-group": {
+      address: ["class family", "my classmates", "school family"], tones: ["warm", "funny", "proud"],
+      heart: [
+        "This class group holds our jokes, old photos, assignment reminders and memories that still make us laugh like we are back in the classroom together.",
+        "Through exams, punishments, celebrations and plenty gist, we became more than classmates, we became a small family with a shared story.",
+        "Admins keep this group alive, members keep the laughter coming, and every reunion message reminds us how special those school days were."
+      ],
+      closer: [
+        "May every classmate win in life, and may our next reunion be full of good news, fine pictures and genuine joy.",
+        "Class family for life, no dulling. Thank you all for the memories, the loyalty and the love that distance cannot finish.",
+        "I pray favour, health and open doors for everybody here, and may we keep celebrating one another for many years."
+      ]
+    },
+    "family-group": {
+      address: ["family", "my people", "dear family group"], tones: ["grateful", "warm", "proud"],
+      heart: [
+        "This family group keeps us close across distance, with prayers, announcements, old pictures and the kind of love that always finds its way home.",
+        "Through celebrations and difficult seasons, this family has shown up for one another with food, money, advice, laughter and covering prayers.",
+        "Admins and elders keep order here, younger ones bring the energy, and together we carry a family name and story worth honouring."
+      ],
+      closer: [
+        "May God keep this family in unity, health and long life, and may we gather more often for joy than emergencies.",
+        "Thank you all for love that never expires. May every household here know peace, provision and beautiful answered prayers.",
+        "Our family tree will flourish in every branch. I love and appreciate every one of you, today and always."
+      ]
+    },
+    "church-group": {
+      address: ["church family", "beloved family", "fellowship family"], tones: ["grateful", "warm", "proud"],
+      heart: [
+        "This church group has carried prayers, testimonies, service reminders and encouragement that strengthened many of us in seasons nobody else fully understood.",
+        "From workers to members, this fellowship shows what love looks like when people pray, serve, give and stand with one another faithfully.",
+        "Admins keep us informed, intercessors keep us covered, and every testimony shared here reminds us that God is still doing wonders among us."
+      ],
+      closer: [
+        "May God bless every home represented here with peace, health, favour and testimonies that will make this group shout for joy.",
+        "Thank you all for fellowship that feels like family. May grace multiply in our lives and in our church continually.",
+        "I pray fresh strength for our leaders and workers, and open heavens over every member in Jesus name, amen."
+      ]
+    },
+    "office-team": {
+      address: ["team", "office family", "my people at work"], tones: ["proud", "grateful", "funny"],
+      heart: [
+        "This office team makes deadlines lighter with competence, humour, shared knowledge and the kind of support that turns pressure into progress together.",
+        "From quick updates to covering for one another, this group proves that good colleagues can become a real work family over time.",
+        "Admins keep us aligned, everybody brings their strength, and even on stressful days somebody here finds a way to make us laugh."
+      ],
+      closer: [
+        "May our targets be met, our efforts recognised and our careers open up with favour, health and peace of mind.",
+        "Thank you all for teamwork without wahala. More wins, more growth and more reasons to celebrate together as a team.",
+        "I appreciate every person here. May promotion, good news and soft life locate us one after another this season."
+      ]
+    },
+    "study-group": {
+      address: ["study family", "my reading partners", "future graduates"], tones: ["proud", "grateful", "funny"],
+      heart: [
+        "This study group has shared notes, past questions, explanations and midnight encouragement that made difficult topics finally begin to make sense for everybody.",
+        "Through tired eyes and tight deadlines, we kept one another accountable, and that discipline is quietly building the future we all prayed for.",
+        "Admins drop materials, members answer questions, and nobody is allowed to give up here, even when the syllabus is doing the most."
+      ],
+      closer: [
+        "May our results shock us with joy, and may every late night reading turn into distinction, admission and open doors.",
+        "We go pass, together. Thank you all for the notes, ginger and prayers. Our testimonies will be loud and beautiful.",
+        "I pray clarity, retentive memory and favour for everybody here. The effort will speak for us in due season."
+      ]
+    },
+    "alumni-group": {
+      address: ["alumni family", "old school family", "my people"], tones: ["warm", "proud", "funny"],
+      heart: [
+        "This alumni group keeps our school story alive with old pictures, reunion plans, support for one another and laughter that never really graduated.",
+        "Years after leaving school, we still show up for weddings, businesses, emergencies and celebrations, and that bond is something truly special to keep.",
+        "Admins keep the house in order, members keep the memories fresh, and every update reminds us how far we have all come."
+      ],
+      closer: [
+        "May every alumnus here flourish, and may our next reunion be bigger, happier and full of testimonies worth celebrating together.",
+        "Class forever, no expiry date. Thank you all for loyalty, laughter and love that time and distance could not finish.",
+        "I pray health, favour and open doors for everybody, and may our school name keep shining through our lives."
+      ]
+    },
+    "community-group": {
+      address: ["community family", "my people", "dear community"], tones: ["grateful", "warm", "proud"],
+      heart: [
+        "This community group shows the power of people looking out for one another with information, support, prayers and practical help when it matters most.",
+        "From announcements to emergency support and celebrations, this group reminds us that together we are stronger, safer and better than alone.",
+        "Admins serve quietly, members contribute generously, and the unity here is building a community our children will be proud to inherit."
+      ],
+      closer: [
+        "May peace, progress and provision rest on every home here, and may our community keep rising together in unity and love.",
+        "Thank you all for showing up for one another. May God reward every act of kindness with open doors and honour.",
+        "I pray good news for every family represented here, and strength for those who serve this community faithfully daily."
+      ]
+    },
+    "sports-group": {
+      address: ["team", "sports family", "my champions"], tones: ["funny", "proud", "warm"],
+      heart: [
+        "This sports group brings the energy every match day, with banter, predictions, celebrations and the kind of loyalty that never switches sides anyhow.",
+        "Win or lose, this crew shows up with passion, jokes and support, and that team spirit is bigger than any single result.",
+        "Admins keep fixtures coming, members keep the group loud, and every victory here feels like we all lifted the trophy together."
+      ],
+      closer: [
+        "May our team keep winning, our bodies stay fit and our celebrations stay loud. Champions only in this group, always.",
+        "Thank you all for the passion and laughter. More trophies, more good health and more match day joy for everybody.",
+        "I pray favour on and off the pitch for every member. We move together, we win together, no dulling at all."
+      ]
+    },
+    "business-group": {
+      address: ["business family", "builders", "my growth people"], tones: ["proud", "grateful", "warm"],
+      heart: [
+        "This business group shares opportunities, honest advice, referrals and encouragement that help small brands grow with wisdom instead of struggling alone in silence.",
+        "From pricing gist to customer lessons and loud support for every launch, this group proves that collaboration can multiply everybody's results beautifully.",
+        "Admins keep value flowing, members show up for one another, and the culture of honour here is raising the standard for business."
+      ],
+      closer: [
+        "May sales increase, customers locate us easily and money come with peace of mind for every business represented in this group.",
+        "Thank you all for knowledge and referrals. More growth, more honour and more testimonies, one beautiful breakthrough after another together.",
+        "I pray open doors, loyal customers and wisdom for every member. We will build, scale and celebrate together, by grace."
+      ]
+    }
+  };
+  var WHATSAPP_OCCASION_WISHES = {
+    "boxing-day": {
+      head: ["Happy Boxing Day, {a}", "Boxing Day blessings, {a}", "Unwrap some love, {a}"],
+      wish: [
+        "After the Christmas rush, may today give everybody here real rest, warm food, easy laughter and gratitude for how far we have come together.",
+        "Boxing Day is for appreciation after the celebration, so thank you all for every prayer, gift, message and kindness shared in this group this season.",
+        "May today unwrap fresh joy for every member, with family visits, generous hearts and sweet memories we will keep talking about here."
+      ]
+    },
+    "christmas": {
+      head: ["Merry Christmas, {a}", "Christmas blessings, {a}", "Season greetings, {a}"],
+      wish: [
+        "This Christmas, may peace rest in every home represented here, with good food, sincere laughter and answered prayers for us all.",
+        "May the joy of this season strengthen our bond, heal quiet worries and remind everybody here that better days are truly coming.",
+        "I pray light, favour and celebration find every member this Christmas, and may our group enter the new year with testimonies."
+      ]
+    },
+    "birthday": {
+      head: ["Happy birthday to our celebrants, {a}", "Birthday blessings, {a}", "Cheers to our celebrants, {a}"],
+      wish: [
+        "Today we celebrate the gift of life among us, praying health, favour, open doors and joy that does not need announcement for our celebrants.",
+        "May this new age bring beautiful testimonies, long life and people who celebrate our celebrants the way this group celebrates them today.",
+        "We thank God for another year, and we pray the months ahead reward every quiet effort with honour, peace and laughter."
+      ]
+    },
+    "anniversary": {
+      head: ["Happy anniversary, {a}", "Cheers to us, {a}", "Anniversary blessings, {a}"],
+      wish: [
+        "This anniversary proves that commitment, patience and grace can build something beautiful that time only makes stronger for everybody connected to it.",
+        "May the years ahead bring deeper unity, fresh laughter, answered prayers and more milestones for us to celebrate together in this group.",
+        "We honour the journey so far and pray God keeps renewing love, strength and favour over every home and dream represented here."
+      ]
+    },
+    "new-year": {
+      head: ["Happy New Year, {a}", "New Year blessings, {a}", "Cheers to a fresh start, {a}"],
+      wish: [
+        "This new year, may doors open with ease for everybody here, with strong health, clear direction and efforts finally meeting honour.",
+        "May the months ahead bring favour, good news and courage for every member to walk boldly into what God has prepared.",
+        "I pray this year is kinder, richer and more peaceful for us all, with testimonies that make last year's tears make sense."
+      ]
+    },
+    "congratulations": {
+      head: ["Congratulations, {a}", "We did it, {a}", "Big congratulations, {a}"],
+      wish: [
+        "This win carries discipline, prayers and persistence, and it deserves to be celebrated loudly by everybody who watched the journey unfold here.",
+        "We are proud of how far we have come together, and we pray this breakthrough opens greater doors for every member connected to it.",
+        "May this achievement bring honour, fresh opportunities and confidence to aim even higher in the seasons ahead for us all."
+      ]
+    },
+    "thank-you": {
+      head: ["Thank you, {a}", "With gratitude, {a}", "We appreciate you all, {a}"],
+      wish: [
+        "Thank you for the help, prayers, patience and kindness shared here when it truly mattered, even when nobody outside was watching or clapping.",
+        "Your support made hard seasons lighter for many people, and this group carries that gratitude more deeply than words can fully express.",
+        "May God repay every seed of kindness sown here openly, with health, favour, provision and answered prayers for every giver."
+      ]
+    },
+    "just-because": {
+      head: ["Just because, {a}", "Thinking of you all, {a}", "A small surprise for us, {a}"],
+      wish: [
+        "No occasion and no big announcement, just a reminder that everybody here is valued, prayed for and appreciated more than you know.",
+        "You all crossed my mind today, and I wanted this group to receive a little warmth, encouragement and sincere good wishes from me.",
+        "May something good find every member soon, make us smile from our hearts and remind us our story still has beautiful pages."
+      ]
+    }
+  };
   (function buildExtraCards() {
     var original = { friends: 1, lovers: 1, "tech-bro": 1, family: 1, others: 1 };
     OCCASIONS.forEach(function (occ, occIdx) {
       if (!LIBRARY[occ.id]) LIBRARY[occ.id] = {};
       GROUPS.forEach(function (group) {
-        var voice = EXTRA_VOICE[group.id];
+        var voice = group.whatsappGroup ? WHATSAPP_VOICE[group.id] : EXTRA_VOICE[group.id];
         if (!voice) return;
         if (!LIBRARY[occ.id][group.id]) LIBRARY[occ.id][group.id] = [];
-        var count = occ.id === "boxing-day" ? 3 : (original[group.id] ? 2 : 3);
+        var count = group.whatsappGroup || occ.id === "boxing-day" ? 3 : (original[group.id] ? 2 : 3);
         for (var v = 0; v < count; v++) {
-          var wish = OCCASION_WISHES[occ.id];
+          var wish = group.whatsappGroup ? WHATSAPP_OCCASION_WISHES[occ.id] : OCCASION_WISHES[occ.id];
           var headline = wish.head[v % wish.head.length].replace("{a}", voice.address[v % voice.address.length]);
           var message = voice.heart[v % voice.heart.length] + " " +
             wish.wish[(v + occIdx) % wish.wish.length] + " " +
@@ -721,6 +971,7 @@
   function groupById(id) {
     return GROUPS.filter(function (g) { return g.id === id; })[0] || GROUPS[0];
   }
+  function isWhatsAppGroup(id) { return !!groupById(id).whatsappGroup; }
   function poolFor(group, products) {
     var all = (products || []).slice();
     var pool = all.filter(function (p) { return group.ids.indexOf(String(p.id)) !== -1; });
@@ -827,7 +1078,7 @@
       lines=measure(size);while(lines.length*lineHeight>360&&size>32){size-=2;lineHeight=Math.round(size*1.48);lines=measure(size);}
       ctx.font="500 "+size+"px Newsreader,Georgia,serif";ctx.fillStyle="#2B1B2E";
       lines.forEach(function(line){ctx.fillText(line,540,y);y+=lineHeight;});
-      if(card.memoryLine){y+=22;ctx.fillStyle="#A83E63";ctx.font="700 23px 'DM Sans',sans-serif";ctx.fillText("A MEMORY ONLY WE KNOW",540,y);y+=42;
+      if(card.memoryLine){y+=22;ctx.fillStyle="#A83E63";ctx.font="700 23px 'DM Sans',sans-serif";ctx.fillText(String(card.memoryLabel || "A memory only we know").toUpperCase(),540,y);y+=42;
         ctx.fillStyle="#57465C";ctx.font="italic 500 38px Newsreader,Georgia,serif";y=wrapCanvasText(ctx,"“"+card.memoryLine+"”",540,y,860,50);}
       ctx.fillStyle="#A83E63";ctx.font="italic 600 46px Newsreader,Georgia,serif";
       ctx.fillText(card.senderName?"With love, "+card.senderName:"With love, via Surprise!!",540,1488);
@@ -853,7 +1104,7 @@
   var logic = {
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, TONES: TONES, CARDS: CARDS,
     PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
-    occasionById: occasionById, groupById: groupById,
+    occasionById: occasionById, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
     poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, toneById: toneById, toneScore: toneScore,
     formatCardDate: formatCardDate, downloadKeepsake: downloadKeepsake, savedCards: savedCards,
     saveCardLocally: saveCardLocally, removeSavedCard: removeSavedCard
@@ -930,9 +1181,25 @@
       if (!state.data || !card.combo.items.length) return null;
       return S.vendorById(state.data, card.combo.items[0].vendorId);
     }
+    function updateGroupFields() {
+      var group = groupById(state.group);
+      var isGroup = !!group.whatsappGroup;
+      if ($("make-it-title")) $("make-it-title").textContent = isGroup ? "Make it your group's" : "Make it theirs";
+      if ($("make-it-hint")) $("make-it-hint").textContent = isGroup
+        ? "Your WhatsApp group name, a feeling, and one memory the group shares turn this into your group's card."
+        : "A name, a feeling, and one shared memory turn a ready-made card into their card.";
+      if ($("card-recipient-label")) $("card-recipient-label").textContent = isGroup ? "WhatsApp group name" : "Their name";
+      if ($("card-recipient-name")) $("card-recipient-name").placeholder = isGroup ? (group.namePlaceholder || "e.g. SS3 Class of 2026") : "e.g. Adaeze";
+      if ($("card-memory-label")) $("card-memory-label").textContent = isGroup ? "One memory this group shares" : "One memory only you two know";
+      if ($("card-memory-line")) $("card-memory-line").placeholder = isGroup
+        ? "e.g. That night the group stayed up helping everybody prepare"
+        : "e.g. That rainy evening we shared one umbrella and still got soaked";
+      if ($("card-memory-display-label")) $("card-memory-display-label").textContent = isGroup ? "A memory this group shares" : "A memory only we know";
+    }
     function renderCard() {
       var card = state.card;
       if (!card) return;
+      updateGroupFields();
       var p = card.palette;
       applyPalette($("card-flip"), p);
       $("card-motif").textContent = card.motif;
@@ -941,7 +1208,7 @@
       $("card-headline").textContent = mine.headline || card.headline;
       $("card-inside-headline").textContent = mine.headline || card.headline;
       $("card-message").textContent = mine.message || card.message;
-      $("card-to-line").textContent = mine.recipientName ? "For " + mine.recipientName : "For someone special";
+      $("card-to-line").textContent = mine.recipientName ? "For " + mine.recipientName : (card.group.whatsappGroup ? "For our WhatsApp group" : "For someone special");
       var today = formatCardDate(new Date());
       $("card-date-line").textContent = today;
       $("card-postmark").innerHTML = "Surprise!!<br>" + S.esc(today);
@@ -966,7 +1233,9 @@
         pricePill.textContent = label.indexOf("WhatsApp") !== -1 ? "Price on request" : label;
       }
       var sendBtn = $("send-card-btn");
-      if (sendBtn) sendBtn.textContent = (card.occasion.id === "christmas" || card.occasion.id === "boxing-day") ? "Send this card with a link" : "Send this card";
+      if (sendBtn) sendBtn.textContent = card.group.whatsappGroup
+        ? ((card.occasion.id === "christmas" || card.occasion.id === "boxing-day") ? "Create group card link" : "Share to WhatsApp group")
+        : ((card.occasion.id === "christmas" || card.occasion.id === "boxing-day") ? "Send this card with a link" : "Send this card");
       $("lock-btn").textContent = state.lockDesign ? "Design locked 🔒" : "Lock this design";
       $("lock-btn").setAttribute("aria-pressed", state.lockDesign ? "true" : "false");
     }
@@ -1043,6 +1312,7 @@
         headline: mine.headline, message: mine.message, memoryLine: mine.memoryLine,
         recipientName: mine.recipientName, senderName: "",
         palette: card.palette, motif: card.motif, createdAt: new Date(),
+        memoryLabel: card.group.whatsappGroup ? "A memory this group shares" : "A memory only we know",
         occasionLabel: card.occasion.label + " card"
       });
       status("Keepsake image downloaded. Send it to your person, or keep it safe.");
@@ -1107,7 +1377,7 @@
         return;
       }
       var mine = personal();
-      copyText(mine.headline + "\n\n" + mine.message + (mine.memoryLine ? "\n\nA memory only we know: " + mine.memoryLine : "") + "\n\nFrom Surprise!! usesurprise.cv/cards",
+      copyText(mine.headline + "\n\n" + mine.message + (mine.memoryLine ? "\n\n" + (state.card.group.whatsappGroup ? "A memory this group shares: " : "A memory only we know: ") + mine.memoryLine : "") + "\n\nFrom Surprise!! usesurprise.cv/cards",
         function () { status("Message copied."); });
     });
     $("share-btn").addEventListener("click", function () {
@@ -1117,10 +1387,10 @@
         return;
       }
       var mine = personal();
-      var text = mine.headline + "\n\n" + mine.message + (mine.memoryLine ? "\n\nA memory only we know: " + mine.memoryLine : "");
+      var text = mine.headline + "\n\n" + mine.message + (mine.memoryLine ? "\n\n" + (state.card.group.whatsappGroup ? "A memory this group shares: " : "A memory only we know: ") + mine.memoryLine : "");
       var url = "https://usesurprise.cv/cards?occasion=" + state.occasion + "&group=" + state.group;
       if (navigator.share) {
-        navigator.share({ title: "Surprise!! occasion card", text: text, url: url }).catch(function () {});
+        navigator.share({ title: state.card.group.whatsappGroup ? "A card for our WhatsApp group" : "Surprise!! occasion card", text: text, url: url }).catch(function () {});
       } else {
         copyText(text + "\n" + url, function () { status("Card text and link copied for sharing."); });
       }
@@ -1132,13 +1402,14 @@
     var sendCardBtn = $("send-card-btn");
     if (sendCardBtn) sendCardBtn.addEventListener("click", function () {
       var go = function () {
-        if (state.occasion === "christmas") {
+        if (state.occasion === "christmas" || state.occasion === "boxing-day") {
           var mine = personal();
           try { localStorage.setItem("surprise_card_draft", JSON.stringify({
             group: state.group, tone: state.tone, recipientName: mine.recipientName,
             memoryLine: mine.memoryLine, headline: mine.headline, message: mine.message, savedAt: Date.now()
           })); } catch (e) {}
-          location.href = "/send-christmas-card?group=" + encodeURIComponent(state.group) + "&tone=" + encodeURIComponent(state.tone);
+          location.href = (state.occasion === "boxing-day" ? "/send-boxing-day-card" : "/send-christmas-card") +
+            "?group=" + encodeURIComponent(state.group) + "&tone=" + encodeURIComponent(state.tone);
         } else {
           $("share-btn").click();
         }

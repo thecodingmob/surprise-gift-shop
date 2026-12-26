@@ -47,7 +47,28 @@
     };
   }
 
+  function isGroup() { return L.isWhatsAppGroup(state.group); }
+  function updateGroupFields() {
+    var group = L.groupById(state.group);
+    var groupCard = isGroup();
+    if ($("recipient-label")) $("recipient-label").textContent = groupCard ? "WhatsApp group name" : "Their name";
+    if ($("recipient-hint")) $("recipient-hint").textContent = groupCard
+      ? "Your group name goes on the card front, for example SS3 Class of 2026 or Naija Devs Circle."
+      : "Their name goes on the card front, like a real card in an envelope.";
+    $("recipient-name").placeholder = groupCard ? (group.namePlaceholder || "e.g. SS3 Class of 2026") : "e.g. Adaeze";
+    if ($("memory-title")) $("memory-title").textContent = groupCard
+      ? "3. Add one memory this group shares" : "3. Add one memory only you two know";
+    if ($("memory-hint")) $("memory-hint").textContent = groupCard
+      ? "One group moment everybody remembers. Optional, but it is the part that makes the whole group feel seen."
+      : "This is what makes it theirs, not anybody's. Optional, but it is the part they will remember.";
+    $("memory-line").placeholder = groupCard
+      ? "e.g. That night the group stayed up helping everybody prepare"
+      : ($("memory-line").getAttribute("data-person-placeholder") || $("memory-line").placeholder);
+    if ($("send-memory-display-label")) $("send-memory-display-label").textContent = groupCard
+      ? "A memory this group shares" : "A memory only we know";
+  }
   function renderPreview() {
+    updateGroupFields();
     var card = currentCard();
     L.applyPalette($("send-card-flip"), card.palette);
     $("send-card-motif").textContent = card.motif;
@@ -55,7 +76,7 @@
     $("send-card-headline").textContent = card.headline || "Your headline";
     var to = $("recipient-name").value.trim();
     var from = $("sender-name").value.trim();
-    $("send-card-to").textContent = to ? "For " + to : "For someone special";
+    $("send-card-to").textContent = to ? "For " + to : (isGroup() ? "For our WhatsApp group" : "For someone special");
     $("send-inside-headline").textContent = card.headline || "Your headline";
     $("send-card-message").textContent = card.message;
     $("send-card-memory").hidden = !card.memoryLine;
@@ -67,7 +88,7 @@
     updateProgress();
     $("send-card-from").textContent = from ? "With love, " + from : "With love, via Surprise!!";
     $("send-panel-headline").textContent = card.headline || "Your headline";
-    $("send-panel-message").textContent = card.message + (card.memoryLine ? "\n\nA memory only we know: " + card.memoryLine : "");
+    $("send-panel-message").textContent = card.message + (card.memoryLine ? "\n\n" + (isGroup() ? "A memory this group shares: " : "A memory only we know: ") + card.memoryLine : "");
     $("send-card-flip").classList.toggle("flipped", state.flipped);
     $("send-flip-btn").textContent = state.flipped ? "See card front" : "Flip to read inside";
   }
@@ -108,7 +129,7 @@
     set("prog-send", state.createdUrl);
     var left = 180 - $("memory-line").value.length;
     $("memory-counter").textContent = $("memory-line").value.trim()
-      ? "Beautiful. That line makes this card unmistakably theirs. " + left + " characters left."
+      ? "Beautiful. That line makes this card unmistakably " + (isGroup() ? "your group's" : "theirs") + ". " + left + " characters left."
       : "One specific detail beats ten generic lines.";
   }
 
@@ -141,8 +162,15 @@
     $("mode-custom").setAttribute("aria-pressed", mode === "custom");
     $("send-shuffle-btn").hidden = mode !== "shuffle";
     if (mode === "custom" && !state.edited) {
-      $("custom-headline").value = OCCASION_ID === "boxing-day" ? "Happy Boxing Day, with all my heart" : "Merry Christmas, with all my heart";
-      $("custom-message").value = OCCASION_ID === "boxing-day" ? "After all the Christmas rush, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray today gives you rest, laughter, warm food and beautiful new beginnings. You are deeply appreciated, today and always." : "This Christmas, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray this season brings you peace, good health, laughter and beautiful new beginnings. You are deeply appreciated, today and always.";
+      if (isGroup()) {
+        $("custom-headline").value = OCCASION_ID === "boxing-day" ? "Happy Boxing Day, family" : "Merry Christmas, family";
+        $("custom-message").value = OCCASION_ID === "boxing-day"
+          ? "After all the Christmas rush, I just want everybody in this group to know how much your presence, prayers, laughter and support have meant this year. Thank you for showing up for one another in ways big and small. I pray today gives us rest, warm food, easy laughter and beautiful new beginnings together. You are all deeply appreciated, today and always."
+          : "This Christmas, I just want everybody in this group to know how much your presence, prayers, laughter and support have meant this year. Thank you for showing up for one another in ways big and small. I pray this season brings every home here peace, good health, laughter and beautiful new beginnings. You are all deeply appreciated, today and always.";
+      } else {
+        $("custom-headline").value = OCCASION_ID === "boxing-day" ? "Happy Boxing Day, with all my heart" : "Merry Christmas, with all my heart";
+        $("custom-message").value = OCCASION_ID === "boxing-day" ? "After all the Christmas rush, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray today gives you rest, laughter, warm food and beautiful new beginnings. You are deeply appreciated, today and always." : "This Christmas, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray this season brings you peace, good health, laughter and beautiful new beginnings. You are deeply appreciated, today and always.";
+      }
     }
     renderPreview();
     updateCounter();
@@ -213,7 +241,7 @@
     var words = wordCount(card.message);
     if (words < 30) return showError("Your message needs at least 30 heartfelt words. It has " + words + " so far.");
     if (words > 120) return showError("Your message is a little long. Keep it under 120 words.");
-    if (!payload.recipientName) return showError("Add the name of the person receiving the card.");
+    if (!payload.recipientName) return showError(isGroup() ? "Add your WhatsApp group name, for example SS3 Class of 2026." : "Add the name of the person receiving the card.");
     if (!payload.senderName && !(window.CardAuth && window.CardAuth.user() && window.CardAuth.user().name)) {
       return showError("Add your name so they know who sent the card.");
     }
@@ -252,8 +280,16 @@
         window.CardAuth.updateName(payload.senderName);
       }
       $("success-link").textContent = body.url;
-      var waText = "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here: " + body.url;
+      var groupName = payload.recipientName;
+      var waText = isGroup()
+        ? "Hello everyone, I made our group " + (groupName ? "(" + groupName + ") " : "") + "a " + OCCASION.label + " card " +
+          (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here: " + body.url
+        : "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here: " + body.url;
       $("wa-share-btn").href = "https://wa.me/?text=" + encodeURIComponent(waText);
+      $("wa-share-btn").textContent = isGroup() ? "Send to WhatsApp group" : "Send link on WhatsApp";
+      if ($("success-copy")) $("success-copy").textContent = isGroup()
+        ? "Drop this link in your WhatsApp group. Everybody can open it, save the keepsake image, and a group representative can react for the group. It is also kept below in your cards."
+        : "Send this link to your person. They can open it, save the keepsake image, and keep it on their phone. It is also kept below in your cards.";
       $("success-panel").hidden = false;
       updateProgress();
       window.dispatchEvent(new Event("surprise-card-created"));
@@ -306,6 +342,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    $("memory-line").setAttribute("data-person-placeholder", $("memory-line").placeholder);
     renderGroups();
     renderTones();
     renderDesignPickers();
@@ -372,7 +409,7 @@
     if (window.CardAuth) window.CardAuth.onChange(prefillFromAccount);
     prefillFromAccount();
     $("copy-link-btn").addEventListener("click", function () {
-      var done = function () { $("success-status").textContent = "Link copied. Send it to your person " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄"); };
+      var done = function () { $("success-status").textContent = (isGroup() ? "Link copied. Drop it in your WhatsApp group " : "Link copied. Send it to your person ") + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄"); };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(state.createdUrl).then(done, done);
       } else done();
@@ -381,9 +418,11 @@
       // Keep the URL only in the url field: Android/WhatsApp append it to
       // the text, so including it in both shares the link twice. The
       // clipboard fallback has no url field, so it carries the link once.
-      var shareText = "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here:";
+      var shareText = isGroup()
+        ? "Hello everyone, I made our group a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here:"
+        : "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here:";
       if (navigator.share) {
-        navigator.share({ title: "A " + OCCASION.label + " card for you", text: shareText, url: state.createdUrl }).catch(function () {});
+        navigator.share({ title: isGroup() ? "A " + OCCASION.label + " card for our group" : "A " + OCCASION.label + " card for you", text: shareText, url: state.createdUrl }).catch(function () {});
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(shareText + " " + state.createdUrl).then(function () {
           $("success-status").textContent = "Share text copied. Paste it anywhere.";

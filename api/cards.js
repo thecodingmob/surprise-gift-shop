@@ -1,4 +1,4 @@
-// Surprise!! shared Christmas cards.
+// Surprise!! shared occasion cards, including WhatsApp group cards.
 // POST creates a card + unguessable short link. A free sender account
 // is required; sender email comes from the verified account (usage
 // tracking only, never shown to the recipient).
@@ -11,7 +11,7 @@ let waitUntil = null;
 try { waitUntil = require("@vercel/functions").waitUntil; } catch (e) { /* local fallback: await */ }
 const { configured, send, readBody, rateLimited, supa, currentUser, cleanText } = require("./_lib");
 
-const GROUPS = ["friends","bestie","lovers","tech-bro","family","parents","siblings","uncles","aunties","relatives","grandparents","cousins","mentor-boss","pastor","colleagues","neighbours","others"];
+const GROUPS = ["friends","bestie","lovers","tech-bro","family","parents","siblings","uncles","aunties","relatives","grandparents","cousins","mentor-boss","pastor","colleagues","neighbours","tech-group","school-class-group","family-group","church-group","office-team","study-group","alumni-group","community-group","sports-group","business-group","others"];
 const LEGACY_GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
 const TONES = ["warm", "funny", "proud", "grateful", "romantic"];
 const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine", "boxing-teal", "boxing-coral"];
@@ -44,7 +44,7 @@ function validateCreate(body, user) {
   const occasion = cleanText(body.occasion || "christmas", 30).toLowerCase();
   if (["christmas", "boxing-day"].indexOf(occasion) === -1) return { error: "Pick a Christmas or Boxing Day card to send." };
   const group = cleanText(body.group, 30).toLowerCase();
-  if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for from the list, for example Friends, Family, Uncles, Aunties or Pastor." };
+  if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for from the list, for example Friends, Family, Uncles, Tech Group or School Class Group." };
   const headline = cleanText(body.headline, 80);
   if (headline.length < 3) return { error: "Give your card a headline." };
   const message = cleanText(body.message, 900);
@@ -52,7 +52,7 @@ function validateCreate(body, user) {
   if (words < 30) return { error: "Your message needs at least 30 heartfelt words. It has " + words + " so far." };
   if (words > 120) return { error: "Your message is a little long. Keep it under 120 words so it reads beautifully on the card." };
   const recipientName = cleanText(body.recipientName, 60);
-  if (!recipientName) return { error: "Add the name of the person receiving the card." };
+  if (!recipientName) return { error: group.endsWith("-group") || group === "office-team" ? "Add your WhatsApp group name, for example SS3 Class of 2026." : "Add the name of the person receiving the card." };
   const senderName = cleanText(body.senderName, 60) || cleanText(user && user.name, 60) ||
     String((user && user.email) || "").split("@")[0].slice(0, 60);
   if (!senderName) return { error: "Add your name so they know who sent the card." };

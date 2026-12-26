@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261226b">
+<meta name="surprise-version" content="20261226c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>Send a Boxing Day Card — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261226b">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261226b">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261226c">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261226c">
 <link rel="canonical" href="https://usesurprise.cv/send-boxing-day-card">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -25,10 +25,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=20261226b">
-<link rel="stylesheet" href="/assets/shuffle.css?v=20261226b">
-<link rel="stylesheet" href="/assets/cards.css?v=20261226b">
-<link rel="stylesheet" href="/assets/send-card.css?v=20261226b">
+<link rel="stylesheet" href="/assets/site.css?v=20261226c">
+<link rel="stylesheet" href="/assets/shuffle.css?v=20261226c">
+<link rel="stylesheet" href="/assets/cards.css?v=20261226c">
+<link rel="stylesheet" href="/assets/send-card.css?v=20261226c">
 </head>
 <body data-occasion="boxing-day">
 <header class="site-header" id="site-header"></header>
@@ -37,7 +37,7 @@
 <canvas id="send-snow" aria-hidden="true"></canvas>
 <p class="eyebrow">Boxing Day · Gratitude after Christmas</p>
 <h1 class="shuffle-title">Send a <span class="shimmer">Boxing Day Card</span></h1>
-<p class="lead">Christmas is over, gratitude is not. Choose who carried, fed, prayed for or celebrated with you, add one memory only you two know, and send a private link they can open, save, and keep.</p>
+<p class="lead">Christmas is over, gratitude is not. Choose who carried, fed, prayed for or celebrated with you, a person or a WhatsApp group, add one shared memory, and send a private link they can open, save, and keep.</p>
 <div class="progress-steps" aria-label="Card progress">
 <span id="prog-who">1 · Who</span><span id="prog-feel">2 · Feeling</span><span id="prog-memory">3 · Memory</span><span id="prog-words">4 · Words</span><span id="prog-send">5 · Send</span>
 </div>
@@ -46,8 +46,8 @@
 <div>
 <div class="guide-step">
 <h2>1. Who is this for?</h2>
-<p class="step-hint">Their name goes on the card front, like a real card in an envelope.</p>
-<div class="field"><label for="recipient-name">Their name</label><input id="recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
+<p class="step-hint" id="recipient-hint">Their name goes on the card front, like a real card in an envelope.</p>
+<div class="field"><label for="recipient-name" id="recipient-label">Their name</label><input id="recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
 <div class="type-chips" id="send-group-chips" role="group" aria-label="Who the card is for"></div>
 <div class="field" style="margin-top:14px"><label for="sender-name">Your name, as you will sign it</label><input id="sender-name" type="text" maxlength="60" placeholder="e.g. Goodness" autocomplete="name"></div>
 </div>
@@ -59,8 +59,8 @@
 </div>
 
 <div class="guide-step">
-<h2>3. Add one memory only you two know</h2>
-<p class="step-hint">This is what makes it theirs, not anybody's. Optional, but it is the part they will remember.</p>
+<h2 id="memory-title">3. Add one memory only you two know</h2>
+<p class="step-hint" id="memory-hint">This is what makes it theirs, not anybody's. Optional, but it is the part they will remember.</p>
 <div class="field"><label for="memory-line">Your memory line</label>
 <input id="memory-line" type="text" maxlength="180" placeholder="e.g. That Christmas visit where the food, laughter and gist refused to finish">
 <p class="char-counter" id="memory-counter" aria-live="polite"></p></div>
@@ -113,7 +113,7 @@
 <p class="card-occasion inside-label">Inside the card</p>
 <h3 class="card-inside-headline" id="send-inside-headline"></h3>
 <p class="card-message" id="send-card-message"></p>
-<div class="card-memory" id="send-card-memory" hidden><p class="memory-label">A memory only we know</p><p class="memory-text" id="send-memory-text"></p></div>
+<div class="card-memory" id="send-card-memory" hidden><p class="memory-label" id="send-memory-display-label">A memory only we know</p><p class="memory-text" id="send-memory-text"></p></div>
 <p class="card-signature" id="send-card-from">With love, via Surprise!!</p>
 <p class="card-date-line" id="send-inside-date" style="color:#8D7C92"></p>
 </div>
@@ -132,7 +132,7 @@
 <div class="success-panel" id="success-panel" hidden aria-live="polite">
 <p class="eyebrow">Your Boxing Day card link is ready 🎁</p>
 <p class="card-link" id="success-link"></p>
-<p class="muted">Send this link to your person. They can open it, save the keepsake image, and keep it on their phone. It is also kept below in your cards.</p>
+<p class="muted" id="success-copy">Send this link to your person. They can open it, save the keepsake image, and keep it on their phone. It is also kept below in your cards.</p>
 <div class="success-actions">
 <button class="btn btn-rose" id="copy-link-btn" type="button">Copy link</button>
 <a class="btn btn-wa" id="wa-share-btn" href="#" target="_blank" rel="noopener">Send link on WhatsApp</a>
@@ -147,11 +147,11 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script defer src="/assets/app.js?v=20261226b"></script>
-<script defer src="/assets/cards.js?v=20261226b"></script>
-<script defer src="/assets/card-auth.js?v=20261226b"></script>
-<script defer src="/assets/send-card.js?v=20261226b"></script>
-<script defer src="/assets/my-cards.js?v=20261226b"></script>
-<script defer src="/assets/update-check.js?v=20261226b"></script>
+<script defer src="/assets/app.js?v=20261226c"></script>
+<script defer src="/assets/cards.js?v=20261226c"></script>
+<script defer src="/assets/card-auth.js?v=20261226c"></script>
+<script defer src="/assets/send-card.js?v=20261226c"></script>
+<script defer src="/assets/my-cards.js?v=20261226c"></script>
+<script defer src="/assets/update-check.js?v=20261226c"></script>
 </body>
 </html>

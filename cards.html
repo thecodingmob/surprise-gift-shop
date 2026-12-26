@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261226b">
+<meta name="surprise-version" content="20261226c">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>Occasion Cards — Words chosen for your person | Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261226b">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261226b">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261226c">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261226c">
 <link rel="canonical" href="https://usesurprise.cv/cards">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -25,9 +25,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=20261226b">
-<link rel="stylesheet" href="/assets/shuffle.css?v=20261226b">
-<link rel="stylesheet" href="/assets/cards.css?v=20261226b">
+<link rel="stylesheet" href="/assets/site.css?v=20261226c">
+<link rel="stylesheet" href="/assets/shuffle.css?v=20261226c">
+<link rel="stylesheet" href="/assets/cards.css?v=20261226c">
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -36,19 +36,19 @@
 <canvas id="cards-snow" aria-hidden="true"></canvas>
 <p class="eyebrow">Cards worth keeping</p>
 <h1 class="shuffle-title">Occasion <span class="shimmer">Cards</span></h1>
-<p class="lead">Choose the occasion, the person, and how you want them to feel. Find words that fit, add one memory only you two know, edit every line, then send a card they can save and keep.</p>
+<p class="lead">Choose the occasion, the person or WhatsApp group, and how you want them to feel. Find words that fit, add one shared memory, edit every line, then send a card they can save and keep.</p>
 
 <h2 class="picker-label">1. Pick the occasion</h2>
 <div class="type-chips" id="occasion-chips" role="group" aria-label="Occasion"></div>
 <h2 class="picker-label">2. Who is it for?</h2>
 <div class="type-chips" id="group-chips" role="group" aria-label="Who the card is for"></div>
 <div class="guide-step" style="max-width:760px">
-<h2>Make it theirs</h2>
-<p class="step-hint">A name, a feeling, and one shared memory turn a ready-made card into their card.</p>
-<div class="field"><label for="card-recipient-name">Their name</label><input id="card-recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
+<h2 id="make-it-title">Make it theirs</h2>
+<p class="step-hint" id="make-it-hint">A name, a feeling, and one shared memory turn a ready-made card into their card.</p>
+<div class="field"><label for="card-recipient-name" id="card-recipient-label">Their name</label><input id="card-recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
 <p class="picker-label" style="margin-top:14px">How should they feel?</p>
 <div class="type-chips" id="tone-chips" role="group" aria-label="Card feeling"></div>
-<div class="field" style="margin-top:14px"><label for="card-memory-line">One memory only you two know</label>
+<div class="field" style="margin-top:14px"><label for="card-memory-line" id="card-memory-label">One memory only you two know</label>
 <input id="card-memory-line" type="text" maxlength="180" placeholder="e.g. That rainy evening we shared one umbrella and still got soaked"></div>
 </div>
 
@@ -66,7 +66,7 @@
 <p class="card-occasion inside-label">Inside the card</p>
 <h3 class="card-inside-headline" id="card-inside-headline"></h3>
 <p class="card-message" id="card-message"></p>
-<div class="card-memory" id="card-memory" hidden><p class="memory-label">A memory only we know</p><p class="memory-text" id="card-memory-text"></p></div>
+<div class="card-memory" id="card-memory" hidden><p class="memory-label" id="card-memory-display-label">A memory only we know</p><p class="memory-text" id="card-memory-text"></p></div>
 <p class="card-signature" id="card-signature">With love, via Surprise!!</p>
 </div>
 </div>
@@ -112,7 +112,7 @@
 <h2>Free card, sent with love</h2>
 <div class="steps" style="margin-top:22px">
 <div class="step"><div class="num">1</div><h3>Choose the feeling</h3><p>Warm, funny, proud, grateful or romantic. Words are matched to the person and the feeling, not picked at random.</p></div>
-<div class="step"><div class="num">2</div><h3>Add your memory</h3><p>One detail only you two know, plus your own edits to every line. That is what makes it worth keeping.</p></div>
+<div class="step"><div class="num">2</div><h3>Add your memory</h3><p>One detail only you, or your group, know, plus your own edits to every line. That is what makes it worth keeping.</p></div>
 <div class="step"><div class="num">3</div><h3>Send and keep it</h3><p>Send with one link. They can save the keepsake image, and your sent cards stay in your account with their opens.</p></div>
 </div>
 <p style="margin-top:24px"><a class="btn btn-rose" href="/send-boxing-day-card">Send a Boxing Day card with one link 🎁</a> <a class="btn btn-ghost" href="/christmas">Christmas combos</a> <a class="btn btn-ghost" href="/shuffle">Shuffle a gift combo</a></p>
@@ -120,11 +120,11 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script defer src="/data/seed.js?v=20261226b"></script>
-<script defer src="/assets/app.js?v=20261226b"></script>
-<script defer src="/assets/card-auth.js?v=20261226b"></script>
-<script defer src="/assets/cards.js?v=20261226b"></script>
-<script defer src="/assets/my-cards.js?v=20261226b"></script>
-<script defer src="/assets/update-check.js?v=20261226b"></script>
+<script defer src="/data/seed.js?v=20261226c"></script>
+<script defer src="/assets/app.js?v=20261226c"></script>
+<script defer src="/assets/card-auth.js?v=20261226c"></script>
+<script defer src="/assets/cards.js?v=20261226c"></script>
+<script defer src="/assets/my-cards.js?v=20261226c"></script>
+<script defer src="/assets/update-check.js?v=20261226c"></script>
 </body>
 </html>
