@@ -1,4 +1,4 @@
-// Surprise!! Christmas send-a-card sender page.
+// Surprise!! send-a-card sender page (Christmas and Boxing Day).
 // Shuffle a ready-made Christmas card or write a custom one, add
 // names, create a private /c/<slug> with a free sender account
 // link the recipient opens to see only the card.
@@ -9,7 +9,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var params = new URLSearchParams(location.search);
-  var MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
+  var OCCASION_ID = document.body && document.body.getAttribute("data-occasion") === "boxing-day" ? "boxing-day" : "christmas";
+  var OCCASION = L.occasionById(OCCASION_ID);
+  var MOTIFS = OCCASION_ID === "boxing-day" ? ["🎁", "🎀", "🧡", "✨", "⭐", "🤍"] : ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
 
   var draft = null;
   try { draft = JSON.parse(localStorage.getItem("surprise_card_draft") || sessionStorage.getItem("surprise_card_draft") || "null"); } catch (e) {}
@@ -19,7 +21,7 @@
     tone: L.toneById((draft && draft.tone) || params.get("tone") || "warm").id,
     mode: "shuffle", // suggestions, always editable; or "custom"
     card: null, flipped: false, edited: false,
-    customPalette: 0, customMotif: "🎄",
+    customPalette: OCCASION_ID === "boxing-day" ? 6 : 0, customMotif: OCCASION_ID === "boxing-day" ? "🎁" : "🎄",
     createdUrl: ""
   };
 
@@ -49,7 +51,7 @@
     var card = currentCard();
     L.applyPalette($("send-card-flip"), card.palette);
     $("send-card-motif").textContent = card.motif;
-    $("send-card-occasion").textContent = "Christmas card · " + L.toneById(state.tone).label + " · for " + L.groupById(state.group).label;
+    $("send-card-occasion").textContent = OCCASION.label + " card · " + L.toneById(state.tone).label + " · for " + L.groupById(state.group).label;
     $("send-card-headline").textContent = card.headline || "Your headline";
     var to = $("recipient-name").value.trim();
     var from = $("sender-name").value.trim();
@@ -72,8 +74,8 @@
 
   function shuffle() {
     var prev = state.card ? state.card.messageIndex : null;
-    state.card = L.drawCard("christmas", state.group, [], { avoidIndex: prev, tone: state.tone });
-    state.customPalette = state.card.designIndex % L.PALETTES.length;
+    state.card = L.drawCard(OCCASION_ID, state.group, [], { avoidIndex: prev, tone: state.tone });
+    state.customPalette = state.card.paletteIndex != null ? state.card.paletteIndex : state.card.designIndex % L.PALETTES.length;
     state.customMotif = state.card.motif;
     state.edited = false;
     $("custom-headline").value = state.card.headline;
@@ -139,8 +141,8 @@
     $("mode-custom").setAttribute("aria-pressed", mode === "custom");
     $("send-shuffle-btn").hidden = mode !== "shuffle";
     if (mode === "custom" && !state.edited) {
-      $("custom-headline").value = "Merry Christmas, with all my heart";
-      $("custom-message").value = "This Christmas, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray this season brings you peace, good health, laughter and beautiful new beginnings. You are deeply appreciated, today and always.";
+      $("custom-headline").value = OCCASION_ID === "boxing-day" ? "Happy Boxing Day, with all my heart" : "Merry Christmas, with all my heart";
+      $("custom-message").value = OCCASION_ID === "boxing-day" ? "After all the Christmas rush, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray today gives you rest, laughter, warm food and beautiful new beginnings. You are deeply appreciated, today and always." : "This Christmas, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray this season brings you peace, good health, laughter and beautiful new beginnings. You are deeply appreciated, today and always.";
     }
     renderPreview();
     updateCounter();
@@ -194,7 +196,7 @@
   function doCreateLink() {
     var card = currentCard();
     var payload = {
-      occasion: "christmas",
+      occasion: OCCASION_ID,
       group: state.group,
       headline: card.headline,
       message: card.message,
@@ -250,7 +252,7 @@
         window.CardAuth.updateName(payload.senderName);
       }
       $("success-link").textContent = body.url;
-      var waText = "I made you a Christmas card 🎄 Open it here: " + body.url;
+      var waText = "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here: " + body.url;
       $("wa-share-btn").href = "https://wa.me/?text=" + encodeURIComponent(waText);
       $("success-panel").hidden = false;
       updateProgress();
@@ -370,7 +372,7 @@
     if (window.CardAuth) window.CardAuth.onChange(prefillFromAccount);
     prefillFromAccount();
     $("copy-link-btn").addEventListener("click", function () {
-      var done = function () { $("success-status").textContent = "Link copied. Send it to your person 🎄"; };
+      var done = function () { $("success-status").textContent = "Link copied. Send it to your person " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄"); };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(state.createdUrl).then(done, done);
       } else done();
@@ -379,9 +381,9 @@
       // Keep the URL only in the url field: Android/WhatsApp append it to
       // the text, so including it in both shares the link twice. The
       // clipboard fallback has no url field, so it carries the link once.
-      var shareText = "I made you a Christmas card 🎄 Open it here:";
+      var shareText = "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here:";
       if (navigator.share) {
-        navigator.share({ title: "A Christmas card for you", text: shareText, url: state.createdUrl }).catch(function () {});
+        navigator.share({ title: "A " + OCCASION.label + " card for you", text: shareText, url: state.createdUrl }).catch(function () {});
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(shareText + " " + state.createdUrl).then(function () {
           $("success-status").textContent = "Share text copied. Paste it anywhere.";

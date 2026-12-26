@@ -651,7 +651,7 @@
   function cardsTab() {
     var s = state.cardStats;
     var html = tabHead("Card usage", "", "") +
-      '<p class="dash-sub">Cards sent from <a href="/send-christmas-card">/send-christmas-card</a>' +
+      '<p class="dash-sub">Cards sent from <a href="/send-boxing-day-card">/send-boxing-day-card</a> and <a href="/send-christmas-card">/send-christmas-card</a>' +
       (s && s.demoSample ? ' <span class="badge pending">Demo sample</span>' : "") + "</p>";
     if (state.cardStatsError) return html + '<div class="notice error">' + esc(state.cardStatsError) + "</div>";
     if (!s) return html + '<p class="muted" role="status">Loading…</p>';
@@ -667,7 +667,7 @@
         '<div class="dash-row-main"><strong>' + esc(r.headline || r.senderName || "Sender") + "</strong>" +
         '<span class="dash-meta">From ' + esc(r.senderName || "Sender") + (r.recipientName ? " for " + esc(r.recipientName) : "") + "</span>" +
         '<span class="dash-meta">' + esc(r.senderEmail || "") + "</span>" +
-        '<span class="dash-chips"><span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
+        '<span class="dash-chips"><span class="badge">' + esc(r.occasion === "boxing-day" ? "Boxing Day" : "Christmas") + "</span>" + '<span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
         '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
         '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span>" +
         '<span class="badge">' + (r.openedAt ? "Opened " + esc(fmtDate(r.openedAt)) : "Not opened") + "</span>" +

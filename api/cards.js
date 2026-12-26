@@ -14,8 +14,8 @@ const { configured, send, readBody, rateLimited, supa, currentUser, cleanText } 
 const GROUPS = ["friends","bestie","lovers","tech-bro","family","parents","siblings","uncles","aunties","relatives","grandparents","cousins","mentor-boss","pastor","colleagues","neighbours","others"];
 const LEGACY_GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
 const TONES = ["warm", "funny", "proud", "grateful", "romantic"];
-const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine"];
-const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
+const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine", "boxing-teal", "boxing-coral"];
+const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️", "🎀", "🧡", "🤍"];
 // SQL default is the ASCII alias "tree" (no emoji in SQL); map it to the
 // tree motif the UI renders, and accept it from clients too.
 const MOTIF_ALIASES = { tree: "🎄" };
@@ -42,7 +42,7 @@ function makeSlug() {
 function validateCreate(body, user) {
   body = body || {};
   const occasion = cleanText(body.occasion || "christmas", 30).toLowerCase();
-  if (occasion !== "christmas") return { error: "Only Christmas cards can be sent right now." };
+  if (["christmas", "boxing-day"].indexOf(occasion) === -1) return { error: "Pick a Christmas or Boxing Day card to send." };
   const group = cleanText(body.group, 30).toLowerCase();
   if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for from the list, for example Friends, Family, Uncles, Aunties or Pastor." };
   const headline = cleanText(body.headline, 80);
@@ -565,7 +565,7 @@ async function stats(req, res) {
     totalViews,
     uniqueSenders: Object.keys(emails).length,
     recent: rows.slice(0, 50).map((r) => Object.assign({
-      slug: r.slug, group: decodeGroup(r), headline: r.headline || "", senderName: r.sender_name || "",
+      slug: r.slug, occasion: r.occasion || "christmas", group: decodeGroup(r), headline: r.headline || "", senderName: r.sender_name || "",
       senderEmail: r.sender_email || "", recipientName: r.recipient_name || "",
       isCustom: r.is_custom === true, createdAt: r.created_at || null
     }, decodeTracking(r)))

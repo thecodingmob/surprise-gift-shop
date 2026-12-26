@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="surprise-version" content="20261226a">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Send a Boxing Day Card — Surprise!!</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261226a">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261226a">
+<link rel="canonical" href="https://usesurprise.cv/send-boxing-day-card">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Surprise!!">
+<meta property="og:title" content="Send a Boxing Day Card — Surprise!!">
+<meta property="og:description" content="Send a heartfelt Boxing Day card for uncles, aunties, family, friends, lovers and everyone you appreciate after Christmas, with one private link they can keep.">
+<meta property="og:url" content="https://usesurprise.cv/send-boxing-day-card">
+<meta property="og:image" content="https://usesurprise.cv/assets/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Send a Boxing Day Card — Surprise!!">
+<meta name="twitter:description" content="Create a Boxing Day card and send it to anybody with one link.">
+<meta name="twitter:image" content="https://usesurprise.cv/assets/og-cover.jpg">
+<meta name="description" content="Send a Boxing Day card to anybody with one link. Choose who it is for, add one shared memory, edit heartfelt words about gratitude, rest and generosity, then send a keepsake they can save.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=20261226a">
+<link rel="stylesheet" href="/assets/shuffle.css?v=20261226a">
+<link rel="stylesheet" href="/assets/cards.css?v=20261226a">
+<link rel="stylesheet" href="/assets/send-card.css?v=20261226a">
+</head>
+<body data-occasion="boxing-day">
+<header class="site-header" id="site-header"></header>
+<main>
+<section class="section send-hero"><div class="wrap">
+<canvas id="send-snow" aria-hidden="true"></canvas>
+<p class="eyebrow">Boxing Day · Gratitude after Christmas</p>
+<h1 class="shuffle-title">Send a <span class="shimmer">Boxing Day Card</span></h1>
+<p class="lead">Christmas is over, gratitude is not. Choose who carried, fed, prayed for or celebrated with you, add one memory only you two know, and send a private link they can open, save, and keep.</p>
+<div class="progress-steps" aria-label="Card progress">
+<span id="prog-who">1 · Who</span><span id="prog-feel">2 · Feeling</span><span id="prog-memory">3 · Memory</span><span id="prog-words">4 · Words</span><span id="prog-send">5 · Send</span>
+</div>
+
+<div class="send-grid">
+<div>
+<div class="guide-step">
+<h2>1. Who is this for?</h2>
+<p class="step-hint">Their name goes on the card front, like a real card in an envelope.</p>
+<div class="field"><label for="recipient-name">Their name</label><input id="recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
+<div class="type-chips" id="send-group-chips" role="group" aria-label="Who the card is for"></div>
+<div class="field" style="margin-top:14px"><label for="sender-name">Your name, as you will sign it</label><input id="sender-name" type="text" maxlength="60" placeholder="e.g. Goodness" autocomplete="name"></div>
+</div>
+
+<div class="guide-step">
+<h2>2. What do you want them to feel?</h2>
+<p class="step-hint">We will only suggest words that match this feeling.</p>
+<div class="type-chips" id="tone-chips" role="group" aria-label="Card feeling"></div>
+</div>
+
+<div class="guide-step">
+<h2>3. Add one memory only you two know</h2>
+<p class="step-hint">This is what makes it theirs, not anybody's. Optional, but it is the part they will remember.</p>
+<div class="field"><label for="memory-line">Your memory line</label>
+<input id="memory-line" type="text" maxlength="180" placeholder="e.g. That Christmas visit where the food, laughter and gist refused to finish">
+<p class="char-counter" id="memory-counter" aria-live="polite"></p></div>
+<div class="memory-examples" aria-label="Memory examples">
+<button type="button" data-memory-example="That day you showed up for me without me even asking">You showed up for me…</button>
+<button type="button" data-memory-example="All those late-night talks that fixed everything">Late-night talks…</button>
+<button type="button" data-memory-example="The way you laughed until we both could not breathe">That laugh…</button>
+<button type="button" data-memory-example="How you believed in me before the results came">You believed in me…</button>
+</div>
+</div>
+
+<div class="guide-step editable-words">
+<h2>4. Choose the words, then make them yours</h2>
+<p class="step-hint">Find words that fit, then edit any line. Nothing is sent until it sounds like you.</p>
+<div class="mode-row" role="group" aria-label="Card type">
+<button type="button" class="mode-card active" id="mode-shuffle" aria-pressed="true"><strong>Find words that fit</strong>Suggestions matched to their group and the feeling you picked.</button>
+<button type="button" class="mode-card" id="mode-custom" aria-pressed="false"><strong>Write my own</strong>Start from a blank heartfelt message in your own voice.</button>
+</div>
+<button class="btn btn-rose" id="send-shuffle-btn" type="button" style="margin:12px 0">Show me another that fits</button>
+<div class="field"><label for="custom-headline">Card headline</label><input id="custom-headline" type="text" maxlength="80"></div>
+<div class="field"><label for="custom-message">Inside message, edit freely</label>
+<textarea id="custom-message" rows="7" maxlength="900"></textarea>
+<p class="word-counter" id="word-counter" aria-live="polite"></p></div>
+</div>
+
+<div class="guide-step">
+<h2>5. Design and send</h2>
+<p class="step-hint">Preview on the right is exactly what they will see.</p>
+<div class="field"><label>Card colour</label><div class="swatch-row" id="swatch-row" role="group" aria-label="Card colour"></div></div>
+<div class="field"><label>Card design</label><div class="motif-row" id="motif-row" role="group" aria-label="Card design"></div></div>
+<div class="card-account-bar" aria-live="polite"></div>
+<p class="privacy-note">Free with your Surprise!! account, so the card is kept in your account and you can see when it is opened. Your email is <strong>never shown to the recipient</strong>.</p>
+<div class="notice error" id="send-error" hidden></div>
+<button class="btn btn-rose btn-block" id="create-link-btn" type="button" style="min-height:52px">Create my card link</button>
+</div>
+</div>
+
+<div class="preview-column">
+<p class="eyebrow preview-label">Exactly what they will see · tap to flip</p>
+<div class="card-flip" id="send-card-flip" role="button" tabindex="0" aria-label="Card preview. Activate to flip and read the inside message.">
+<div class="card-face card-front" id="send-card-front">
+<div class="card-postmark" id="send-postmark">Surprise!!<br>25 Dec 2026</div>
+<div class="card-motif" id="send-card-motif" aria-hidden="true">🎁</div>
+<p class="card-occasion" id="send-card-occasion">Boxing Day card</p>
+<h2 class="card-headline" id="send-card-headline">Finding your words…</h2>
+<p class="card-to-line" id="send-card-to">For someone special</p>
+<p class="card-date-line" id="send-card-date"></p>
+</div>
+<div class="card-face card-inside" id="send-card-inside">
+<p class="card-occasion inside-label">Inside the card</p>
+<h3 class="card-inside-headline" id="send-inside-headline"></h3>
+<p class="card-message" id="send-card-message"></p>
+<div class="card-memory" id="send-card-memory" hidden><p class="memory-label">A memory only we know</p><p class="memory-text" id="send-memory-text"></p></div>
+<p class="card-signature" id="send-card-from">With love, via Surprise!!</p>
+<p class="card-date-line" id="send-inside-date" style="color:#8D7C92"></p>
+</div>
+</div>
+<div class="shuffle-actions" style="justify-content:center">
+<button class="btn btn-ghost" id="send-flip-btn" type="button">Flip to read inside</button>
+</div>
+<div class="message-panel" aria-live="polite">
+<p class="eyebrow">Your card message</p>
+<h2 id="send-panel-headline"></h2>
+<p id="send-panel-message"></p>
+</div>
+</div>
+</div>
+
+<div class="success-panel" id="success-panel" hidden aria-live="polite">
+<p class="eyebrow">Your Boxing Day card link is ready 🎁</p>
+<p class="card-link" id="success-link"></p>
+<p class="muted">Send this link to your person. They can open it, save the keepsake image, and keep it on their phone. It is also kept below in your cards.</p>
+<div class="success-actions">
+<button class="btn btn-rose" id="copy-link-btn" type="button">Copy link</button>
+<a class="btn btn-wa" id="wa-share-btn" href="#" target="_blank" rel="noopener">Send link on WhatsApp</a>
+<button class="btn btn-ghost" id="share-link-btn" type="button">Share…</button>
+<button class="btn btn-ghost" id="create-another-btn" type="button">Create another card</button>
+</div>
+<p class="muted" id="success-status" aria-live="polite"></p>
+</div>
+
+<section class="my-cards" id="my-cards" aria-live="polite"></section>
+</div></section>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="sticky-bar" id="sticky-bar"></div>
+<script defer src="/assets/app.js?v=20261226a"></script>
+<script defer src="/assets/cards.js?v=20261226a"></script>
+<script defer src="/assets/card-auth.js?v=20261226a"></script>
+<script defer src="/assets/send-card.js?v=20261226a"></script>
+<script defer src="/assets/my-cards.js?v=20261226a"></script>
+<script defer src="/assets/update-check.js?v=20261226a"></script>
+</body>
+</html>

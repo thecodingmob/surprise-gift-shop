@@ -12,6 +12,10 @@
    "destination": "/send-christmas-card.html"
   },
   {
+   "source": "/send-boxing-day-card",
+   "destination": "/send-boxing-day-card.html"
+  },
+  {
    "source": "/c/:slug",
    "destination": "/card-view.html?slug=:slug"
   },
@@ -177,6 +181,15 @@
     {
      "key": "Cache-Control",
      "value": "public, max-age=3600, stale-while-revalidate=86400"
+    }
+   ]
+  },
+  {
+   "source": "/send-boxing-day-card",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
     }
    ]
   }

@@ -27,6 +27,9 @@
   function groupLabel(id) {
     return L ? L.groupById(id).label : "someone special";
   }
+  function occasionLabel(card) {
+    return L ? L.occasionById(card && card.occasion).label : "Christmas";
+  }
 
   function showStatus(html) {
     var el = $("view-status");
@@ -38,8 +41,8 @@
     currentCard = card;
     var palette = paletteFor(card.palette);
     if (L && L.applyPalette) L.applyPalette($("view-card-flip"), palette);
-    $("view-card-motif").textContent = card.motif || "🎄";
-    $("view-card-occasion").textContent = "Christmas card" + (card.tone && L ? " · " + L.toneById(card.tone).label : "") + " · for " + groupLabel(card.group);
+    $("view-card-motif").textContent = card.motif || (card.occasion === "boxing-day" ? "🎁" : "🎄");
+    $("view-card-occasion").textContent = occasionLabel(card) + " card" + (card.tone && L ? " · " + L.toneById(card.tone).label : "") + " · for " + groupLabel(card.group);
     $("view-card-headline").textContent = card.headline;
     $("view-card-to").textContent = card.recipientName ? "For " + card.recipientName : "For you";
     $("view-inside-headline").textContent = card.headline;
@@ -55,11 +58,11 @@
     $("view-card-from").textContent = card.senderName
       ? "With love, " + card.senderName
       : "With love, via Surprise!!";
-    document.title = "A Christmas Card For " + (card.recipientName || "You") + " — Surprise!!";
+    document.title = "A " + occasionLabel(card) + " Card For " + (card.recipientName || "You") + " — Surprise!!";
 
     $("envelope-title").textContent = card.recipientName
-      ? "A Christmas card for " + card.recipientName
-      : "A Christmas card for you";
+      ? "A " + occasionLabel(card) + " card for " + card.recipientName
+      : "A " + occasionLabel(card) + " card for you";
     $("envelope-sub").textContent = card.senderName
       ? card.senderName + " made this for you on Surprise!!"
       : "Someone made this for you on Surprise!!";
@@ -282,7 +285,7 @@
     var slug = slugFromLocation();
     currentSlug = slug;
     if (!slug) {
-      showStatus("This card link does not look complete.<br><a href=\"/send-christmas-card\">Create your own Christmas card</a>");
+      showStatus("This card link does not look complete.<br><a href=\"/send-boxing-day-card\">Create your own Boxing Day card</a>");
       return;
     }
     // Count each recipient once per browser session: refreshes and
@@ -314,9 +317,9 @@
       .then(renderCard)
       .catch(function (err) {
         if (err.message === "setup") {
-          showStatus("Christmas cards are being set up right now. Please open this link again soon.<br><a href=\"/christmas\">See Christmas surprises</a>");
+          showStatus("Cards are being set up right now. Please open this link again soon.<br><a href=\"/cards\">See occasion cards</a>");
         } else {
-          showStatus("This card is no longer available. It may have been deleted by the sender.<br><a href=\"/send-christmas-card\">Create your own Christmas card</a>");
+          showStatus("This card is no longer available. It may have been deleted by the sender.<br><a href=\"/send-boxing-day-card\">Create your own Boxing Day card</a>");
         }
       });
 
@@ -339,7 +342,7 @@
         memoryLine: currentCard.memoryLine, recipientName: currentCard.recipientName,
         senderName: currentCard.senderName, palette: paletteFor(currentCard.palette),
         motif: currentCard.motif, createdAt: currentCard.createdAt,
-        occasionLabel: "Christmas card"
+        occasionLabel: occasionLabel(currentCard) + " card"
       });
       $("view-save-status").textContent = "Keepsake image saving to your downloads. Keep it in your gallery.";
     });

@@ -14,7 +14,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.shared_cards (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,            -- unguessable short link code: /c/<slug>
-  occasion text not null default 'christmas',
+  occasion text not null default 'christmas', -- christmas or boxing-day
   group_name text not null check (group_name in ('friends','bestie','lovers','tech-bro','family','parents','siblings','uncles','aunties','relatives','grandparents','cousins','mentor-boss','pastor','colleagues','neighbours','others')),
   headline text not null,
   message text not null,
