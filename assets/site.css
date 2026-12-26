@@ -352,3 +352,5 @@ button{-webkit-tap-highlight-color:transparent}
 .modal-queue-noimg{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:12px;background:#fff;color:var(--muted);font-size:.75rem;text-align:center}
 .modal-queue-item input{min-height:44px;width:100%}
 .modal-queue-error{grid-column:1/-1;color:#9b1c31;font-size:.9rem}
+
+.upload-diagnostic{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px dashed var(--line-strong);border-radius:14px;padding:10px 12px;margin:-8px 0 14px;font-size:.9rem;color:var(--body)}.upload-diagnostic code{font-weight:700;word-break:break-all}

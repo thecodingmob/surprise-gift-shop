@@ -46,6 +46,28 @@
       (state.notice.linkHref ? ' <a href="' + esc(state.notice.linkHref) + '">' + esc(state.notice.linkText || "View") + "</a>" : "") +
       '</span><button type="button" class="notice-close" data-notice-close aria-label="Dismiss">×</button></div>';
   }
+  var APP_VERSION = (document.querySelector('meta[name="surprise-version"]') || {}).content || "unknown";
+  var lastDiagnostic = null;
+  try { lastDiagnostic = JSON.parse(localStorage.getItem("surprise_last_upload_diagnostic") || "null"); } catch (e) {}
+  function recordDiagnostic(step, err, extra) {
+    lastDiagnostic = Object.assign({
+      step: step,
+      code: (err && err.code) || "unknown",
+      status: (err && err.status) || 0,
+      requestId: (err && err.requestId) || "",
+      message: String((err && err.message) || err || "").slice(0, 240),
+      version: APP_VERSION,
+      time: new Date().toISOString(),
+      online: navigator.onLine !== false,
+      products: state.db && state.db.products ? state.db.products.length : null
+    }, extra || {});
+    try { localStorage.setItem("surprise_last_upload_diagnostic", JSON.stringify(lastDiagnostic)); } catch (e) {}
+    return lastDiagnostic;
+  }
+  function diagnosticText() {
+    if (!lastDiagnostic) return "";
+    return "Surprise diagnostic " + JSON.stringify(lastDiagnostic);
+  }
   function shopLinkFor(vendorId) {
     var vendor = state.db && state.db.vendors.filter(function (v) { return String(v.id) === String(vendorId); })[0];
     if (!vendor) vendor = myVendor();
@@ -181,6 +203,8 @@
         if (!r.ok) {
           var err = new Error(body.error || ("Request failed (" + r.status + ")"));
           err.status = r.status;
+          err.code = body.code || ("http_" + r.status);
+          err.requestId = body.requestId || "";
           throw err;
         }
         return body;
@@ -245,17 +269,29 @@
   });
 
   // ---------- Mutations ----------
-  function mutate(entity, action, data) {
+  function mutate(entity, action, data, options) {
+    options = options || {};
     if (state.mode === "live") {
-      return api("/api/manage", { method: "POST", timeoutMs: 60000, body: JSON.stringify({ entity: entity, action: action, data: data }) })
+      var payload = JSON.stringify({ entity: entity, action: action, data: data });
+      return api("/api/manage", { method: "POST", timeoutMs: 60000, body: payload })
         .then(function (result) {
           if (S.clearPublicDataCache) S.clearPublicDataCache();
           // Save already succeeded. A refresh failure must not make the
-          // vendor retry and create a duplicate.
+          // vendor retry and create a duplicate. Bulk saves refresh once
+          // at the end instead of reloading the whole catalogue per item.
+          if (options.skipRefresh) return result;
           return loadLive().then(function () { return result; }).catch(function () {
             result.refreshFailed = true;
             return result;
           });
+        }).catch(function (err) {
+          recordDiagnostic("manage_" + entity + "_" + action, err, {
+            payloadKB: Math.round(payload.length / 1024),
+            photoKB: data && data.image ? Math.round(String(data.image).length / 1024) : 0,
+            category: data && data.category || "",
+            pricePresent: !!(data && data.price !== null && data.price !== undefined && data.price !== "")
+          });
+          throw err;
         });
     }
     return Promise.resolve().then(function () {
@@ -868,12 +904,33 @@
   }
   function saveProductDraft() {
     if (!state.modal || state.modal.entity !== "product" || state.modal.id) return;
+    var draft = Object.assign({}, state.modal.draft || {});
+    draft.queue = state.modal.queue || [];
+    draft.savedAt = Date.now();
     try {
-      var draft = Object.assign({}, state.modal.draft || {});
-      draft.queue = state.modal.queue || [];
-      draft.savedAt = Date.now();
       localStorage.setItem(productDraftKey(), JSON.stringify(draft));
-    } catch (e) { /* quota: in-memory draft still works */ }
+      return;
+    } catch (e) {}
+    // Phone storage is full. The old behaviour silently kept the previous
+    // draft, so reopening Add product resurrected an old product/queue.
+    // Remove it, then save a slim draft without photo data.
+    try {
+      localStorage.removeItem(productDraftKey());
+      var slim = Object.assign({}, draft, { image: "", draftPhotoDropped: true });
+      slim.queue = (draft.queue || []).map(function (item) {
+        return { name: item.name || "New product", image: "", error: item.error || "" };
+      });
+      localStorage.setItem(productDraftKey(), JSON.stringify(slim));
+      recordDiagnostic("draft_save", { code: "draft_storage_full", message: "Draft saved without photos because phone storage is full." },
+        { queue: slim.queue.length });
+    } catch (e2) {
+      try { localStorage.removeItem(productDraftKey()); } catch (e3) {}
+      recordDiagnostic("draft_save", { code: "draft_storage_unavailable", message: "Draft could not be saved on this phone." }, {});
+    }
+  }
+  function validDraftImage(image) {
+    return !image || (typeof image === "string" && image.length <= 450000 &&
+      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image));
   }
   function loadProductDraft() {
     try {
@@ -908,12 +965,28 @@
   function openModal(entity, id, triggerBtn) {
     modalPhotoPromise = null;
     var savedDraft = entity === "product" && !id ? loadProductDraft() : null;
+    var droppedDraftItems = 0;
+    if (savedDraft) {
+      if (!validDraftImage(savedDraft.image)) { savedDraft.image = ""; droppedDraftItems++; }
+      savedDraft.queue = (Array.isArray(savedDraft.queue) ? savedDraft.queue : []).filter(function (item) {
+        var ok = item && typeof item === "object" && validDraftImage(item.image);
+        if (!ok) droppedDraftItems++;
+        return ok;
+      }).map(function (item) {
+        return { name: String(item.name || "New product").slice(0, 100), image: item.image || "", error: String(item.error || "").slice(0, 240) };
+      });
+      if (droppedDraftItems) {
+        recordDiagnostic("draft_restore", { code: "draft_items_dropped", message: "Invalid saved draft items were removed." },
+          { dropped: droppedDraftItems });
+      }
+    }
     state.modal = {
       entity: entity, id: id || null, confirmDelete: entity === "card",
       error: "", busy: false, photoBusy: false, progress: "",
       draft: savedDraft ? Object.assign({}, savedDraft, { queue: undefined }) : null,
       queue: savedDraft && Array.isArray(savedDraft.queue) ? savedDraft.queue : [],
       restoredDraft: !!savedDraft,
+      droppedDraftItems: droppedDraftItems,
       trigger: triggerBtn ? { act: triggerBtn.getAttribute("data-act"), id: triggerBtn.getAttribute("data-id") } : null
     };
     state.modalFocus = true;
@@ -1010,7 +1083,10 @@
             : "Choose one photo, or choose many photos to add many products at once. Big phone photos are resized for you.")) +
         "</p>" +
         (!state.modal.id && state.modal.restoredDraft && ((state.modal.queue || []).length || (state.modal.draft && state.modal.draft.name))
-          ? '<p class="muted"><strong>Draft restored</strong> from this phone. Check it, then save.</p>' : "") +
+          ? '<p class="muted"><strong>Draft restored</strong> from this phone. Check it, then save. ' +
+            '<button class="btn btn-ghost btn-small" type="button" data-modal="start-fresh">Start fresh</button></p>' : "") +
+        (state.modal.droppedDraftItems
+          ? '<p class="muted">An old saved photo could not be used and was removed. Please choose the photo again.</p>' : "") +
         queueHtml() + "</div>" +
         '<div class="field"><label for="m-name">Product name</label><input id="m-name" name="name" required maxlength="100" value="' + esc(v.name || "") + '"></div>' +
         '<div class="form-row"><div class="field"><label for="m-category">Category</label><select id="m-category" name="category">' +
@@ -1061,8 +1137,15 @@
       '<div class="dash-modal-head"><h2 id="dash-modal-title">' + esc(title) + "</h2>" +
       '<button class="dash-modal-x" type="button" data-modal="close" aria-label="Close"' + busy + ">×</button></div>" +
       '<div class="dash-modal-body">' +
-      (m.error ? '<div class="notice error" role="alert">' + esc(m.error) +
-        (m.entity === "product" && !m.confirmDelete ? " Your draft is saved on this phone." : "") + "</div>" : "") +
+      (m.error ? '<div class="notice error" role="alert"><span>' + esc(m.error) +
+        (m.entity === "product" && !m.confirmDelete ? " Your draft is saved on this phone." : "") + "</span></div>" +
+        (m.entity === "product" && lastDiagnostic
+          ? '<div class="upload-diagnostic"><strong>Diagnostic code:</strong> <code>' + esc(lastDiagnostic.code) +
+            "</code> · step <code>" + esc(lastDiagnostic.step) + "</code>" +
+            (lastDiagnostic.status ? " · status " + esc(lastDiagnostic.status) : "") +
+            ' <button class="btn btn-ghost btn-small" type="button" data-modal="copy-diagnostic">Copy diagnostic</button>' +
+            ' <button class="btn btn-ghost btn-small" type="button" data-modal="start-fresh">Start fresh</button></div>'
+          : "") : "") +
       (m.progress && !m.error ? '<div class="notice" role="status">' + esc(m.progress) + "</div>" : "") +
       (m.confirmDelete && canDelete
         ? (m.entity === "card" ? "" : '<div class="notice error" role="alert"><strong>Delete ' + esc(existing.name || labels[m.entity]) + "?</strong> This cannot be undone." +
@@ -1072,6 +1155,9 @@
       '</div><div class="dash-modal-footer">' + footer + "</div></form></div>";
   }
   function modalFail(err) {
+    if (!lastDiagnostic || Date.now() - Date.parse(lastDiagnostic.time || 0) > 5000) {
+      recordDiagnostic("modal_save", err, { queue: state.modal && state.modal.queue ? state.modal.queue.length : 0 });
+    }
     if (!state.modal) { notice("error", err.message); render(); return; }
     state.modal.busy = false;
     state.modal.progress = "";
@@ -1205,7 +1291,7 @@
           name: String(item.name || "New product").trim() || "New product",
           category: category, price: price, vendorId: vendorId,
           image: item.image || "", imageKey: ""
-        }).then(function () {
+        }, { skipRefresh: true }).then(function () {
           done++;
           item.saved = true; item.error = "";
           m.queue = m.queue.filter(function (q) { return q !== item; });
@@ -1218,6 +1304,8 @@
       });
     });
     chain.then(function () {
+      return loadLive().catch(function () { return null; });
+    }).then(function () {
       if (!state.modal) return;
       m.busy = false; m.progress = "";
       if (!m.queue.length) {
@@ -1282,7 +1370,30 @@
       btn.addEventListener("click", function () {
         var act = btn.getAttribute("data-modal");
         if (state.modal.busy) return;
-        if (act === "close") closeModal();
+        if (act === "start-fresh") {
+          clearProductDraft();
+          state.modal.draft = null;
+          state.modal.queue = [];
+          state.modal.error = "";
+          state.modal.progress = "Fresh start. Choose a photo, add name and price, then save.";
+          state.modal.restoredDraft = false;
+          state.modal.droppedDraftItems = 0;
+          modalPhotoPromise = null;
+          render();
+        }
+        else if (act === "copy-diagnostic") {
+          var text = diagnosticText();
+          var doneCopy = function () {
+            state.modal.progress = "Diagnostic copied. Paste it to Goodness on WhatsApp.";
+            render();
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(doneCopy).catch(function () {
+              window.prompt("Copy this diagnostic:", text);
+            });
+          } else window.prompt("Copy this diagnostic:", text);
+        }
+        else if (act === "close") closeModal();
         else if (act === "delete") {
           captureDraft();
           state.modal.confirmDelete = true;
@@ -1357,6 +1468,13 @@
         state.modal.error = failures.length
           ? failures.map(function (f) { return f.name + ": " + f.error; }).join(" ")
           : "";
+        if (failures.length) {
+          recordDiagnostic("photo_prepare", {
+            code: /HEIC/i.test(failures[0].error) ? "photo_heic" :
+              /too large|40 MB/i.test(failures[0].error) ? "photo_too_large" : "photo_decode_failed",
+            message: failures[0].error
+          }, { files: files.length, failures: failures.length });
+        }
         saveProductDraft();
         render();
       });

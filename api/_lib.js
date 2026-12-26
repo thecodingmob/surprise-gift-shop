@@ -53,6 +53,7 @@ async function supa(path, options) {
     const message = (data && (data.message || data.msg || data.error_description || data.error)) || ("Supabase request failed (" + res.status + ")");
     const err = new Error(message);
     err.status = res.status;
+    err.code = (data && data.code) || ("supabase_" + res.status);
     throw err;
   }
   return data;
