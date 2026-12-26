@@ -346,3 +346,9 @@ input,textarea,select{font-size:16px}
 button{-webkit-tap-highlight-color:transparent}
 
 .form-card [hidden]{display:none!important}
+.modal-queue{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--band)}
+.modal-queue-item{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;margin-top:10px}
+.modal-queue-item img{width:56px;height:56px;object-fit:cover;border-radius:12px}
+.modal-queue-noimg{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:12px;background:#fff;color:var(--muted);font-size:.75rem;text-align:center}
+.modal-queue-item input{min-height:44px;width:100%}
+.modal-queue-error{grid-column:1/-1;color:#9b1c31;font-size:.9rem}

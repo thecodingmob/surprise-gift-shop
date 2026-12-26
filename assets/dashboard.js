@@ -164,10 +164,19 @@
   }
   function rawApi(path, options) {
     options = options || {};
+    var timeoutMs = options.timeoutMs || 45000;
+    delete options.timeoutMs;
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = null;
+    if (controller) {
+      options.signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+    }
     options.headers = Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, options.headers || {});
     if (state.session && state.session.token) options.headers.Authorization = "Bearer " + state.session.token;
     options.cache = "no-store";
     return fetch(path, options).then(function (r) {
+      if (timer) clearTimeout(timer);
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) {
           var err = new Error(body.error || ("Request failed (" + r.status + ")"));
@@ -176,6 +185,19 @@
         }
         return body;
       });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      if (err && err.name === "AbortError") {
+        var timeoutErr = new Error("This is taking too long. Your draft is saved on this phone. Check your network, then tap Retry save. Do not add the same product again until you check your list.");
+        timeoutErr.code = "timeout";
+        throw timeoutErr;
+      }
+      if (err && !err.status && /failed to fetch|network/i.test(err.message || "")) {
+        var netErr = new Error("Network problem. Your draft is saved on this phone. Check your data connection, then tap Retry save.");
+        netErr.code = "network";
+        throw netErr;
+      }
+      throw err;
     });
   }
   function api(path, options) {
@@ -225,10 +247,15 @@
   // ---------- Mutations ----------
   function mutate(entity, action, data) {
     if (state.mode === "live") {
-      return api("/api/manage", { method: "POST", body: JSON.stringify({ entity: entity, action: action, data: data }) })
+      return api("/api/manage", { method: "POST", timeoutMs: 60000, body: JSON.stringify({ entity: entity, action: action, data: data }) })
         .then(function (result) {
           if (S.clearPublicDataCache) S.clearPublicDataCache();
-          return loadLive().then(function () { return result; });
+          // Save already succeeded. A refresh failure must not make the
+          // vendor retry and create a duplicate.
+          return loadLive().then(function () { return result; }).catch(function () {
+            result.refreshFailed = true;
+            return result;
+          });
         });
     }
     return Promise.resolve().then(function () {
@@ -835,6 +862,36 @@
   // modal shell. Delete is a two-step state inside the same modal,
   // never a second dialog, confirm() or alert().
   var modalPhotoPromise = null;
+  var PRODUCT_DRAFT_KEY = "surprise_product_draft_v1";
+  function productDraftKey() {
+    return PRODUCT_DRAFT_KEY + ":" + ((state.session && (state.session.vendorId || state.session.email)) || "anon");
+  }
+  function saveProductDraft() {
+    if (!state.modal || state.modal.entity !== "product" || state.modal.id) return;
+    try {
+      var draft = Object.assign({}, state.modal.draft || {});
+      draft.queue = state.modal.queue || [];
+      draft.savedAt = Date.now();
+      localStorage.setItem(productDraftKey(), JSON.stringify(draft));
+    } catch (e) { /* quota: in-memory draft still works */ }
+  }
+  function loadProductDraft() {
+    try {
+      var draft = JSON.parse(localStorage.getItem(productDraftKey()) || "null");
+      if (!draft || (draft.savedAt && Date.now() - draft.savedAt > 7 * 24 * 3600 * 1000)) return null;
+      return draft;
+    } catch (e) { return null; }
+  }
+  function clearProductDraft() {
+    try { localStorage.removeItem(productDraftKey()); } catch (e) {}
+  }
+  function cleanFileName(name) {
+    var base = String(name || "New product").replace(/\.[a-z0-9]+$/i, "")
+      .replace(/[_-]+/g, " ").replace(/\b(img|image|photo|pxl|dsc|whatsapp)\b/gi, " ")
+      .replace(/\s+/g, " ").trim();
+    if (!base || /^\d+$/.test(base)) return "New product";
+    return base.charAt(0).toUpperCase() + base.slice(1, 100);
+  }
   function modalList(entity) {
     if (entity === "card") return (state.cardStats && state.cardStats.recent) || [];
     return entity === "vendor" ? state.db.vendors : entity === "product" ? state.db.products : state.db.combos;
@@ -849,9 +906,14 @@
     return Object.assign({}, modalExisting() || {}, (state.modal && state.modal.draft) || {});
   }
   function openModal(entity, id, triggerBtn) {
+    modalPhotoPromise = null;
+    var savedDraft = entity === "product" && !id ? loadProductDraft() : null;
     state.modal = {
       entity: entity, id: id || null, confirmDelete: entity === "card",
-      error: "", busy: false, draft: null,
+      error: "", busy: false, photoBusy: false, progress: "",
+      draft: savedDraft ? Object.assign({}, savedDraft, { queue: undefined }) : null,
+      queue: savedDraft && Array.isArray(savedDraft.queue) ? savedDraft.queue : [],
+      restoredDraft: !!savedDraft,
       trigger: triggerBtn ? { act: triggerBtn.getAttribute("data-act"), id: triggerBtn.getAttribute("data-id") } : null
     };
     state.modalFocus = true;
@@ -859,6 +921,10 @@
     render();
   }
   function closeModal() {
+    if (state.modal && state.modal.entity === "product" && !state.modal.id) {
+      captureDraft(); saveProductDraft();
+    }
+    modalPhotoPromise = null;
     var trigger = state.modal && state.modal.trigger;
     state.modal = null;
     render();
@@ -879,7 +945,29 @@
       if (val !== null) draft[key] = String(val);
     });
     if (state.modal.entity === "combo") draft.items = fd.getAll("items").map(String);
+    if (state.modal.entity === "product" && state.modal.queue) {
+      var names = fd.getAll("queueName").map(String);
+      state.modal.queue.forEach(function (item, i) {
+        if (names[i] != null) item.name = names[i];
+      });
+    }
     state.modal.draft = draft;
+    saveProductDraft();
+  }
+  function queueHtml() {
+    var queue = (state.modal && state.modal.queue) || [];
+    if (!queue.length) return "";
+    return '<div class="modal-queue"><p><strong>' + queue.length + " photo" + (queue.length === 1 ? "" : "s") +
+      ' ready.</strong> Edit each name. Category and price below apply to all.</p>' +
+      queue.map(function (item, i) {
+        return '<div class="modal-queue-item">' +
+          (item.image ? '<img src="' + esc(item.image) + '" alt="">' : '<span class="modal-queue-noimg">No photo</span>') +
+          '<label class="sr-only" for="queue-name-' + i + '">Product ' + (i + 1) + ' name</label>' +
+          '<input id="queue-name-' + i + '" name="queueName" maxlength="100" value="' + esc(item.name || "New product") + '">' +
+          '<button class="btn btn-ghost btn-small" type="button" data-queue-remove="' + i + '" aria-label="Remove ' + esc(item.name || "product") + '">Remove</button>' +
+          (item.error ? '<span class="modal-queue-error" role="alert">' + esc(item.error) + "</span>" : "") +
+          "</div>";
+      }).join("") + "</div>";
   }
   function modalFields() {
     var entity = state.modal.entity;
@@ -913,8 +1001,17 @@
       return (isAdmin() ? '<div class="field"><label for="m-vendor">Vendor</label><select id="m-vendor" name="vendorId">' + vendorOptions(v.vendorId) + "</select></div>" : "") +
         '<div class="field"><label>Photo</label>' +
         '<img id="m-photo-preview" class="modal-photo-preview' + (preview ? "" : " hidden") + '" src="' + esc(preview) + '" alt="Product photo preview">' +
-        '<input id="m-photo" name="photo" type="file" accept="image/*" aria-label="Upload product photo">' +
-        '<p class="muted">' + (preview ? "Current photo stays unless you choose a new one." : "Choose a clear photo of the product.") + "</p></div>" +
+        '<input id="m-photo" name="photo" type="file" accept="image/*,.heic,.heif" ' +
+        (state.modal.id ? "" : "multiple ") + 'aria-label="Upload product photo">' +
+        '<p class="muted" id="m-photo-status" role="status">' +
+        (state.modal.progress ? esc(state.modal.progress) :
+          (state.modal.id
+            ? (preview ? "Current photo stays unless you choose a new one." : "Choose a clear photo of the product.")
+            : "Choose one photo, or choose many photos to add many products at once. Big phone photos are resized for you.")) +
+        "</p>" +
+        (!state.modal.id && state.modal.restoredDraft && ((state.modal.queue || []).length || (state.modal.draft && state.modal.draft.name))
+          ? '<p class="muted"><strong>Draft restored</strong> from this phone. Check it, then save.</p>' : "") +
+        queueHtml() + "</div>" +
         '<div class="field"><label for="m-name">Product name</label><input id="m-name" name="name" required maxlength="100" value="' + esc(v.name || "") + '"></div>' +
         '<div class="form-row"><div class="field"><label for="m-category">Category</label><select id="m-category" name="category">' +
         CATEGORIES.map(function (c) { return '<option value="' + esc(c) + '"' + (v.category === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
@@ -941,7 +1038,13 @@
     var labels = { product: "product", combo: "combo", card: "card", vendor: isAdmin() ? "vendor" : "shop" };
     var title = m.entity === "card" ? "Delete card" : (existing ? "Edit " : "Add ") + labels[m.entity];
     var canDelete = !!existing && (m.entity !== "vendor" || isAdmin());
-    var busy = m.busy ? " disabled" : "";
+    var busy = (m.busy || m.photoBusy) ? " disabled" : "";
+    var bulkCount = m.entity === "product" && !m.id ? (m.queue || []).length : 0;
+    var saveLabel = m.busy ? (m.progress || "Saving…")
+      : m.photoBusy ? "Preparing photo…"
+      : bulkCount > 1 ? "Save all " + bulkCount + " products"
+      : m.error && m.entity === "product" ? "Retry save"
+      : "Save " + labels[m.entity];
     var footer;
     if (m.confirmDelete && canDelete) {
       footer = '<button class="btn btn-ghost" type="button" data-modal="keep"' + busy + ">Keep " + labels[m.entity] + "</button>" +
@@ -951,14 +1054,16 @@
       footer = (canDelete ? '<button class="btn btn-danger" type="button" data-modal="delete"' + busy + ">Delete</button>" : "") +
         '<span style="flex:1"></span>' +
         '<button class="btn btn-ghost" type="button" data-modal="close"' + busy + ">Cancel</button>" +
-        '<button class="btn btn-wa" type="submit"' + busy + ">" + (m.busy ? "Saving…" : "Save " + labels[m.entity]) + "</button>";
+        '<button class="btn btn-wa" type="submit"' + busy + ">" + esc(saveLabel) + "</button>";
     }
     return '<div class="dash-modal-overlay" id="dash-modal-overlay">' +
       '<form class="dash-modal" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="dash-modal-title">' +
       '<div class="dash-modal-head"><h2 id="dash-modal-title">' + esc(title) + "</h2>" +
       '<button class="dash-modal-x" type="button" data-modal="close" aria-label="Close"' + busy + ">×</button></div>" +
       '<div class="dash-modal-body">' +
-      (m.error ? '<div class="notice error" role="alert">' + esc(m.error) + "</div>" : "") +
+      (m.error ? '<div class="notice error" role="alert">' + esc(m.error) +
+        (m.entity === "product" && !m.confirmDelete ? " Your draft is saved on this phone." : "") + "</div>" : "") +
+      (m.progress && !m.error ? '<div class="notice" role="status">' + esc(m.progress) + "</div>" : "") +
       (m.confirmDelete && canDelete
         ? (m.entity === "card" ? "" : '<div class="notice error" role="alert"><strong>Delete ' + esc(existing.name || labels[m.entity]) + "?</strong> This cannot be undone." +
           (m.entity === "vendor" ? " Their products and combos will also be removed." : "") + "</div>")
@@ -969,7 +1074,11 @@
   function modalFail(err) {
     if (!state.modal) { notice("error", err.message); render(); return; }
     state.modal.busy = false;
-    state.modal.error = err.message;
+    state.modal.progress = "";
+    state.modal.error = err.status === 401
+      ? "Your login expired. Close this, log in again, then tap Add product. Your draft will be restored."
+      : err.message;
+    captureDraft(); saveProductDraft();
     render();
   }
   function submitModal(e) {
@@ -991,8 +1100,20 @@
       render();
       return;
     }
+    if (m.entity === "product" && !existing && (m.queue || []).length > 1) {
+      submitBulkProducts(m, v, priceRaw);
+      return;
+    }
+    if (m.entity === "product" && !existing && (m.queue || []).length === 1) {
+      m.draft = Object.assign({}, m.draft || {}, {
+        image: m.queue[0].image,
+        name: String(m.queue[0].name || v.name || "").trim()
+      });
+      v = modalValues();
+    }
     m.busy = true;
     m.error = "";
+    m.progress = "Saving… keep this page open.";
     render();
     var photoReady = modalPhotoPromise || Promise.resolve(null);
     photoReady.then(function () {
@@ -1042,7 +1163,17 @@
       }
       m.savedName = data.name; m.savedVendorId = data.vendorId || (existing && existing.id) || state.session.vendorId;
       return mutate(m.entity, existing ? "update" : "create", data);
-    }).then(function () {
+    }).then(function (result) {
+      if (m.entity === "product") {
+        var found = state.db && state.db.products.some(function (prod) {
+          return String(prod.vendorId) === String(m.savedVendorId) &&
+            String(prod.name).toLowerCase() === String(m.savedName || "").toLowerCase();
+        });
+        if (!found && result && result.refreshFailed) {
+          // Saved on server, list refresh failed: still success, View shop fresh.
+        }
+        if (!m.id) { clearProductDraft(); m.queue = []; }
+      }
       var msgs = {
         product: "Added ✓ “" + (m.savedName || "Product") + "” is now live on your shop.",
         combo: "Added ✓ “" + (m.savedName || "Combo") + "” is now live on your shop.",
@@ -1052,6 +1183,54 @@
       notice("success", msgs[m.entity], { href: shopLinkFor(m.savedVendorId), text: "View shop" });
       render();
     }).catch(modalFail);
+  }
+  function submitBulkProducts(m, v, priceRaw) {
+    var vendorId = isAdmin() ? String(v.vendorId) : state.session.vendorId;
+    var category = String(v.category || "Other");
+    var price = priceRaw === "" ? null : Number(priceRaw);
+    var queue = m.queue.slice();
+    var total = queue.length;
+    var done = 0, failed = 0;
+    m.busy = true; m.error = "";
+    m.progress = "Saving 0 of " + total + "… keep this page open.";
+    render();
+    var chain = Promise.resolve();
+    queue.forEach(function (item) {
+      chain = chain.then(function () {
+        if (!state.modal) return;
+        m.progress = "Saving " + (done + failed + 1) + " of " + total + ": " + (item.name || "New product") + "…";
+        render();
+        return mutate("product", "create", {
+          id: uid("product"),
+          name: String(item.name || "New product").trim() || "New product",
+          category: category, price: price, vendorId: vendorId,
+          image: item.image || "", imageKey: ""
+        }).then(function () {
+          done++;
+          item.saved = true; item.error = "";
+          m.queue = m.queue.filter(function (q) { return q !== item; });
+          saveProductDraft();
+        }).catch(function (err) {
+          failed++;
+          item.error = err.status === 401 ? "Login expired. Log in again, then retry." : err.message;
+          saveProductDraft();
+        });
+      });
+    });
+    chain.then(function () {
+      if (!state.modal) return;
+      m.busy = false; m.progress = "";
+      if (!m.queue.length) {
+        clearProductDraft();
+        state.modal = null;
+        notice("success", "Added ✓ " + done + " products are now live on your shop.",
+          { href: shopLinkFor(vendorId), text: "View shop" });
+      } else {
+        m.error = done + " saved. " + failed + " did not save. Fix the ones below, then tap Retry save.";
+        saveProductDraft();
+      }
+      render();
+    });
   }
   function deleteFromModal() {
     if (!state.modal || state.modal.busy) return;
@@ -1119,18 +1298,67 @@
     });
     var form = document.getElementById("modal-form");
     if (form) form.addEventListener("submit", submitModal);
+    Array.prototype.forEach.call(overlay.querySelectorAll("[data-queue-remove]"), function (btn) {
+      btn.addEventListener("click", function () {
+        captureDraft();
+        state.modal.queue.splice(Number(btn.getAttribute("data-queue-remove")), 1);
+        saveProductDraft();
+        render();
+      });
+    });
     var photo = document.getElementById("m-photo");
     if (photo) photo.addEventListener("change", function () {
-      var file = photo.files && photo.files[0];
-      if (!file) return;
-      modalPhotoPromise = compressImage(file).then(function (image) {
+      var files = Array.prototype.slice.call(photo.files || []);
+      if (!files.length || !state.modal) return;
+      captureDraft();
+      var bulk = !state.modal.id && files.length > 1;
+      state.modal.photoBusy = true;
+      state.modal.error = "";
+      state.modal.progress = bulk
+        ? "Preparing " + files.length + " photos… big photos are resized for you."
+        : "Preparing photo… big photos are resized for you.";
+      render();
+      var prepared = [];
+      var chain = Promise.resolve();
+      files.forEach(function (file, idx) {
+        chain = chain.then(function () {
+          if (state.modal) {
+            state.modal.progress = "Preparing photo " + (idx + 1) + " of " + files.length + "…";
+            var status = document.getElementById("m-photo-status");
+            if (status) status.textContent = state.modal.progress;
+          }
+          return compressImage(file).then(function (image) {
+            prepared.push({ name: cleanFileName(file.name), image: image, error: "" });
+          }).catch(function (err) {
+            prepared.push({ name: cleanFileName(file.name), image: "", error: err.message });
+          });
+        });
+      });
+      modalPhotoPromise = chain.then(function () {
         if (!state.modal) return;
-        state.modal.draft = Object.assign({}, state.modal.draft || {}, { image: image });
-        var preview = document.getElementById("m-photo-preview");
-        if (preview) { preview.src = image; preview.classList.remove("hidden"); }
-      }).catch(function (err) {
-        captureDraft();
-        if (state.modal) { state.modal.error = err.message; render(); }
+        state.modal.photoBusy = false;
+        var failures = prepared.filter(function (item) { return item.error; });
+        if (bulk || (prepared.length === 1 && state.modal.queue && state.modal.queue.length)) {
+          state.modal.queue = (state.modal.queue || []).concat(prepared);
+          if (prepared[0] && prepared[0].image) {
+            state.modal.draft = Object.assign({}, state.modal.draft || {}, { image: prepared[0].image });
+          }
+        } else if (prepared[0] && prepared[0].image) {
+          state.modal.draft = Object.assign({}, state.modal.draft || {}, { image: prepared[0].image });
+          if (!state.modal.id && !(state.modal.draft.name || "").trim()) {
+            state.modal.draft.name = prepared[0].name === "New product" ? "" : prepared[0].name;
+          }
+          state.modal.queue = [];
+        }
+        state.modal.progress = failures.length
+          ? ""
+          : bulk ? prepared.length + " photos ready. Edit names, then Save all."
+          : "Photo ready ✓";
+        state.modal.error = failures.length
+          ? failures.map(function (f) { return f.name + ": " + f.error; }).join(" ")
+          : "";
+        saveProductDraft();
+        render();
       });
     });
     if (state.modalFocus) {
@@ -1141,34 +1369,79 @@
     }
   }
 
-  function compressImage(file) {
+  function isHeic(file) {
+    return /heic|heif/i.test(file.type || "") || /\.(heic|heif)$/i.test(file.name || "");
+  }
+  function decodePhoto(file) {
+    // createImageBitmap with resize avoids decoding a 50MP phone photo
+    // at full size into canvas memory, which crashes low-end browsers.
+    if (window.createImageBitmap) {
+      var attempts = [
+        { imageOrientation: "from-image", resizeWidth: 1200, resizeQuality: "high" },
+        { imageOrientation: "from-image" },
+        {}
+      ];
+      var tryNext = function (i) {
+        if (i >= attempts.length) return Promise.reject(new Error("decode failed"));
+        return createImageBitmap(file, attempts[i]).catch(function () { return tryNext(i + 1); });
+      };
+      return tryNext(0).then(function (bitmap) {
+        return { source: bitmap, width: bitmap.width, height: bitmap.height,
+          close: function () { if (bitmap.close) bitmap.close(); } };
+      });
+    }
     return new Promise(function (resolve, reject) {
-      if (!file) return resolve("");
-      if (file.size > 8 * 1024 * 1024) return reject(new Error("Photo is too large. Please choose one under 8 MB."));
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
-        var maxDim = 800;
-        var quality = 0.72;
-        var output = "";
-        // Keep uploads light for Nigerian mobile data: max 800px,
-        // stepping quality/size down until under about 180 KB encoded.
-        for (var attempt = 0; attempt < 8; attempt++) {
-          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-          var canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          output = canvas.toDataURL("image/jpeg", quality);
-          if (output.length <= 180000) break;
-          if (quality > 0.46) quality -= 0.08;
-          else maxDim = Math.round(maxDim * 0.82);
-        }
-        URL.revokeObjectURL(url);
-        resolve(output);
+        resolve({ source: img, width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+          close: function () { URL.revokeObjectURL(url); } });
       };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("That photo could not be read.")); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("decode failed")); };
       img.src = url;
+    });
+  }
+  function compressImage(file) {
+    if (!file) return Promise.resolve("");
+    if (file.size > 40 * 1024 * 1024) {
+      return Promise.reject(new Error("This photo is over 40 MB. Please screenshot it or choose a smaller copy, then try again."));
+    }
+    if (file.type && file.type.indexOf("image/") !== 0 && !isHeic(file)) {
+      return Promise.reject(new Error("That file is not a photo. Please choose a JPG or PNG photo."));
+    }
+    return decodePhoto(file).then(function (decoded) {
+      try {
+        if (!decoded.width || !decoded.height) throw new Error("empty");
+        var dims = [1000, 900, 800, 700, 600, 500, 420, 340];
+        var qualities = [0.78, 0.72, 0.66, 0.6, 0.54, 0.48, 0.42, 0.38];
+        var output = "";
+        for (var attempt = 0; attempt < dims.length; attempt++) {
+          var maxDim = dims[attempt];
+          var scale = Math.min(1, maxDim / Math.max(decoded.width, decoded.height));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(decoded.width * scale));
+          canvas.height = Math.max(1, Math.round(decoded.height * scale));
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(decoded.source, 0, 0, canvas.width, canvas.height);
+          output = canvas.toDataURL("image/jpeg", qualities[attempt]);
+          if (output.length <= 240000) break;
+        }
+        if (!output || output.length > 440000) {
+          throw new Error("This photo is still too large after resizing. Please screenshot it and upload the screenshot.");
+        }
+        return output;
+      } finally {
+        decoded.close();
+      }
+    }).catch(function (err) {
+      if (err && /too large after/.test(err.message || "")) throw err;
+      if (isHeic(file)) {
+        throw new Error("This is an iPhone HEIC photo and this browser cannot open it. Open the photo, screenshot it, then upload the screenshot. Or change iPhone Camera format to Most Compatible.");
+      }
+      throw new Error("That photo could not be opened. Please screenshot it and upload the screenshot, or choose a JPG photo.");
     });
   }
 
