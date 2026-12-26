@@ -43,7 +43,10 @@ Live: https://usesurprise.cv (also https://surprise-gift-shop-six.vercel.app)
   DM Sans UI labels (card pages only; site headings stay Playfair)
 - `supabase-card-memory.sql` — optional tone/memory_line columns. The API
   works before it runs by encoding the memory line and decoding on read
-- `dashboard.html` — vendor dashboard
+- `dashboard.html` — vendor dashboard. Duplicate product/combo names
+  auto-save as "Name (2)", "Name (3)" instead of failing;
+  `supabase-allow-duplicate-names.sql` optionally drops the old unique
+  indexes so exact duplicates save as typed (not required)
 - `admin.html` (`/admin`) — locked admin sign-in/sign-up + admin page, not linked
   publicly; includes a Card usage tab (cards created, views, unique senders,
   recent senders) once `supabase-shared-cards.sql` has been run once in the

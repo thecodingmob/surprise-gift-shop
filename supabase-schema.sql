@@ -97,8 +97,15 @@ on conflict (slug) do nothing;
 -- Prices stay NULL on purpose: site shows "Get price on WhatsApp".
 -- image_key points at data/images.js photos (p01-p44) so pictures render.
 -- Combo items are product UUIDs resolved by image_key, in combo order.
-create unique index if not exists products_vendor_name_uidx on public.products(vendor_id, name);
-create unique index if not exists combos_vendor_name_uidx on public.combos(vendor_id, name);
+-- No unique (vendor_id, name) index: vendors naturally reuse names
+-- ("Up and down" in another colour). Seed idempotency below uses
+-- NOT EXISTS instead. Existing databases: optional
+-- supabase-allow-duplicate-names.sql drops the old indexes; the API
+-- also auto-renames duplicates, so it works either way.
+drop index if exists public.products_vendor_name_uidx;
+drop index if exists public.combos_vendor_name_uidx;
+create index if not exists products_vendor_name_idx on public.products(vendor_id, name);
+create index if not exists combos_vendor_name_idx on public.combos(vendor_id, name);
 create index if not exists vendors_owner_email_idx on public.vendors(lower(owner_email));
 
 insert into public.products (vendor_id, name, category, price, image, image_key)
@@ -151,77 +158,110 @@ cross join (values
   ('Red I Love You heart teddy bear', 'Gifts & plush', 'p44')
 ) as p(name, category, image_key)
 where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.products existing
+    where existing.vendor_id = v.id and existing.name = p.name
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Her Birthday Glow', 'A soft, pretty birthday surprise.', '', 'p34',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p34','p32','p06','p01']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Her Birthday Glow'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Soft Girl Surprise', 'Cute, cosy and camera-ready.', '', 'p17',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p36','p25','p17','p20']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Soft Girl Surprise'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'For Him', 'Sharp picks he will actually use.', '', 'p06',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p06','p02','p41','p30']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'For Him'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Tech Lover', 'For the gadget person in your life.', '', 'p23',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p23','p24','p21']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Tech Lover'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Travel Ready', 'Everything for her next trip.', '', 'p35',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p35','p27','p41','p40']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Travel Ready'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Self-Care Day', 'A gentle reset in a box.', '', 'p22',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p22','p13','p15','p18']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Self-Care Day'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Content Creator', 'Ring light, watch and main-character energy.', '', 'p24',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p24','p23','p16','p27']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Content Creator'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Big Love', 'Go big or go home.', '', 'p37',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p33','p39','p07']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Big Love'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Fresh and Fit', 'Smoothies, hydration and match day.', '', 'p43',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p43','p41','p30','p10']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Fresh and Fit'
+  );
 
 insert into public.combos (vendor_id, name, description, image, image_key, items)
 select v.id, 'Sweet and Simple', 'Small, sweet and thoughtful.', '', 'p42',
   (select jsonb_agg(p.id::text order by u.ord) from unnest(array['p42','p09','p01','p28']) with ordinality as u(k, ord)
    join public.products p on p.vendor_id = v.id and p.image_key = u.k)
 from public.vendors v where v.slug = 'licia-stores'
-on conflict (vendor_id, name) do nothing;
+  and not exists (
+    select 1 from public.combos existing
+    where existing.vendor_id = v.id and existing.name = 'Sweet and Simple'
+  );
 
 -- Check after running (expect licia products = 44, combos = 10):
 -- select count(*) from public.products p join public.vendors v on v.id=p.vendor_id where v.slug='licia-stores';

@@ -18,6 +18,50 @@ function fail(res, status, error, code, context) {
   return send(res, status, { error, code, requestId });
 }
 
+function isDuplicateNameError(err) {
+  return String(err && err.code || "") === "23505" ||
+    /duplicate key|unique constraint/i.test(String(err && err.message || ""));
+}
+
+function suffixedName(name, n, maxLength) {
+  const suffix = " (" + n + ")";
+  return String(name).slice(0, Math.max(1, maxLength - suffix.length)).trimEnd() + suffix;
+}
+
+// Vendors naturally reuse names ("Up and down" in another colour).
+// The live DB still has a unique (vendor_id, name) index from the seed
+// schema, so a duplicate create used to fail with db_23505. Retry with
+// " (2)", " (3)", ... " (10)" instead of losing the vendor's work.
+// Works whether or not the optional drop-index SQL has been run.
+async function createWithUniqueName(table, row, entity) {
+  if (entity !== "product" && entity !== "combo") {
+    const created = await supa("/rest/v1/" + table, { method: "POST", body: row });
+    return { record: created[0] };
+  }
+  const maxLength = entity === "product" ? 100 : 80;
+  const originalName = row.name;
+  let lastError = null;
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    const attemptRow = Object.assign({}, row, {
+      name: attempt === 1 ? originalName : suffixedName(originalName, attempt, maxLength)
+    });
+    try {
+      const created = await supa("/rest/v1/" + table, { method: "POST", body: attemptRow });
+      const result = { record: created[0] };
+      if (attempt > 1) result.renamedFrom = originalName;
+      return result;
+    } catch (err) {
+      if (!isDuplicateNameError(err)) throw err;
+      lastError = err;
+    }
+  }
+  const exhausted = new Error("Too many items already use this name.");
+  exhausted.code = "duplicate_name_exhausted";
+  exhausted.status = 409;
+  exhausted.cause = lastError;
+  throw exhausted;
+}
+
 async function getRow(table, id) {
   const rows = await supa("/rest/v1/" + table + "?id=eq." + encodeURIComponent(id) + "&select=*");
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
@@ -148,12 +192,31 @@ module.exports = async (req, res) => {
     }
 
     if (action === "create") {
-      const created = await supa("/rest/v1/" + table, { method: "POST", body: row });
-      return send(res, 200, { ok: true, record: created[0] });
+      try {
+        const result = await createWithUniqueName(table, row, entity);
+        return send(res, 200, Object.assign({ ok: true }, result));
+      } catch (err) {
+        if (err.code === "duplicate_name_exhausted") {
+          return fail(res, 409,
+            "You already have 10 " + entity + "s with this name. Please give this one a slightly different name, then save again.",
+            "duplicate_name", { entity, action });
+        }
+        throw err;
+      }
     }
-    const updated = await supa("/rest/v1/" + table + "?id=eq." + encodeURIComponent(data.id), {
-      method: "PATCH", body: row
-    });
+    let updated;
+    try {
+      updated = await supa("/rest/v1/" + table + "?id=eq." + encodeURIComponent(data.id), {
+        method: "PATCH", body: row
+      });
+    } catch (err) {
+      if ((entity === "product" || entity === "combo") && isDuplicateNameError(err)) {
+        return fail(res, 409,
+          "Another " + entity + " in your shop already uses the name \u201c" + row.name + "\u201d. Please change the name slightly, for example add the colour, then save again.",
+          "duplicate_name", { entity, action });
+      }
+      throw err;
+    }
     return send(res, 200, { ok: true, record: updated[0] });
   } catch (err) {
     // Combo price column not migrated yet: say so plainly instead of a

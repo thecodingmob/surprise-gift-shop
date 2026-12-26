@@ -299,7 +299,26 @@
       if (entity === "vendor") list = state.db.vendors;
       if (entity === "product") list = state.db.products;
       if (entity === "combo") list = state.db.combos;
-      if (action === "create") list.push(data);
+      var demoResult = { ok: true, record: data };
+      if (action === "create") {
+        if (entity === "product" || entity === "combo") {
+          var originalName = data.name;
+          var taken = function (n) {
+            return list.some(function (x) {
+              return String(x.vendorId) === String(data.vendorId) &&
+                String(x.name).toLowerCase() === String(n).toLowerCase();
+            });
+          };
+          if (taken(data.name)) {
+            for (var suffix = 2; suffix <= 10; suffix++) {
+              var candidate = originalName + " (" + suffix + ")";
+              if (!taken(candidate)) { data.name = candidate; break; }
+            }
+            if (data.name !== originalName) demoResult.renamedFrom = originalName;
+          }
+        }
+        list.push(data);
+      }
       else if (action === "update") {
         var i = list.findIndex(function (x) { return String(x.id) === String(data.id); });
         if (i >= 0) list[i] = Object.assign({}, list[i], data);
@@ -313,6 +332,7 @@
       }
       saveDemo();
       if (S.clearPublicDataCache) S.clearPublicDataCache();
+      return demoResult;
     });
   }
 
@@ -1250,6 +1270,8 @@
       m.savedName = data.name; m.savedVendorId = data.vendorId || (existing && existing.id) || state.session.vendorId;
       return mutate(m.entity, existing ? "update" : "create", data);
     }).then(function (result) {
+      if (result && result.record && result.record.name) m.savedName = result.record.name;
+      if (result && result.renamedFrom) m.renamedFrom = result.renamedFrom;
       if (m.entity === "product") {
         var found = state.db && state.db.products.some(function (prod) {
           return String(prod.vendorId) === String(m.savedVendorId) &&
@@ -1260,9 +1282,12 @@
         }
         if (!m.id) { clearProductDraft(); m.queue = []; }
       }
+      var renamedNote = m.renamedFrom
+        ? "Saved as “" + (m.savedName || "Item") + "” because “" + m.renamedFrom + "” already exists in your shop. "
+        : "";
       var msgs = {
-        product: "Added ✓ “" + (m.savedName || "Product") + "” is now live on your shop.",
-        combo: "Added ✓ “" + (m.savedName || "Combo") + "” is now live on your shop.",
+        product: "Added ✓ " + renamedNote + "“" + (m.savedName || "Product") + "” is now live on your shop.",
+        combo: "Added ✓ " + renamedNote + "“" + (m.savedName || "Combo") + "” is now live on your shop.",
         vendor: "Shop saved ✓ Changes are now live."
       };
       state.modal = null;
@@ -1276,7 +1301,7 @@
     var price = priceRaw === "" ? null : Number(priceRaw);
     var queue = m.queue.slice();
     var total = queue.length;
-    var done = 0, failed = 0;
+    var done = 0, failed = 0, renamed = 0;
     m.busy = true; m.error = "";
     m.progress = "Saving 0 of " + total + "… keep this page open.";
     render();
@@ -1291,8 +1316,9 @@
           name: String(item.name || "New product").trim() || "New product",
           category: category, price: price, vendorId: vendorId,
           image: item.image || "", imageKey: ""
-        }, { skipRefresh: true }).then(function () {
+        }, { skipRefresh: true }).then(function (result) {
           done++;
+          if (result && result.renamedFrom) renamed++;
           item.saved = true; item.error = "";
           m.queue = m.queue.filter(function (q) { return q !== item; });
           saveProductDraft();
@@ -1311,7 +1337,8 @@
       if (!m.queue.length) {
         clearProductDraft();
         state.modal = null;
-        notice("success", "Added ✓ " + done + " products are now live on your shop.",
+        notice("success", "Added ✓ " + done + " products are now live on your shop." +
+          (renamed ? " " + renamed + " had a name already in your shop, so " + (renamed === 1 ? "it was" : "they were") + " saved with (2), (3) added to the name." : ""),
           { href: shopLinkFor(vendorId), text: "View shop" });
       } else {
         m.error = done + " saved. " + failed + " did not save. Fix the ones below, then tap Retry save.";
