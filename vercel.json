@@ -8,6 +8,10 @@
  ],
  "rewrites": [
   {
+   "source": "/assets/email-logo.png",
+   "destination": "/api/email-logo"
+  },
+  {
    "source": "/reset-password",
    "destination": "/reset-password.html"
   },
@@ -53,6 +57,15 @@
   }
  ],
  "headers": [
+  {
+   "source": "/assets/email-logo.png",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "public, max-age=604800, stale-while-revalidate=2592000"
+    }
+   ]
+  },
   {
    "source": "/version.json",
    "headers": [

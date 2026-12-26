@@ -161,3 +161,29 @@ Without that allowlist entry Supabase refuses the redirect and no
 usable reset email arrives. The request endpoint always answers with
 the same generic message, whether or not the email has an account,
 so it cannot be used to check who is registered.
+
+## Branded auth emails (logo in Supabase emails)
+
+The email-safe logo is hosted at
+`https://usesurprise.cv/assets/email-logo.png` (600×264 PNG, white
+background; SVG is not used because many email clients block it).
+
+Ready-to-paste templates live in `docs/email-templates/`:
+`reset-password.html`, `confirm-signup.html`, `magic-link.html`,
+`change-email.html`. Each already contains the logo, Surprise!!
+colours/button, footer and the Supabase `{{ .ConfirmationURL }}`
+variable.
+
+To apply: Supabase dashboard → project `surprise` →
+**Authentication → Email Templates** → choose **Reset password**
+(or Confirm signup / Magic link / Change email address), set the
+subject (e.g. `Reset your Surprise!! password`), paste the whole
+matching HTML file as the message body, and save. Send yourself a
+test reset email to confirm the logo renders.
+
+Note: the template controls the email body/logo. The sender name
+and avatar shown in the inbox ("Supabase Auth" and the grey icon)
+only change with **custom SMTP** under Authentication → SMTP
+Settings, using a Surprise!! sending domain/address; inbox avatar
+also depends on the mail provider (e.g. BIMI/Gravatar), so it is
+not guaranteed by the template alone.
