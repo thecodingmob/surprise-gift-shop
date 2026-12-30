@@ -14,20 +14,20 @@ h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:va
 .card-motif .s-icon{width:56%;height:56%}
 .combo-item-art .s-icon{width:44px;height:44px;color:var(--rose,#C4577A)}
 .motif-btn{display:inline-flex;align-items:center;justify-content:center;min-width:52px;min-height:52px}
-.motif-btn .s-icon{width:28px;height:28px;color:var(--ink,#2B1B2E)}
-.motif-btn.active .s-icon{color:var(--rose-deep,#A83E63)}
+.motif-btn .s-icon{width:28px;height:28px;color:currentColor}
+.motif-btn.active .s-icon{color:currentColor}
 .reaction-choices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px}
-.reaction-choices button .s-icon{width:30px;height:30px;color:var(--rose-deep,#A83E63)}
-.reaction-choices button small{font-size:.72rem;font-weight:700;color:var(--ink,#2B1B2E);line-height:1.1;text-align:center}
-.inbox-motif .s-icon{width:26px;height:26px;color:var(--rose-deep,#A83E63)}
-.inbox-reaction .s-icon{width:22px;height:22px;color:var(--rose-deep,#A83E63);vertical-align:-.35em}
+.reaction-choices button .s-icon{width:30px;height:30px;color:var(--accent-text)}
+.reaction-choices button small{font-size:.72rem;font-weight:700;color:currentColor;line-height:1.1;text-align:center}
+.inbox-motif .s-icon{width:26px;height:26px;color:currentColor}
+.inbox-reaction .s-icon{width:22px;height:22px;color:var(--accent-text);vertical-align:-.35em}
 .inbox-title>span .s-icon,.inbox-empty>span .s-icon{width:34px;height:34px;color:var(--rose-deep,#A83E63)}
 .dash-avatar .s-icon{width:26px;height:26px;color:#fff}
 .badge .s-icon,.dash-h .s-icon{margin-right:.35em}
 .floaty .s-icon{width:20px;height:20px}
-.envelope .seal .s-icon{width:72px;height:72px;color:var(--rose-deep,#A83E63)}
+.envelope .seal .s-icon{width:72px;height:72px;color:currentColor}
 .visual-steps b .s-icon,.cards-quick b .s-icon{width:24px;height:24px;color:var(--rose-deep,#A83E63)}
-.account-chip .s-icon{margin-right:.4em;color:var(--rose-deep,#A83E63)}
+.account-chip .s-icon{margin-right:.4em;color:var(--accent-text)}
 .status-icon{display:inline-flex;vertical-align:-.2em;margin-right:.35em}
 .notice-close .s-icon,.dash-modal-x .s-icon{width:18px;height:18px}
 .marquee i .s-icon{width:14px;height:14px}

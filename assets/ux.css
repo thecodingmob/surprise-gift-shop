@@ -13,19 +13,20 @@ body{transition:background .35s var(--ease),color .35s var(--ease)}
 .btn:active{transform:translateY(0) scale(.98)}
 .card{transition:transform .25s var(--ease),border-color .2s,box-shadow .25s}
 @media(hover:hover){.card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+:focus-visible{outline:3px solid var(--focus-ring);outline-offset:3px}
 
 /* Header: compact nav + More menu (safe-triangle handled in ux.js) */
 .nav{gap:10px}.nav-links{gap:16px}
 .nav-more{position:relative}
-.nav-more-btn{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;width:auto;background:none;border:0;font:inherit;font-weight:600;color:var(--body);padding:8px 2px;cursor:pointer}
+.nav-more-btn{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;width:auto;background:transparent;border:0;font:inherit;font-weight:600;color:var(--on-surface-muted);padding:8px 2px;cursor:pointer}
+.nav-more-btn:hover{color:var(--accent-text)}
 .nav-more-btn .s-icon{transition:transform .2s var(--ease)}
 .nav-more.open .nav-more-btn .s-icon{transform:rotate(180deg)}
 .nav-submenu{position:absolute;right:0;top:calc(100% + 10px);min-width:210px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);transform-origin:top right;transition:.18s var(--ease);z-index:80}
 .nav-more.open .nav-submenu{opacity:1;visibility:visible;transform:none}
 .nav-submenu a{display:flex!important;align-items:center;gap:9px;padding:10px 12px!important;border:0!important;border-radius:12px}
 .nav-submenu a:hover{background:var(--band)}
-.theme-btn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.theme-btn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--control-border);background:var(--control-bg);color:var(--control-fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .theme-btn .s-icon{width:21px;height:21px}
 .menu-btn{display:none;align-items:center;gap:7px;min-height:44px;border-radius:999px;flex:0 0 auto;width:auto;max-width:150px;padding:8px 14px;font-size:.95rem}
 @media(max-width:900px){.menu-btn{display:inline-flex}.nav-links{transform-origin:top center}.nav-links.open{animation:ux-menu-in .22s var(--ease)}}
@@ -108,16 +109,10 @@ input:invalid.ux-touched,textarea:invalid.ux-touched{border-color:#B3261E}
 .ux-shared{view-transition-name:ux-shared}
 
 /* Dark theme */
-html[data-theme="dark"]{color-scheme:dark;--bg:#171019;--band:#211627;--ink:#FFF7FA;--body:#E4D5E6;--muted:#B9A3BE;--line:#3B2A42;--line-strong:#55405F;--selection:#5A2C44;--shadow:0 18px 45px rgba(0,0,0,.45)}
-html[data-theme="dark"] body{background:var(--bg);color:var(--body)}
-html[data-theme="dark"] .site-header,html[data-theme="dark"] .sticky-bar,html[data-theme="dark"] .profile-tabs,html[data-theme="dark"] .dash-tabs,html[data-theme="dark"] .mini-bar{background:rgba(23,16,25,.94)}
-html[data-theme="dark"] .card,html[data-theme="dark"] .step,html[data-theme="dark"] .stat,html[data-theme="dark"] .dash-row,html[data-theme="dark"] .form-card,html[data-theme="dark"] .about-card,html[data-theme="dark"] .empty,html[data-theme="dark"] details.faq,html[data-theme="dark"] .dash-modal,html[data-theme="dark"] .dash-modal-footer,html[data-theme="dark"] .shuffle-item,html[data-theme="dark"] .table-wrap,html[data-theme="dark"] .inbox-card,html[data-theme="dark"] .my-card,html[data-theme="dark"] .message-panel,html[data-theme="dark"] .combo-suggest,html[data-theme="dark"] .guide-step{background:#211627;color:var(--body)}
-html[data-theme="dark"] .btn.btn-ghost,html[data-theme="dark"] .chip,html[data-theme="dark"] .search,html[data-theme="dark"] .field input,html[data-theme="dark"] .field select,html[data-theme="dark"] .field textarea,html[data-theme="dark"] .dash-search input,html[data-theme="dark"] .dash-select select,html[data-theme="dark"] .dash-tab,html[data-theme="dark"] .menu-btn,html[data-theme="dark"] .theme-btn,html[data-theme="dark"] .dash-modal-x{background:#2A1D33;color:var(--ink);border-color:var(--line-strong)}
-html[data-theme="dark"] .nav-links{background:var(--bg)}
+html[data-theme="dark"]{--shadow:0 18px 45px rgba(0,0,0,.45)}
 html[data-theme="dark"] .hero-art{background:linear-gradient(150deg,#2A1D33,var(--band) 55%,#3A2E18)}
 html[data-theme="dark"] .footer-logo,html[data-theme="dark"] .header-logo{filter:drop-shadow(0 0 1px rgba(255,255,255,.65))}
 html[data-theme="dark"] .notice.info{background:var(--band)}
-html[data-theme="dark"] .card .tag{background:rgba(23,16,25,.92);color:#fff}
 html[data-theme="dark"] .avatar{border-color:var(--bg)}
 ::view-transition-old(root){animation:none}
 ::view-transition-new(root){clip-path:circle(0 at var(--theme-x,90%) var(--theme-y,40px));animation:ux-theme-wipe .55s var(--ease) forwards}
@@ -140,46 +135,22 @@ html:not(.theme-wiping)::view-transition-new(root){clip-path:none;animation-dura
 .s-icon{max-width:64px;max-height:64px}
 .card-motif .s-icon{max-width:56px;max-height:56px}
 .envelope .seal .s-icon{max-width:72px;max-height:72px}
-html[data-theme="dark"] .visual-steps span,html[data-theme="dark"] .visual-tiles a,html[data-theme="dark"] .optional-gift,html[data-theme="dark"] .inbox-card,html[data-theme="dark"] .my-card-row,html[data-theme="dark"] .mode-card,html[data-theme="dark"] .send-form,html[data-theme="dark"] .motif-btn,html[data-theme="dark"] .account-chip,html[data-theme="dark"] .progress-steps span,html[data-theme="dark"] .type-chip,html[data-theme="dark"] .combo-item,html[data-theme="dark"] .memory-examples button,html[data-theme="dark"] .inbox-filters button,html[data-theme="dark"] .inbox-tools input,html[data-theme="dark"] .hero-chips li,html[data-theme="dark"] .slot,html[data-theme="dark"] .shuffle-box{background:#211627;color:var(--body);border-color:var(--line-strong)}
-html[data-theme="dark"] .visual-tiles a strong,html[data-theme="dark"] .visual-steps span,html[data-theme="dark"] .mode-card strong{color:var(--ink)}
-html[data-theme="dark"] .replies-inbox{background:linear-gradient(160deg,#211627,#2A1D33);border-color:var(--line-strong)}
-html[data-theme="dark"] .inbox-bubble{background:#2A1D33;border-color:var(--line-strong)}
-html[data-theme="dark"] .inbox-reply.unread .inbox-bubble{background:#3A2130;border-color:#7A3A55}
-html[data-theme="dark"] .inbox-motif{background:#2A1D33}
 html[data-theme="dark"] .blob{opacity:.28}
 html[data-theme="dark"] .blob.b1{background:#5A2C44}html[data-theme="dark"] .blob.b2{background:#4A3A16}html[data-theme="dark"] .blob.b3{background:#33203F}
 html[data-theme="dark"] .notice{background:#2A1D33;color:var(--body)}
 html[data-theme="dark"] .notice.error{background:#3A1D1D;color:#F3C6C6}
 html[data-theme="dark"] .notice.success{background:#1D3325;color:#BFE6CC}
-html[data-theme="dark"] .xmas-banner .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)}
 html[data-theme="dark"] .xmas-hero{background:linear-gradient(180deg,#171019 0%,#211627 70%,#14301F 100%)}
-html[data-theme="dark"] .xmas-art{background:#211627}
-html[data-theme="dark"] .btn.btn-wa{border-color:#7A3A55}
-html[data-theme="dark"] .sticky-bar{background:rgba(23,16,25,.97)}
 
-/* Dec30 phone fixes: lock buttons + account card in dark */
-html[data-theme="dark"] .slot .lock-btn{background:#2A1D33;color:#FFF7FA;border-color:#7A3A55}
-html[data-theme="dark"] .slot .lock-btn:hover{border-color:var(--rose)}
-html[data-theme="dark"] .slot.locked .lock-btn{background:var(--gold);color:#2B1B2E;border-color:var(--gold)}
-html[data-theme="dark"] .account-chip{color:var(--ink)}
-html[data-theme="dark"] .account-chip small{color:var(--muted)}
 .slot .lock-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;width:100%;align-self:stretch;text-align:center;white-space:nowrap}
-html[data-theme="dark"] .goal-card,html[data-theme="dark"] .diff-card,html[data-theme="dark"] .side-card,html[data-theme="dark"] .journey-steps li{background:#211627;color:var(--body);border-color:var(--line-strong)}
-html[data-theme="dark"] .float-chip{background:#2A1D33;color:#FFF7FA;border-color:#55405F}
-html[data-theme="dark"] .gift-tap{background:#2A1D33;color:#F0A8C0}
-html[data-theme="dark"] .phone{background:#211627;border-color:var(--line-strong)}
-html[data-theme="dark"] .bubble.them,html[data-theme="dark"] .typing{background:#2A1D33;color:var(--body)}
-html[data-theme="dark"] .message-panel{background:#FFFDF8;color:#2B1B2E}
 html[data-theme="dark"] .xmas-card .price{color:#7FD6A4}
 
 /* Card UX repair: obvious selection, motif contrast, dark edit panel, action hierarchy */
 .type-chip,.chip,.inbox-filters button,.memory-examples button,.mode-card,.motif-btn,.swatch{position:relative}
 .type-chip,.chip,.inbox-filters button,.memory-examples button{-webkit-tap-highlight-color:transparent}
 .type-chip:active,.chip:active,.inbox-filters button:active,.memory-examples button:active,.mode-card:active,.motif-btn:active,.swatch:active{transform:scale(.96)}
-.type-chip.active,.chip.active,.inbox-filters button.active,.memory-examples button.active,
-html[data-theme="dark"] .type-chip.active,html[data-theme="dark"] .chip.active,
-html[data-theme="dark"] .inbox-filters button.active,html[data-theme="dark"] .memory-examples button.active{
-  background:linear-gradient(135deg,#C4577A,#A83E63);color:#fff;border-color:#FFD166;
+.type-chip.active,.chip.active,.inbox-filters button.active,.memory-examples button.active{
+  background:linear-gradient(135deg,#B54468,#A83E63);color:#fff;border-color:#FFD166;
   box-shadow:0 8px 20px rgba(168,62,99,.38),inset 0 0 0 1px rgba(255,255,255,.35);font-weight:800}
 .type-chip.active .chip-icon,.chip.active .s-icon{color:#FFD166}
 .type-chip.active::after,.chip.active::after,.inbox-filters button.active::after,.memory-examples button.active::after,
@@ -187,12 +158,12 @@ html[data-theme="dark"] .inbox-filters button.active,html[data-theme="dark"] .me
   content:"\2713";position:absolute;top:-8px;right:-6px;width:20px;height:20px;border-radius:50%;
   display:grid;place-items:center;background:#FFD166;color:#2B1B2E;border:2px solid #fff;
   font-size:12px;font-weight:900;line-height:1;box-shadow:0 3px 8px rgba(43,27,46,.35);z-index:2}
-.mode-card.active,html[data-theme="dark"] .mode-card.active{background:linear-gradient(150deg,#FDF0F4,#F6DDE6);color:#57465C;border-color:#C4577A;box-shadow:0 10px 26px rgba(168,62,99,.28)}
-.mode-card.active strong,html[data-theme="dark"] .mode-card.active strong{color:#2B1B2E}
+.mode-card.active{background:linear-gradient(150deg,#FDF0F4,#F6DDE6);color:#57465C;border-color:#C4577A;box-shadow:0 10px 26px rgba(168,62,99,.28)}
+.mode-card.active strong{color:#2B1B2E}
 .swatch.active{border-color:#FFD166;outline:3px solid #A83E63;outline-offset:2px;transform:scale(1.08);box-shadow:0 8px 18px rgba(43,27,46,.35)}
 .swatch.active::after{content:"\2713";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px;text-shadow:0 1px 5px rgba(0,0,0,.75)}
 .motif-btn{background:linear-gradient(145deg,#FFF3C4,#FFD166 55%,#F6DDE6);color:#2B1B2E;border-color:#C9A24B;min-width:56px;min-height:52px;display:inline-grid;place-items:center}
-.motif-btn.active,html[data-theme="dark"] .motif-btn.active{background:linear-gradient(135deg,#C4577A,#A83E63);color:#fff;border-color:#FFD166;box-shadow:0 8px 20px rgba(168,62,99,.38)}
+.motif-btn.active{background:linear-gradient(135deg,#B54468,#A83E63);color:#fff;border-color:#FFD166;box-shadow:0 8px 20px rgba(168,62,99,.38)}
 @keyframes chipPicked{0%{transform:scale(.92)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
 .chip-picked{animation:chipPicked .38s cubic-bezier(.2,.9,.3,1.3)}
 .selected-summary{position:sticky;top:76px;z-index:40;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
@@ -211,18 +182,7 @@ html[data-theme="dark"] .inbox-filters button.active,html[data-theme="dark"] .me
 .envelope .seal .s-icon svg{width:52px;height:52px;stroke-width:2}
 html[data-theme="dark"] .inbox-motif{background:linear-gradient(145deg,#FFF3C4,#FFD166 55%,#F6A8C0);color:#2B1B2E}
 /* Edit/message panels: dark surface in dark mode, labels always readable */
-html[data-theme="dark"] .message-panel,html[data-theme="dark"] .guide-step,html[data-theme="dark"] .send-form{
-  background:#211627;color:var(--body);border-color:var(--line-strong)}
-html[data-theme="dark"] .message-panel h2,html[data-theme="dark"] .message-panel p{color:var(--ink)}
-html[data-theme="dark"] .message-panel .eyebrow{color:#F0A8C0}
-html[data-theme="dark"] .field label,html[data-theme="dark"] .guide-step h2,html[data-theme="dark"] .send-form h2{color:var(--ink)}
-html[data-theme="dark"] .field input,html[data-theme="dark"] .field textarea,html[data-theme="dark"] .field select{
-  background:#2A1D33;color:#FFF7FA;border-color:#55405F}
-html[data-theme="dark"] .field input::placeholder,html[data-theme="dark"] .field textarea::placeholder{color:#B9A3BE}
-.field input:focus,.field textarea:focus,.field select:focus{outline:3px solid rgba(196,87,122,.45);border-color:var(--rose)}
-html[data-theme="dark"] .card-auth-modal,html[data-theme="dark"] .form-card{background:#211627;color:var(--body)}
-html[data-theme="dark"] .card-auth-modal .field label{color:var(--ink)}
-html[data-theme="dark"] .card-auth-modal .field input{background:#2A1D33;color:#FFF7FA;border-color:#55405F}
+.field input:focus,.field textarea:focus,.field select:focus{outline:3px solid var(--focus-ring);outline-offset:1px;border-color:var(--accent-text)}
 html[data-theme="dark"] .privacy-note{background:#2A1D33;color:var(--body);border-color:var(--line-strong)}
 html[data-theme="dark"] .success-panel{background:#1D3325;border-color:#2E5B3E;color:#D8F0DF}
 html[data-theme="dark"] .success-panel .card-link{color:#7FD6A4}
@@ -235,8 +195,7 @@ html[data-theme="dark"] .progress-steps span.done{background:#1D3325;border-colo
 .card-actions-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card-actions-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .card-actions-tiles .btn{flex-direction:column;gap:5px;padding:12px 6px;font-size:.9rem;border-radius:18px}
-.card-actions-tiles .s-icon{color:var(--rose)}
-html[data-theme="dark"] .card-actions-tiles .s-icon{color:#F0A8C0}
+.card-actions-tiles .s-icon{color:var(--accent-text)}
 @media(max-width:560px){.card-actions-tiles{grid-template-columns:repeat(2,1fr)}.card-actions-tiles .btn{min-height:58px}}
 /* Sign out lives inside the account card */
 .account-chip{display:grid;gap:2px}

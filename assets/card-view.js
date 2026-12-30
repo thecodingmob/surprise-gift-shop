@@ -237,7 +237,7 @@
   }
   function updateSaveButton() {
     var btn = $("view-save-btn");
-    if (btn) btn.innerHTML = isSaved() ? window.SurpriseIcons.icon("check") + "Kept" : "Keep this card";
+    if (btn) { btn.innerHTML = isSaved() ? window.SurpriseIcons.icon("check") + "Kept" : window.SurpriseIcons.icon("heart") + "Keep this card"; btn.setAttribute("aria-pressed", isSaved() ? "true" : "false"); }
   }
   function downloadCalendar() {
     if (!currentCard) return;

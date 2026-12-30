@@ -5,7 +5,7 @@
 .xmas-hero-grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
 .xmas-eyebrow{color:var(--xmas-green)}
 .xmas-note{margin-top:18px;max-width:34rem;color:var(--muted);font-size:.95rem;border-left:3px solid var(--gold);padding-left:14px}
-.xmas-art{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 24px;text-align:center;box-shadow:0 18px 40px rgba(43,27,46,.08)}
+.xmas-art{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:32px 24px;text-align:center;box-shadow:0 18px 40px rgba(43,27,46,.08)}
 .xmas-gift{width:min(220px,60vw);height:auto;margin:0 auto 10px}
 .xmas-lid{transform-origin:100px 105px;animation:xmas-lid 2.6s ease-in-out infinite}
 @keyframes xmas-lid{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(-2deg)}}

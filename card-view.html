@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261230m">
+<meta name="surprise-version" content="20261230n">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>A Card For You — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230m">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230m">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230n">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230n">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap"></noscript>
 <script>try{var t=localStorage.getItem("surprise_theme");if(t)document.documentElement.dataset.theme=t;else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark"}catch(e){}</script>
-<link rel="stylesheet" href="/assets/bundles/card-view.css?v=20261230m">
-<script defer src="/assets/bundles/card-view.js?v=20261230m"></script>
+<link rel="stylesheet" href="/assets/bundles/card-view.css?v=20261230n">
+<script defer src="/assets/bundles/card-view.js?v=20261230n"></script>
 </head>
 <body class="card-view-body">
 <main class="card-view-main">
@@ -56,15 +56,15 @@
 <p class="card-message" id="view-card-message"></p>
 <div class="card-memory" id="view-card-memory" hidden><p class="memory-label" id="view-memory-display-label">A memory only we know</p><p class="memory-text" id="view-memory-text"></p></div>
 <p class="card-signature" id="view-card-from"></p>
-<p class="card-date-line" id="view-inside-date" style="color:#8D7C92"></p>
+<p class="card-date-line" id="view-inside-date" style="color:#6F5B76"></p>
 </div>
 </div>
-<div class="view-actions">
-<button class="btn btn-rose" id="view-flip-btn" type="button">Read inside<span class="trailing-icon" data-icon="mail"></span></button>
-<button class="btn btn-ghost" id="view-keepsake-btn" type="button" style="background:#FFFDF8">Save keepsake image</button>
-<button class="btn btn-ghost" id="view-save-btn" type="button" style="background:#FFFDF8">Keep on this phone</button>
-<button class="btn btn-ghost" id="view-copy-btn" type="button" style="background:#FFFDF8">Copy link</button>
-<button class="btn btn-ghost" id="view-calendar-btn" type="button" style="background:#FFFDF8">Remind me yearly</button>
+<div class="view-actions" aria-label="Card actions">
+<button class="btn btn-rose view-action-primary" id="view-flip-btn" type="button">Read inside<span class="trailing-icon" data-icon="mail"></span></button>
+<button class="btn btn-ghost view-action-wide" id="view-keepsake-btn" type="button"><span data-icon="download"></span>Save keepsake image</button>
+<button class="btn btn-ghost" id="view-save-btn" type="button"><span data-icon="heart"></span>Keep this card</button>
+<button class="btn btn-ghost" id="view-copy-btn" type="button"><span data-icon="copy"></span>Copy link</button>
+<button class="btn btn-ghost view-action-wide" id="view-calendar-btn" type="button"><span data-icon="calendar"></span>Remind me yearly</button>
 </div>
 <p class="view-preview-note" id="view-preview-note" hidden></p>
 <section class="reaction-panel" id="reaction-panel" hidden aria-labelledby="reaction-title">

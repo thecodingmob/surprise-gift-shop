@@ -34,7 +34,7 @@
       '<span style="flex:1;line-height:1.4"><strong>New version available.</strong><br>' +
       '<small>Tap refresh to get the latest layout. Your login and draft stay saved.</small></span>' +
       '<button type="button" data-update-refresh style="border:0;border-radius:999px;padding:11px 18px;' +
-      'background:#C4577A;color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:44px">Refresh</button>' +
+      'background:#B54468;color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:44px">Refresh</button>' +
       '<button type="button" data-update-dismiss aria-label="Dismiss" style="border:0;background:transparent;' +
       'color:#FFFDF8;cursor:pointer;min-width:44px;min-height:44px">' + (window.SurpriseIcons ? window.SurpriseIcons.icon("x") : "Close") + '</button>';
     document.body.appendChild(banner);
