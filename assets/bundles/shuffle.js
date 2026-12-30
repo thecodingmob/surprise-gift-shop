@@ -448,7 +448,7 @@ window.SEED = {
     ["vendors.html", "Vendors"]
   ];
   var NAV_MORE = [
-    ["christmas.html", "Christmas", "tree"], ["landing.html", "Why Surprise!!", "sparkles"],
+    ["send-card.html?occasion=new-year", "New Year", "fireworks"], ["landing.html", "Why Surprise!!", "sparkles"],
     ["how-it-works.html", "How it works", "compass"], ["dashboard.html", "Vendor dashboard", "store"]
   ];
   var NAV_ALL = NAV.concat(NAV_MORE);
@@ -497,7 +497,7 @@ window.SEED = {
         "<p>" + window.SurpriseIcons.icon("mail") + "Free cards. " + window.SurpriseIcons.icon("gift") + "Gift optional.</p></div>" +
         "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Free cards</h3>" +
-        '<a href="/cards">All cards</a><a href="/send-card?occasion=new-year">' + window.SurpriseIcons.icon("fireworks") + 'New Year</a><a href="/send-card?occasion=christmas">' + window.SurpriseIcons.icon("tree") + 'Christmas</a><a href="/cards#replies-inbox">' + window.SurpriseIcons.icon("inbox") + 'Replies</a></div>' +
+        '<a href="/cards">All cards</a><a href="/send-card?occasion=new-year">' + window.SurpriseIcons.icon("fireworks") + 'New Year</a><a href="/send-card?occasion=birthday">' + window.SurpriseIcons.icon("cake") + 'Birthday</a><a href="/cards#replies-inbox">' + window.SurpriseIcons.icon("inbox") + 'Replies</a></div>' +
         "<div><h3>" + window.SurpriseIcons.icon("gift") + "Optional gift</h3><p>Paid to vendor.</p>" +
         '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
         "</div>";
@@ -960,8 +960,8 @@ window.SEED = {
         (locked ? '<span class="locked-tag">Locked</span>' : "") + "</div>" +
         '<div class="slot-body"><span class="cat">' + S.esc(p.category || "Gift item") + "</span>" +
         "<h3>" + S.esc(p.name) + "</h3>" +
-        '<button type="button" class="lock-btn" data-lock="' + S.esc(String(p.id)) + '" aria-pressed="' + locked + '">' +
-        (locked ? window.SurpriseIcons.icon("lock") + "Locked — tap to unlock" : window.SurpriseIcons.icon("unlock") + "Lock this item") + "</button></div></article>";
+        '<button type="button" class="lock-btn" data-lock="' + S.esc(String(p.id)) + '" aria-pressed="' + locked + '" aria-label="' + (locked ? "Locked. Tap to unlock this item" : "Lock this item") + '">' +
+        (locked ? window.SurpriseIcons.icon("lock") + "Locked" : window.SurpriseIcons.icon("unlock") + "Lock item") + "</button></div></article>";
     }
     function render(items, cycling) {
       slotsEl.innerHTML = items.map(function (p, i) { return slotHtml(p, i, cycling); }).join("");
@@ -1161,10 +1161,12 @@ function initTheme(){
 
 /* Safe-triangle More menu */
 function initNav(){
- var more=$(".nav-more");if(!more)return;
+ var more=$(".nav-more");if(!more||more.dataset.navInit)return;more.dataset.navInit="1";
  var btn=$(".nav-more-btn",more),menu=$(".nav-submenu",more),timer=null,last=null;
- function open(v){more.classList.toggle("open",v);btn.setAttribute("aria-expanded",v)}
- btn.addEventListener("click",function(){open(!more.classList.contains("open"))});
+ btn.setAttribute("aria-haspopup","true");btn.setAttribute("aria-expanded","false");
+ function open(v){more.classList.toggle("open",v);btn.setAttribute("aria-expanded",v?"true":"false")}
+ btn.addEventListener("click",function(e){e.stopPropagation();open(!more.classList.contains("open"))});
+ $$("a",menu).forEach(function(a){a.addEventListener("click",function(){open(false)})});
  if(fine){
   more.addEventListener("mouseenter",function(){clearTimeout(timer);open(true)});
   more.addEventListener("mousemove",function(e){last={x:e.clientX,y:e.clientY}});
@@ -1175,8 +1177,8 @@ function initNav(){
    clearTimeout(timer);timer=setTimeout(function(){if(!more.matches(":hover"))open(false)},toward?420:120);
   });
  }
- document.addEventListener("click",function(e){if(!more.contains(e.target))open(false)});
- document.addEventListener("keydown",function(e){if(e.key==="Escape"){open(false);btn.focus()}});
+ document.addEventListener("click",function(e){if(more.classList.contains("open")&&!more.contains(e.target))open(false)});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&more.classList.contains("open")){open(false);btn.focus()}});
 }
 
 /* Toasts + check draw + decode */
@@ -1325,7 +1327,7 @@ document.addEventListener("invalid",function(e){e.target.classList.add("ux-touch
 
 /* Menu icon swap */
 function initMenuIcon(){
- var btn=$("#menu-btn"),nav=$("#nav-links");if(!btn||!nav)return;
+ var btn=$("#menu-btn"),nav=$("#nav-links");if(!btn||!nav||btn.dataset.menuInit)return;btn.dataset.menuInit="1";
  function sync(){var open=nav.classList.contains("open");
   btn.innerHTML=icon(open?"x":"menu")+(open?"Close":"Menu");btn.setAttribute("aria-label",open?"Close menu":"Open menu")}
  btn.addEventListener("click",function(){btn.classList.add("ux-swapping");setTimeout(function(){sync();btn.classList.remove("ux-swapping")},140)});

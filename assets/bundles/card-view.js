@@ -1064,9 +1064,9 @@
     Array.prototype.forEach.call(document.querySelectorAll(".card-account-bar"), function (bar) {
       var u = user();
       if (u) {
-        bar.innerHTML = '<span class="account-chip">' + window.SurpriseIcons.icon("mail") + 'Signed in on this device as <strong>' +
-          esc(u.name || u.email) + "</strong> · " + esc(u.email) +
-          '<br><small>Cards you sent sync to any device where you log in with this email.</small></span>' +
+        bar.innerHTML = '<span class="account-chip"><span class="account-line">' + window.SurpriseIcons.icon("mail") + 'Signed in on this device as <strong>' +
+          esc(u.name || u.email) + '</strong></span><span class="account-line account-email">' + esc(u.email) + "</span>" +
+          '<small>Cards you sent sync to any device where you log in with this email.</small></span>' +
           '<button type="button" class="btn btn-ghost btn-small" data-card-signout>Sign out</button>';
       } else {
         bar.innerHTML = '<span class="account-chip">Free cards, free account. Log in with the same email on any device to see cards you sent.</span>' +
@@ -1846,10 +1846,12 @@ function initTheme(){
 
 /* Safe-triangle More menu */
 function initNav(){
- var more=$(".nav-more");if(!more)return;
+ var more=$(".nav-more");if(!more||more.dataset.navInit)return;more.dataset.navInit="1";
  var btn=$(".nav-more-btn",more),menu=$(".nav-submenu",more),timer=null,last=null;
- function open(v){more.classList.toggle("open",v);btn.setAttribute("aria-expanded",v)}
- btn.addEventListener("click",function(){open(!more.classList.contains("open"))});
+ btn.setAttribute("aria-haspopup","true");btn.setAttribute("aria-expanded","false");
+ function open(v){more.classList.toggle("open",v);btn.setAttribute("aria-expanded",v?"true":"false")}
+ btn.addEventListener("click",function(e){e.stopPropagation();open(!more.classList.contains("open"))});
+ $$("a",menu).forEach(function(a){a.addEventListener("click",function(){open(false)})});
  if(fine){
   more.addEventListener("mouseenter",function(){clearTimeout(timer);open(true)});
   more.addEventListener("mousemove",function(e){last={x:e.clientX,y:e.clientY}});
@@ -1860,8 +1862,8 @@ function initNav(){
    clearTimeout(timer);timer=setTimeout(function(){if(!more.matches(":hover"))open(false)},toward?420:120);
   });
  }
- document.addEventListener("click",function(e){if(!more.contains(e.target))open(false)});
- document.addEventListener("keydown",function(e){if(e.key==="Escape"){open(false);btn.focus()}});
+ document.addEventListener("click",function(e){if(more.classList.contains("open")&&!more.contains(e.target))open(false)});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&more.classList.contains("open")){open(false);btn.focus()}});
 }
 
 /* Toasts + check draw + decode */
@@ -2010,7 +2012,7 @@ document.addEventListener("invalid",function(e){e.target.classList.add("ux-touch
 
 /* Menu icon swap */
 function initMenuIcon(){
- var btn=$("#menu-btn"),nav=$("#nav-links");if(!btn||!nav)return;
+ var btn=$("#menu-btn"),nav=$("#nav-links");if(!btn||!nav||btn.dataset.menuInit)return;btn.dataset.menuInit="1";
  function sync(){var open=nav.classList.contains("open");
   btn.innerHTML=icon(open?"x":"menu")+(open?"Close":"Menu");btn.setAttribute("aria-label",open?"Close menu":"Open menu")}
  btn.addEventListener("click",function(){btn.classList.add("ux-swapping");setTimeout(function(){sync();btn.classList.remove("ux-swapping")},140)});

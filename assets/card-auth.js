@@ -162,9 +162,9 @@
     Array.prototype.forEach.call(document.querySelectorAll(".card-account-bar"), function (bar) {
       var u = user();
       if (u) {
-        bar.innerHTML = '<span class="account-chip">' + window.SurpriseIcons.icon("mail") + 'Signed in on this device as <strong>' +
-          esc(u.name || u.email) + "</strong> · " + esc(u.email) +
-          '<br><small>Cards you sent sync to any device where you log in with this email.</small></span>' +
+        bar.innerHTML = '<span class="account-chip"><span class="account-line">' + window.SurpriseIcons.icon("mail") + 'Signed in on this device as <strong>' +
+          esc(u.name || u.email) + '</strong></span><span class="account-line account-email">' + esc(u.email) + "</span>" +
+          '<small>Cards you sent sync to any device where you log in with this email.</small></span>' +
           '<button type="button" class="btn btn-ghost btn-small" data-card-signout>Sign out</button>';
       } else {
         bar.innerHTML = '<span class="account-chip">Free cards, free account. Log in with the same email on any device to see cards you sent.</span>' +

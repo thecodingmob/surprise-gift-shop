@@ -166,8 +166,8 @@
         (locked ? '<span class="locked-tag">Locked</span>' : "") + "</div>" +
         '<div class="slot-body"><span class="cat">' + S.esc(p.category || "Gift item") + "</span>" +
         "<h3>" + S.esc(p.name) + "</h3>" +
-        '<button type="button" class="lock-btn" data-lock="' + S.esc(String(p.id)) + '" aria-pressed="' + locked + '">' +
-        (locked ? window.SurpriseIcons.icon("lock") + "Locked — tap to unlock" : window.SurpriseIcons.icon("unlock") + "Lock this item") + "</button></div></article>";
+        '<button type="button" class="lock-btn" data-lock="' + S.esc(String(p.id)) + '" aria-pressed="' + locked + '" aria-label="' + (locked ? "Locked. Tap to unlock this item" : "Lock this item") + '">' +
+        (locked ? window.SurpriseIcons.icon("lock") + "Locked" : window.SurpriseIcons.icon("unlock") + "Lock item") + "</button></div></article>";
     }
     function render(items, cycling) {
       slotsEl.innerHTML = items.map(function (p, i) { return slotHtml(p, i, cycling); }).join("");

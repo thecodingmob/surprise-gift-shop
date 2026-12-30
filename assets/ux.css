@@ -132,7 +132,10 @@ html:not(.theme-wiping)::view-transition-new(root){clip-path:none;animation-dura
 /* Audit repair 2026-12-30: menu sheet, dark surfaces, icon caps */
 @media(max-width:900px){
  .nav-links.open{left:12px;right:12px;top:calc(100% + 8px);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:8px 16px 14px;max-height:calc(100dvh - 170px);overflow-y:auto;background:var(--bg);z-index:90}
- .nav-links .nav-submenu{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;padding:0 0 6px 14px;min-width:0;background:transparent}
+ .nav-links .nav-submenu{display:none;position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;padding:0 0 6px 14px;min-width:0;background:transparent}
+ .nav-links .nav-more.open .nav-submenu{display:block}
+ .nav-links .nav-more-btn{width:100%;justify-content:space-between;padding:12px 2px;min-height:48px}
+ .nav-links .nav-submenu a{min-height:48px}
 }
 .s-icon{max-width:64px;max-height:64px}
 .card-motif .s-icon{max-width:56px;max-height:56px}
@@ -153,3 +156,18 @@ html[data-theme="dark"] .xmas-hero{background:linear-gradient(180deg,#171019 0%,
 html[data-theme="dark"] .xmas-art{background:#211627}
 html[data-theme="dark"] .btn.btn-wa{border-color:#7A3A55}
 html[data-theme="dark"] .sticky-bar{background:rgba(23,16,25,.97)}
+
+/* Dec30 phone fixes: lock buttons + account card in dark */
+html[data-theme="dark"] .slot .lock-btn{background:#2A1D33;color:#FFF7FA;border-color:#7A3A55}
+html[data-theme="dark"] .slot .lock-btn:hover{border-color:var(--rose)}
+html[data-theme="dark"] .slot.locked .lock-btn{background:var(--gold);color:#2B1B2E;border-color:var(--gold)}
+html[data-theme="dark"] .account-chip{color:var(--ink)}
+html[data-theme="dark"] .account-chip small{color:var(--muted)}
+.slot .lock-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;width:100%;align-self:stretch;text-align:center;white-space:nowrap}
+html[data-theme="dark"] .goal-card,html[data-theme="dark"] .diff-card,html[data-theme="dark"] .side-card,html[data-theme="dark"] .journey-steps li{background:#211627;color:var(--body);border-color:var(--line-strong)}
+html[data-theme="dark"] .float-chip{background:#2A1D33;color:#FFF7FA;border-color:#55405F}
+html[data-theme="dark"] .gift-tap{background:#2A1D33;color:#F0A8C0}
+html[data-theme="dark"] .phone{background:#211627;border-color:var(--line-strong)}
+html[data-theme="dark"] .bubble.them,html[data-theme="dark"] .typing{background:#2A1D33;color:var(--body)}
+html[data-theme="dark"] .message-panel{background:#FFFDF8;color:#2B1B2E}
+html[data-theme="dark"] .xmas-card .price{color:#7FD6A4}
