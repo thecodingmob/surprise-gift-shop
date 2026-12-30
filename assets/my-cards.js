@@ -24,6 +24,89 @@
   var accountSaved = null; // null = not loaded / sync unavailable
   var savedSyncNote = "";
   var pendingDelete = null;
+  var inboxFilter = "all";
+  var inboxQuery = "";
+  function replyEntries(card) {
+    var list = Array.isArray(card.replies) && card.replies.length ? card.replies.slice() : [];
+    if (!list.length && card.reaction) list = [{
+      id: card.slug + "-legacy-" + (card.reactedAt || "1"), reaction: card.reaction,
+      reply: card.reactionReply || "", name: card.reactionName || "", reactedAt: card.reactedAt || null
+    }];
+    return list.map(function (r) {
+      return { id: String(r.id || (card.slug + "-" + (r.reactedAt || ""))), reaction: r.reaction || "",
+        reply: r.reply || "", name: r.name || "", reactedAt: r.reactedAt || null, card: card };
+    });
+  }
+  function readReplyIds() {
+    try { return JSON.parse(localStorage.getItem("surprise_reply_read_ids") || "[]"); } catch (e) { return []; }
+  }
+  function markRepliesRead(ids) {
+    var set = {};
+    readReplyIds().forEach(function (id) { set[id] = true; });
+    (ids || []).forEach(function (id) { set[id] = true; });
+    try { localStorage.setItem("surprise_reply_read_ids", JSON.stringify(Object.keys(set).slice(-1000))); } catch (e) {}
+  }
+  function renderInbox() {
+    var host = document.getElementById("replies-inbox-list");
+    if (!host) return;
+    var read = {};
+    readReplyIds().forEach(function (id) { read[id] = true; });
+    var all = [];
+    sentCards.forEach(function (c) { all = all.concat(replyEntries(c)); });
+    all.sort(function (a,b) { return String(b.reactedAt || "").localeCompare(String(a.reactedAt || "")); });
+    var unread = all.filter(function (e) { return !read[e.id]; }).length;
+    var badge = document.getElementById("replies-unread-count");
+    if (badge) badge.textContent = unread ? unread + " new" : "All read";
+    var q = inboxQuery.trim().toLowerCase();
+    var filtered = all.filter(function (e) {
+      var c = e.card;
+      if (inboxFilter === "replies" && !e.reply) return false;
+      if (inboxFilter === "reactions" && !e.reaction) return false;
+      if (inboxFilter === "group" && !(L && L.isWhatsAppGroup(c.group))) return false;
+      if (!q) return true;
+      var hay = [e.name,e.reply,c.recipientName,c.headline,c.senderName,
+        L ? L.occasionById(c.occasion).label : "", L ? L.groupById(c.group).label : ""].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+    if (!filtered.length) {
+      host.innerHTML = '<div class="inbox-empty"><span>📭</span><strong>No replies here yet</strong><small>Reactions and messages will appear here.</small></div>';
+      return;
+    }
+    var groups = [], bySlug = {};
+    filtered.forEach(function (e) {
+      if (!bySlug[e.card.slug]) { bySlug[e.card.slug] = { card: e.card, entries: [] }; groups.push(bySlug[e.card.slug]); }
+      bySlug[e.card.slug].entries.push(e);
+    });
+    host.innerHTML = groups.map(function (g) {
+      var c = g.card;
+      var isGroup = L && L.isWhatsAppGroup(c.group);
+      return '<article class="inbox-card">' +
+        '<div class="inbox-card-head"><span class="inbox-motif">' + esc(c.motif || "💌") + '</span><div>' +
+        '<strong>' + esc(c.recipientName || "Recipient") + '</strong>' +
+        '<small>' + esc(L ? L.occasionById(c.occasion).label : c.occasion) + ' · ' +
+        esc(isGroup ? "WhatsApp · " + L.groupById(c.group).label : L.groupById(c.group).label) +
+        ' · ' + (c.openedAt ? "Opened " + esc(fmtDateTime(c.openedAt)) : "Not opened") +
+        ' · ' + c.views + (c.views === 1 ? " open" : " opens") + '</small>' +
+        '<small>“' + esc(c.headline || "") + '”</small></div>' +
+        '<a class="btn btn-ghost btn-small" data-inbox-open="' + esc(c.slug) + '" href="' + esc(c.url) + '">Open card</a></div>' +
+        g.entries.map(function (e) {
+          var isNew = !read[e.id];
+          return '<div class="inbox-reply' + (isNew ? " unread" : "") + '">' +
+            '<span class="inbox-avatar">' + esc((e.name || "?").trim().charAt(0).toUpperCase() || "?") + '</span>' +
+            '<div class="inbox-bubble"><div><strong>' + esc(e.name || (isGroup ? "Group member" : c.recipientName || "Recipient")) + '</strong> ' +
+            '<span class="inbox-reaction">' + esc(e.reaction) + '</span>' +
+            (isNew ? '<span class="inbox-new">New</span>' : "") + '</div>' +
+            (e.reply ? '<p>“' + esc(e.reply) + '”</p>' : '<p class="inbox-no-text">Reacted to your card</p>') +
+            '<small>' + esc(fmtDateTime(e.reactedAt)) + '</small></div></div>';
+        }).join("") + '</article>';
+    }).join("");
+    Array.prototype.forEach.call(host.querySelectorAll("[data-inbox-open]"), function (a) {
+      a.addEventListener("click", function () {
+        var slug = a.getAttribute("data-inbox-open");
+        markRepliesRead(all.filter(function (e) { return e.card.slug === slug; }).map(function (e) { return e.id; }));
+      });
+    });
+  }
   var deleteBusy = false;
   var lastTrigger = null;
   function ensureDeleteModal() {
@@ -126,8 +209,9 @@
     if (!list) return;
     var cards = sentCards;
     var note = message ? '<p class="my-card-meta" role="status">' + esc(message) + "</p>" : "";
+    renderInbox();
     if (!cards.length) {
-      list.innerHTML = note + '<p class="my-card-meta">No cards sent yet. Your first one will live here.</p>';
+      list.innerHTML = note + '<p class="my-card-meta">No cards sent yet.</p>';
       return;
     }
     list.innerHTML = note + cards.map(function (c, i) {
@@ -140,10 +224,9 @@
         '<div class="my-card-meta">' + (c.openedAt
           ? "Opened " + esc(fmtDateTime(c.openedAt))
           : "Not opened yet") + '</div>' +
-        (c.reaction ? '<div class="my-card-meta">' + esc(c.reaction) +
-          (c.reactionName ? " from " + esc(c.reactionName) : "") +
-          (c.reactedAt ? " · " + esc(fmtDateTime(c.reactedAt)) : "") +
-          (c.reactionReply ? '<br>\u201C' + esc(c.reactionReply) + '\u201D' : "") + '</div>' : "") +
+        (replyEntries(c).length ? '<div class="my-card-meta">📬 ' + replyEntries(c).length +
+          (replyEntries(c).length === 1 ? " reply" : " replies") + ' · latest ' + esc(c.reaction) +
+          (c.reactionName ? " from " + esc(c.reactionName) : "") + '</div>' : "") +
         '</div>' +
         '<div class="my-card-actions">' +
         '<a class="btn btn-rose btn-small" href="' + esc(c.url) + '">Open</a>' +
@@ -194,7 +277,7 @@
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) throw body;
         accountSaved = body.cards || [];
-        savedSyncNote = "Synced to your account. Log in with the same email on another device to see them there.";
+        savedSyncNote = "Synced to your account.";
         // Upload cards kept locally before login / on this device.
         var localOnly = (L ? L.savedCards() : []).filter(function (c) {
           return !accountSaved.some(function (a) { return a.slug === c.slug; });
@@ -212,8 +295,8 @@
     }).catch(function (body) {
       accountSaved = null;
       savedSyncNote = body && body.code === "saved_cards_setup_pending"
-        ? "Saved cards are on this device only for now. Account sync is opening soon."
-        : "Could not sync saved cards just now. They are still kept on this device.";
+        ? "On this device only for now."
+        : "Sync unavailable. Kept on this device.";
     }).then(function () { renderSavedSection(); });
   }
   function renderSavedSection() {
@@ -226,7 +309,7 @@
       esc(savedSyncNote || (user
         ? "Cards you keep sync to your account."
         : "Kept on this device only. Log in to sync them to your account and other devices.")) + "</p>";
-    if (!saved.length) html += '<p class="my-card-meta">No kept cards yet. Tap “Keep” on a card someone sends you.</p>';
+    if (!saved.length) html += '<p class="my-card-meta">No kept cards yet.</p>';
     html += saved.map(function (c) {
       return '<div class="my-card-row"><div><strong>' + esc(c.headline || "Your card") + '</strong>' +
         '<div class="my-card-meta">From ' + esc(c.senderName || "someone") + " · " +
@@ -257,13 +340,41 @@
     var user = window.CardAuth && window.CardAuth.user();
     var html = '<div id="my-saved-list"></div>';
     if (user) {
-      html += '<h2 style="margin-top:26px">Cards you sent</h2>' +
-        '<p class="my-card-meta">Synced to ' + esc(user.email) + '. Log in with this email on any device to see the same list, opens and reactions.</p>' +
-        '<div id="my-sent-list"><p class="my-card-meta">Loading your cards…</p></div>';
+      html += '<section class="replies-inbox" id="replies-inbox">' +
+        '<div class="inbox-title"><span>📬</span><div><h2>Replies inbox</h2><small>Every reaction and message</small></div>' +
+        '<span class="inbox-count" id="replies-unread-count">…</span></div>' +
+        '<div class="inbox-tools"><input id="inbox-search" type="search" placeholder="Search name, group, reply…" aria-label="Search replies">' +
+        '<button type="button" class="btn btn-ghost btn-small" id="inbox-mark-read">Mark all read</button></div>' +
+        '<div class="inbox-filters" role="group" aria-label="Filter replies">' +
+        [["all","All"],["replies","💬 Replies"],["reactions","❤️ Reactions"],["group","👥 Group cards"]].map(function (f) {
+          return '<button type="button" data-inbox-filter="' + f[0] + '" class="' + (inboxFilter === f[0] ? "active" : "") + '" aria-pressed="' + (inboxFilter === f[0]) + '">' + f[1] + '</button>';
+        }).join("") + '</div><div id="replies-inbox-list"><p class="my-card-meta">Loading replies…</p></div></section>' +
+        '<h2 style="margin-top:26px">Cards you sent</h2>' +
+        '<div id="my-sent-list"><p class="my-card-meta">Loading…</p></div>';
     } else if (!saved.length) {
-      html += '<h2>Your cards, kept</h2><p class="my-card-meta">Create a free account and every card you send is kept here with its opens. Log in with the same email on another device and the same cards appear there.</p>';
+      html += '<h2>📬 Replies inbox</h2><p class="my-card-meta">Log in to see every reply.</p>';
     }
     host.innerHTML = html;
+    var search = document.getElementById("inbox-search");
+    if (search) {
+      search.value = inboxQuery;
+      search.addEventListener("input", function () { inboxQuery = search.value; renderInbox(); });
+    }
+    Array.prototype.forEach.call(host.querySelectorAll("[data-inbox-filter]"), function (b) {
+      b.addEventListener("click", function () {
+        inboxFilter = b.getAttribute("data-inbox-filter");
+        Array.prototype.forEach.call(host.querySelectorAll("[data-inbox-filter]"), function (x) {
+          x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b);
+        });
+        renderInbox();
+      });
+    });
+    var mark = document.getElementById("inbox-mark-read");
+    if (mark) mark.addEventListener("click", function () {
+      var ids = [];
+      sentCards.forEach(function (c) { replyEntries(c).forEach(function (e) { ids.push(e.id); }); });
+      markRepliesRead(ids); renderInbox();
+    });
     renderSavedSection();
     if (!user) return;
     syncSavedToAccount();
@@ -275,7 +386,9 @@
         renderSentList("");
       }).catch(function () {
         var list = document.getElementById("my-sent-list");
-        if (list) list.innerHTML = '<p class="my-card-meta">Could not load your cards just now.</p>';
+        if (list) list.innerHTML = '<p class="my-card-meta">Could not load.</p>';
+        var inbox = document.getElementById("replies-inbox-list");
+        if (inbox) inbox.innerHTML = '<p class="my-card-meta">Could not load replies.</p>';
       });
   }
   document.addEventListener("DOMContentLoaded", function () {

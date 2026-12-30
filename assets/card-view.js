@@ -161,23 +161,22 @@
     }
     note.hidden = true;
     $("reaction-title").textContent = isGroupCard(card)
-      ? "Let " + (card.senderName || "the sender") + " know the group loved it"
+      ? "Reply to " + (card.senderName || "the sender")
       : (card.senderName
         ? "Let " + card.senderName + " know you loved it"
         : "Let them know you loved it");
     if ($("reaction-name-label")) $("reaction-name-label").innerHTML = isGroupCard(card)
-      ? "Your name, as group representative <span>(optional)</span>"
+      ? "Your name <span>(every member can reply)</span>"
       : "Your name <span>(optional)</span>";
-    $("reaction-name").placeholder = isGroupCard(card) ? "e.g. Adaeze, class rep" : "";
+    $("reaction-name").placeholder = isGroupCard(card) ? "e.g. Adaeze" : "";
     if (!$("reaction-name").value && !isGroupCard(card)) $("reaction-name").value = card.recipientName || "";
     try {
       var saved = JSON.parse(localStorage.getItem(reactionKey()) || "null");
       if (saved) {
         selectedReaction = saved.reaction || selectedReaction;
         $("reaction-name").value = saved.name || $("reaction-name").value;
-        $("reaction-reply").value = saved.reply || "";
-        $("reaction-send").textContent = "Update reaction";
-        $("reaction-status").textContent = "Reaction sent " + selectedReaction + " You can update it anytime.";
+        $("reaction-send").textContent = "Send another reply";
+        $("reaction-status").textContent = "Reply sent " + selectedReaction + " Another person can reply too.";
       }
     } catch (e) {}
     syncReactionChoices();
@@ -213,10 +212,12 @@
       })
       .then(function () {
         try { localStorage.setItem(reactionKey(), JSON.stringify(payload)); } catch (e) {}
-        btn.textContent = "Update reaction";
+        btn.textContent = "Send another reply";
+        $("reaction-reply").value = "";
+        updateReactionCount();
         $("reaction-status").textContent = "Sent " + payload.reaction + " " +
           (currentCard && currentCard.senderName ? currentCard.senderName : "They") +
-          " will see it in their cards.";
+          " will see it in their replies inbox.";
       })
       .catch(function (body) {
         $("reaction-status").textContent = body && body.code === "reactions_setup_pending"
@@ -295,7 +296,7 @@
     var slug = slugFromLocation();
     currentSlug = slug;
     if (!slug) {
-      showStatus("This card link does not look complete.<br><a href=\"/send-boxing-day-card\">Create your own Boxing Day card</a>");
+      showStatus("This card link does not look complete.<br><a href=\"/send-card?occasion=new-year\">Create your free card</a>");
       return;
     }
     // Count each recipient once per browser session: refreshes and
@@ -329,7 +330,7 @@
         if (err.message === "setup") {
           showStatus("Cards are being set up right now. Please open this link again soon.<br><a href=\"/cards\">See occasion cards</a>");
         } else {
-          showStatus("This card is no longer available. It may have been deleted by the sender.<br><a href=\"/send-boxing-day-card\">Create your own Boxing Day card</a>");
+          showStatus("This card is no longer available. It may have been deleted by the sender.<br><a href=\"/send-card?occasion=new-year\">Create your free card</a>");
         }
       });
 

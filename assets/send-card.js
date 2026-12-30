@@ -1,4 +1,4 @@
-// Surprise!! send-a-card sender page (Christmas and Boxing Day).
+// Surprise!! unified free-card sender for every occasion.
 // Shuffle a ready-made Christmas card or write a custom one, add
 // names, create a private /c/<slug> with a free sender account
 // link the recipient opens to see only the card.
@@ -9,19 +9,30 @@
   var $ = function (id) { return document.getElementById(id); };
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var params = new URLSearchParams(location.search);
-  var OCCASION_ID = document.body && document.body.getAttribute("data-occasion") === "boxing-day" ? "boxing-day" : "christmas";
-  var OCCASION = L.occasionById(OCCASION_ID);
-  var MOTIFS = OCCASION_ID === "boxing-day" ? ["🎁", "🎀", "🧡", "✨", "⭐", "🤍"] : ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"];
-
   var draft = null;
   try { draft = JSON.parse(localStorage.getItem("surprise_card_draft") || sessionStorage.getItem("surprise_card_draft") || "null"); } catch (e) {}
   if (draft && draft.savedAt && Date.now() - draft.savedAt > 7 * 24 * 60 * 60 * 1000) draft = null;
+  var OCCASION_ID = L.occasionById(params.get("occasion") ||
+    (document.body && document.body.getAttribute("data-occasion")) ||
+    (draft && draft.occasion) || "new-year").id;
+  var OCCASION = L.occasionById(OCCASION_ID);
+  var MOTIF_SETS = {
+    "new-year": ["🎆", "✨", "⭐", "🎁", "🤍", "🎀"],
+    "boxing-day": ["🎁", "🎀", "🧡", "✨", "⭐", "🤍"],
+    "christmas": ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"],
+    "birthday": ["🎂", "🎈", "🎁", "✨", "🌸", "⭐"],
+    "anniversary": ["💞", "❤️", "🌸", "✨", "🎀", "🤍"],
+    "congratulations": ["🏆", "⭐", "✨", "🎁", "🎈", "🤍"],
+    "thank-you": ["🙏", "🌸", "🤍", "✨", "💌", "⭐"],
+    "just-because": ["💌", "🌸", "❤️", "✨", "🎁", "🤍"]
+  };
+  var MOTIFS = MOTIF_SETS[OCCASION_ID] || MOTIF_SETS["just-because"];
   var state = {
     group: L.groupById((draft && draft.group) || params.get("group") || "friends").id,
     tone: L.toneById((draft && draft.tone) || params.get("tone") || "warm").id,
     mode: "shuffle", // suggestions, always editable; or "custom"
     card: null, flipped: false, edited: false,
-    customPalette: OCCASION_ID === "boxing-day" ? 6 : 0, customMotif: OCCASION_ID === "boxing-day" ? "🎁" : "🎄",
+    customPalette: OCCASION_ID === "boxing-day" ? 6 : OCCASION_ID === "christmas" ? 0 : 1, customMotif: MOTIFS[0],
     createdUrl: "", draftReady: false
   };
 
@@ -53,14 +64,14 @@
     var groupCard = isGroup();
     if ($("recipient-label")) $("recipient-label").textContent = groupCard ? "WhatsApp group name" : "Their name";
     if ($("recipient-hint")) $("recipient-hint").textContent = groupCard
-      ? "Your group name goes on the card front, for example SS3 Class of 2026 or Naija Devs Circle."
-      : "Their name goes on the card front, like a real card in an envelope.";
+      ? "Shown on the card front."
+      : "Shown on the card front.";
     $("recipient-name").placeholder = groupCard ? (group.namePlaceholder || "e.g. SS3 Class of 2026") : "e.g. Adaeze";
     if ($("memory-title")) $("memory-title").textContent = groupCard
       ? "3. Add one memory this group shares" : "3. Add one memory only you two know";
     if ($("memory-hint")) $("memory-hint").textContent = groupCard
-      ? "One group moment everybody remembers. Optional, but it is the part that makes the whole group feel seen."
-      : "This is what makes it theirs, not anybody's. Optional, but it is the part they will remember.";
+      ? "Optional. One shared moment."
+      : "Optional. One shared moment.";
     $("memory-line").placeholder = groupCard
       ? "e.g. That night the group stayed up helping everybody prepare"
       : ($("memory-line").getAttribute("data-person-placeholder") || $("memory-line").placeholder);
@@ -97,7 +108,7 @@
     if (!state.draftReady) return;
     try {
       localStorage.setItem("surprise_card_draft", JSON.stringify({
-        group: state.group, tone: state.tone,
+        occasion: OCCASION_ID, group: state.group, tone: state.tone,
         recipientName: $("recipient-name").value,
         senderName: $("sender-name").value,
         memoryLine: $("memory-line").value,
@@ -156,6 +167,39 @@
       : "One specific detail beats ten generic lines.";
   }
 
+  function renderOccasions() {
+    var host = $("occasion-chips-send");
+    if (host) {
+      host.innerHTML = L.OCCASIONS.map(function (o) {
+        return '<button type="button" class="type-chip' + (o.id === OCCASION_ID ? " active" : "") +
+          '" data-occasion="' + o.id + '" aria-pressed="' + (o.id === OCCASION_ID) + '">' +
+          '<span class="chip-emoji" aria-hidden="true">' + o.emoji + "</span>" + esc(o.label) +
+          (o.featured ? ' <span class="featured-tag">Featured</span>' : "") + "</button>";
+      }).join("");
+      Array.prototype.forEach.call(host.querySelectorAll("[data-occasion]"), function (btn) {
+        btn.addEventListener("click", function () {
+          OCCASION_ID = btn.getAttribute("data-occasion");
+          OCCASION = L.occasionById(OCCASION_ID);
+          MOTIFS = MOTIF_SETS[OCCASION_ID] || MOTIF_SETS["just-because"];
+          state.customMotif = MOTIFS[0];
+          try {
+            var u = new URL(location.href); u.searchParams.set("occasion", OCCASION_ID);
+            history.replaceState(null, "", u.pathname + u.search);
+          } catch (e) {}
+          renderOccasions();
+          if (state.mode === "shuffle") shuffle(); else { renderDesignPickers(); renderPreview(); }
+          saveDraft();
+        });
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-occasion-label]"), function (el) {
+      el.textContent = OCCASION.label;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-occasion-emoji]"), function (el) {
+      el.textContent = OCCASION.emoji;
+    });
+    document.title = "Send a free " + OCCASION.label + " card — Surprise!!";
+  }
   function renderGroups() {
     var sections = [];
     L.GROUPS.forEach(function (g) { if (sections.indexOf(g.section) === -1) sections.push(g.section); });
@@ -185,15 +229,13 @@
     $("mode-custom").setAttribute("aria-pressed", mode === "custom");
     $("send-shuffle-btn").hidden = mode !== "shuffle";
     if (mode === "custom" && !state.edited) {
-      if (isGroup()) {
-        $("custom-headline").value = OCCASION_ID === "boxing-day" ? "Happy Boxing Day, family" : "Merry Christmas, family";
-        $("custom-message").value = OCCASION_ID === "boxing-day"
-          ? "After all the Christmas rush, I just want everybody in this group to know how much your presence, prayers, laughter and support have meant this year. Thank you for showing up for one another in ways big and small. I pray today gives us rest, warm food, easy laughter and beautiful new beginnings together. You are all deeply appreciated, today and always."
-          : "This Christmas, I just want everybody in this group to know how much your presence, prayers, laughter and support have meant this year. Thank you for showing up for one another in ways big and small. I pray this season brings every home here peace, good health, laughter and beautiful new beginnings. You are all deeply appreciated, today and always.";
-      } else {
-        $("custom-headline").value = OCCASION_ID === "boxing-day" ? "Happy Boxing Day, with all my heart" : "Merry Christmas, with all my heart";
-        $("custom-message").value = OCCASION_ID === "boxing-day" ? "After all the Christmas rush, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray today gives you rest, laughter, warm food and beautiful new beginnings. You are deeply appreciated, today and always." : "This Christmas, I just want you to know how much your presence has meant to me this year. Thank you for your love, your kindness and every small way you made hard days easier. I pray this season brings you peace, good health, laughter and beautiful new beginnings. You are deeply appreciated, today and always.";
-      }
+      var wish = OCCASION.label === "Just Because" ? "Thinking of you" : "Happy " + OCCASION.label;
+      if (OCCASION_ID === "christmas") wish = "Merry Christmas";
+      if (OCCASION_ID === "thank-you") wish = "Thank you";
+      $("custom-headline").value = wish + (isGroup() ? ", family" : ", with all my heart");
+      $("custom-message").value = isGroup()
+        ? "I just want everybody in this group to know how much your presence, prayers, laughter and support have meant. Thank you for showing up for one another in ways big and small. I pray this season brings every home here peace, good health, laughter and beautiful new beginnings. You are all deeply appreciated, today and always."
+        : "I just want you to know how much your presence has meant to me. Thank you for your love, your kindness and every small way you made hard days easier. I pray this season brings you peace, good health, laughter and beautiful new beginnings. You are deeply appreciated, today and always.";
     }
     renderPreview();
     updateCounter();
@@ -306,13 +348,13 @@
       var groupName = payload.recipientName;
       var waText = isGroup()
         ? "Hello everyone, I made our group " + (groupName ? "(" + groupName + ") " : "") + "a " + OCCASION.label + " card " +
-          (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here: " + body.url
-        : "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here: " + body.url;
+          OCCASION.emoji + " Open it here: " + body.url
+        : "I made you a " + OCCASION.label + " card " + OCCASION.emoji + " Open it here: " + body.url;
       $("wa-share-btn").href = "https://wa.me/?text=" + encodeURIComponent(waText);
       $("wa-share-btn").textContent = isGroup() ? "Send to WhatsApp group" : "Send link on WhatsApp";
       if ($("success-copy")) $("success-copy").textContent = isGroup()
-        ? "Drop this link in your WhatsApp group. Everybody can open it, save the keepsake image, and a group representative can react for the group. It is also kept below in your cards."
-        : "Send this link to your person. They can open it, save the keepsake image, and keep it on their phone. It is also kept below in your cards.";
+        ? "Drop it in the group. Every reply comes to your inbox below."
+        : "Send it. Their reply comes to your inbox below.";
       $("success-panel").hidden = false;
       updateProgress();
       window.dispatchEvent(new Event("surprise-card-created"));
@@ -336,7 +378,7 @@
   function snow() {
     var canvas = $("send-snow");
     var conn = navigator.connection || {};
-    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "")) return;
+    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "") || ["christmas","boxing-day","new-year"].indexOf(OCCASION_ID) === -1) return;
     var ctx = canvas.getContext("2d");
     var flakes = [];
     function size() {
@@ -366,6 +408,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     $("memory-line").setAttribute("data-person-placeholder", $("memory-line").placeholder);
+    renderOccasions();
     renderGroups();
     renderTones();
     renderDesignPickers();
@@ -429,7 +472,7 @@
     if (window.CardAuth) window.CardAuth.onChange(prefillFromAccount);
     prefillFromAccount();
     $("copy-link-btn").addEventListener("click", function () {
-      var done = function () { $("success-status").textContent = (isGroup() ? "Link copied. Drop it in your WhatsApp group " : "Link copied. Send it to your person ") + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄"); };
+      var done = function () { $("success-status").textContent = (isGroup() ? "Link copied. Drop it in your WhatsApp group " : "Link copied. Send it to your person ") + OCCASION.emoji; };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(state.createdUrl).then(done, done);
       } else done();
@@ -439,8 +482,8 @@
       // the text, so including it in both shares the link twice. The
       // clipboard fallback has no url field, so it carries the link once.
       var shareText = isGroup()
-        ? "Hello everyone, I made our group a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here:"
-        : "I made you a " + OCCASION.label + " card " + (OCCASION_ID === "boxing-day" ? "🎁" : "🎄") + " Open it here:";
+        ? "Hello everyone, I made our group a " + OCCASION.label + " card " + OCCASION.emoji + " Open it here:"
+        : "I made you a " + OCCASION.label + " card " + OCCASION.emoji + " Open it here:";
       if (navigator.share) {
         navigator.share({ title: isGroup() ? "A " + OCCASION.label + " card for our group" : "A " + OCCASION.label + " card for you", text: shareText, url: state.createdUrl }).catch(function () {});
       } else if (navigator.clipboard) {

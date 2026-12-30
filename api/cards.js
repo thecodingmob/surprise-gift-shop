@@ -15,7 +15,8 @@ const GROUPS = ["friends","bestie","lovers","tech-bro","family","parents","sibli
 const LEGACY_GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
 const TONES = ["warm", "funny", "proud", "grateful", "romantic"];
 const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine", "boxing-teal", "boxing-coral"];
-const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️", "🎀", "🧡", "🤍"];
+const OCCASIONS = ["new-year","boxing-day","christmas","birthday","anniversary","congratulations","thank-you","just-because"];
+const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️", "🎀", "🧡", "🤍", "🎆", "🎂", "💞", "🏆", "🙏", "💌", "🌸", "🎈"];
 // SQL default is the ASCII alias "tree" (no emoji in SQL); map it to the
 // tree motif the UI renders, and accept it from clients too.
 const MOTIF_ALIASES = { tree: "🎄" };
@@ -42,7 +43,7 @@ function makeSlug() {
 function validateCreate(body, user) {
   body = body || {};
   const occasion = cleanText(body.occasion || "christmas", 30).toLowerCase();
-  if (["christmas", "boxing-day"].indexOf(occasion) === -1) return { error: "Pick a Christmas or Boxing Day card to send." };
+  if (OCCASIONS.indexOf(occasion) === -1) return { error: "Pick an occasion for your free card." };
   const group = cleanText(body.group, 30).toLowerCase();
   if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for from the list, for example Friends, Family, Uncles, Tech Group or School Class Group." };
   const headline = cleanText(body.headline, 80);
@@ -156,12 +157,34 @@ function decodeTracking(row) {
     try { stored = JSON.parse(decodeURIComponent(stripped.value)) || {}; } catch (e) { stored = {}; }
   }
   const views = Number(row && row.view_count) || 0;
+  let replies = Array.isArray(stored.replies) ? stored.replies.filter((r) => r && r.reaction).map((r, i) => ({
+    id: String(r.id || ((row && row.slug || "card") + "-" + (r.reactedAt || i))),
+    reaction: String(r.reaction || ""), reply: String(r.reply || ""),
+    name: String(r.name || ""), reactedAt: r.reactedAt || null
+  })) : [];
+  const legacyReaction = (row && row.reaction) || stored.reaction || "";
+  const legacyAt = (row && row.reacted_at) || stored.reactedAt || null;
+  if (legacyReaction && !replies.some((r) => r.reactedAt === legacyAt && r.reaction === legacyReaction &&
+      r.reply === String((row && row.reaction_reply) || stored.reply || "") &&
+      r.name === String((row && row.reaction_name) || stored.name || ""))) {
+    replies.push({
+      id: String((row && row.slug || "card") + "-legacy-" + (legacyAt || "1")),
+      reaction: legacyReaction,
+      reply: String((row && row.reaction_reply) || stored.reply || ""),
+      name: String((row && row.reaction_name) || stored.name || ""),
+      reactedAt: legacyAt
+    });
+  }
+  replies.sort((a,b) => String(a.reactedAt || "").localeCompare(String(b.reactedAt || "")));
+  const latest = replies[replies.length - 1] || {};
   return {
     openedAt: (row && row.opened_at) || stored.openedAt || (views > 0 ? (row && row.last_viewed_at) || null : null),
-    reaction: (row && row.reaction) || stored.reaction || "",
-    reactionReply: (row && row.reaction_reply) || stored.reply || "",
-    reactionName: (row && row.reaction_name) || stored.name || "",
-    reactedAt: (row && row.reacted_at) || stored.reactedAt || null,
+    reaction: latest.reaction || "",
+    reactionReply: latest.reply || "",
+    reactionName: latest.name || "",
+    reactedAt: latest.reactedAt || null,
+    replies,
+    replyCount: replies.length,
     views,
     lastViewedAt: (row && row.last_viewed_at) || null
   };
@@ -387,12 +410,21 @@ async function reactCard(req, res) {
   }
   const now = new Date().toISOString();
   const before = decodeTracking(row);
-  const tracking = {
-    openedAt: before.openedAt || now,
+  const newReply = {
+    id: checked.value.slug + "-" + Date.now().toString(36) + "-" + crypto.randomBytes(3).toString("hex"),
     reaction: checked.value.reaction,
     reply: checked.value.reply,
     name: checked.value.name,
     reactedAt: now
+  };
+  const tracking = {
+    openedAt: before.openedAt || now,
+    reaction: newReply.reaction,
+    reply: newReply.reply,
+    name: newReply.name,
+    reactedAt: now,
+    // Every recipient/group member reply is kept, not overwritten.
+    replies: (before.replies || []).concat([newReply]).slice(-500)
   };
   try {
     try {
@@ -401,7 +433,8 @@ async function reactCard(req, res) {
         body: {
           opened_at: tracking.openedAt, reaction: tracking.reaction,
           reaction_reply: tracking.reply, reaction_name: tracking.name,
-          reacted_at: tracking.reactedAt, last_viewed_at: now
+          reacted_at: tracking.reactedAt, last_viewed_at: now,
+          message: encodeReactionFallback(row, tracking)
         }
       });
     } catch (err) {
@@ -417,7 +450,7 @@ async function reactCard(req, res) {
     if (isTableMissing(err)) return setupPending(res);
     return send(res, 502, { error: "Could not send your reaction. Please try again." });
   }
-  return send(res, 200, { ok: true, reaction: tracking.reaction, reactedAt: tracking.reactedAt });
+  return send(res, 200, { ok: true, reaction: tracking.reaction, reactedAt: tracking.reactedAt, reply: newReply, replyCount: tracking.replies.length });
 }
 
 function canDeleteCard(user, row) {
@@ -597,4 +630,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-module.exports._test = { validateCreate, validateReaction, viewerKind, canDeleteCard, decodeTracking, encodeReactionFallback, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, encodeGroupFallback, decodeGroup, isGroupConstraint, wordCount, GROUPS, TONES, PALETTES, MOTIFS, REACTIONS };
+module.exports._test = { OCCASIONS, validateCreate, validateReaction, viewerKind, canDeleteCard, decodeTracking, encodeReactionFallback, makeSlug, mapPublicCard, isTableMissing, isColumnMissing, encodeMemoryFallback, decodeMemory, encodeGroupFallback, decodeGroup, isGroupConstraint, wordCount, GROUPS, TONES, PALETTES, MOTIFS, REACTIONS };

@@ -200,8 +200,7 @@
     if (path === "shuffle") return "shuffle.html";
     if (path === "christmas") return "christmas.html";
     if (path === "cards") return "cards.html";
-    if (path === "send-christmas-card") return "send-christmas-card.html";
-    if (path === "send-boxing-day-card") return "send-boxing-day-card.html";
+    if (["send-card","send-card.html","send-christmas-card","send-christmas-card.html","send-boxing-day-card","send-boxing-day-card.html"].indexOf(path) !== -1) return "cards.html";
     return path;
   }
   function renderChrome() {
@@ -223,18 +222,18 @@
       });
     }
     var isHomePage = page === "index.html";
-    var isCardPage = page === "cards.html" || page === "send-christmas-card.html" || page === "send-boxing-day-card.html";
+    var isCardPage = page === "cards.html";
     var isManagePage = page === "dashboard.html" || page === "admin.html" || page === "admin";
     var footer = document.getElementById("site-footer");
     if (footer && isCardPage) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
-        "<p>Free occasion cards for Boxing Day, Christmas, birthdays and celebrations. Choose words for your person, add a shared memory, and send it with one link they can keep.</p></div>" +
+        "<p>💌 Free cards. 🎁 Gift optional.</p></div>" +
         "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
-        "<div><h3>Free cards</h3><p>Cards for friends, lovers, tech bro, family and others. Heartfelt messages, colourful designs.</p>" +
-        '<a href="/cards.html">Occasion cards</a><a href="/cards?occasion=new-year">Send a New Year card</a><a href="/send-christmas-card">Send a Christmas card</a></div>' +
-        "<div><h3>Send a surprise</h3><p>Want to add a gift to your words? Pick a combo and a local vendor near your person delivers it.</p>" +
+        "<div><h3>Free cards</h3>" +
+        '<a href="/cards">All cards</a><a href="/send-card?occasion=new-year">🎆 New Year</a><a href="/send-card?occasion=christmas">🎄 Christmas</a><a href="/cards#replies-inbox">📬 Replies</a></div>' +
+        "<div><h3>🎁 Optional gift</h3><p>Paid to vendor.</p>" +
         '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
         "</div>";
     } else if (footer && isManagePage) {
@@ -276,7 +275,7 @@
       bar.innerHTML = "";
       bar.style.display = "none";
     } else if (bar && isCardPage) {
-      bar.innerHTML = '<div class="inner"><span class="label">Free occasion cards — add a gift surprise too</span>' +
+      bar.innerHTML = '<div class="inner"><span class="label">💌 Free card · 🎁 gift optional</span>' +
         '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
     } else if (bar && isHomePage) {
       bar.innerHTML = '<div class="inner"><span class="label">Gifts from every Surprise!! vendor</span>' +

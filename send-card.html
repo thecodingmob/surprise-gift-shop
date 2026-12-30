@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="surprise-version" content="20261230e">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Send a free card — Surprise!!</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230e">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230e">
+<link rel="canonical" href="https://usesurprise.cv/send-card">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Surprise!!">
+<meta property="og:title" content="Send a free card — Surprise!!">
+<meta property="og:description" content="One free card for every occasion. Add a gift only if you want.">
+<meta property="og:url" content="https://usesurprise.cv/send-card">
+<meta property="og:image" content="https://usesurprise.cv/assets/og-cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Send one free Surprise!! card for New Year, Christmas, Boxing Day, birthdays and more. Replies come to your inbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=20261230e">
+<link rel="stylesheet" href="/assets/shuffle.css?v=20261230e">
+<link rel="stylesheet" href="/assets/cards.css?v=20261230e">
+<link rel="stylesheet" href="/assets/send-card.css?v=20261230e">
+</head>
+<body data-occasion="new-year">
+<header class="site-header" id="site-header"></header>
+<main>
+<section class="section send-hero"><div class="wrap">
+<canvas id="send-snow" aria-hidden="true"></canvas>
+<div class="cards-visual-head">
+<div>
+<p class="eyebrow"><span data-occasion-emoji>🎆</span> Free card · <span data-occasion-label>New Year</span></p>
+<h1 class="shuffle-title">Send a <span class="shimmer" data-occasion-label>New Year</span> card</h1>
+<p class="lead">Card free. Gift optional.</p>
+<div class="visual-steps" aria-label="How it works">
+<span><b>🎉</b>Occasion</span><i>→</i><span><b>👤</b>Person / group</span><i>→</i><span><b>💌</b>Words</span><i>→</i><span><b>📬</b>Replies</span>
+</div>
+</div>
+<svg class="cards-hero-art" viewBox="0 0 320 220" role="img" aria-label="Envelope, gift and hearts illustration">
+<rect x="52" y="62" width="190" height="124" rx="18" fill="#fff" stroke="#DDCDD4" stroke-width="3"/>
+<path d="M58 76l89 66 89-66" fill="none" stroke="#C4577A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="218" y="92" width="66" height="58" rx="10" fill="#2B1B2E"/><rect x="243" y="92" width="14" height="58" fill="#FFB800"/><rect x="218" y="114" width="66" height="12" fill="#FFB800"/>
+<path d="M251 92c-28-34-58 4-22 12M251 92c28-34 58 4 22 12" fill="none" stroke="#C4577A" stroke-width="7" stroke-linecap="round"/>
+<path d="M62 48c8-18 34-12 34 6 0 16-18 24-34 38C46 78 28 70 28 54c0-18 26-24 34-6z" fill="#C4577A"/>
+<circle cx="282" cy="42" r="7" fill="#FFB800"/><circle cx="36" cy="150" r="6" fill="#FFB800"/><path d="M150 24l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#C9A24B"/>
+</svg>
+</div>
+<div class="progress-steps" aria-label="Card progress">
+<span id="prog-who">1 · Who</span><span id="prog-feel">2 · Feeling</span><span id="prog-memory">3 · Memory</span><span id="prog-words">4 · Words</span><span id="prog-send">5 · Send</span>
+</div>
+<div class="send-grid">
+<div>
+<div class="guide-step">
+<h2>🎉 Occasion</h2>
+<div class="type-chips" id="occasion-chips-send" role="group" aria-label="Occasion"></div>
+</div>
+<div class="guide-step">
+<h2>1. 👤 Who?</h2>
+<p class="step-hint" id="recipient-hint">Shown on the card front.</p>
+<div class="field"><label for="recipient-name" id="recipient-label">Their name</label><input id="recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
+<div class="type-chips" id="send-group-chips" role="group" aria-label="Who the card is for"></div>
+<div class="field" style="margin-top:14px"><label for="sender-name">Your name</label><input id="sender-name" type="text" maxlength="60" placeholder="e.g. Goodness" autocomplete="name"></div>
+</div>
+<div class="guide-step">
+<h2>2. ❤️ Feeling</h2>
+<div class="type-chips" id="tone-chips" role="group" aria-label="Card feeling"></div>
+</div>
+<div class="guide-step">
+<h2 id="memory-title">3. 📸 One memory</h2>
+<p class="step-hint" id="memory-hint">Optional. One shared moment.</p>
+<div class="field"><label for="memory-line">Memory</label>
+<input id="memory-line" type="text" maxlength="180" placeholder="e.g. That rainy evening we shared one umbrella">
+<p class="char-counter" id="memory-counter" aria-live="polite"></p></div>
+<div class="memory-examples" aria-label="Memory examples">
+<button type="button" data-memory-example="That day you showed up for me without me even asking">You showed up…</button>
+<button type="button" data-memory-example="All those late-night talks that fixed everything">Late-night talks…</button>
+<button type="button" data-memory-example="The way you laughed until we both could not breathe">That laugh…</button>
+</div>
+</div>
+<div class="guide-step editable-words">
+<h2>4. 💌 Words</h2>
+<div class="mode-row" role="group" aria-label="Card type">
+<button type="button" class="mode-card active" id="mode-shuffle" aria-pressed="true"><strong>✨ Find words</strong>Matched for them.</button>
+<button type="button" class="mode-card" id="mode-custom" aria-pressed="false"><strong>✍️ Write mine</strong>Your voice.</button>
+</div>
+<button class="btn btn-rose" id="send-shuffle-btn" type="button" style="margin:12px 0">Show another</button>
+<div class="field"><label for="custom-headline">Headline</label><input id="custom-headline" type="text" maxlength="80"></div>
+<div class="field"><label for="custom-message">Message</label>
+<textarea id="custom-message" rows="7" maxlength="900"></textarea>
+<p class="word-counter" id="word-counter" aria-live="polite"></p></div>
+</div>
+<div class="guide-step">
+<h2>5. 🎨 Send</h2>
+<div class="field"><label>Colour</label><div class="swatch-row" id="swatch-row" role="group" aria-label="Card colour"></div></div>
+<div class="field"><label>Design</label><div class="motif-row" id="motif-row" role="group" aria-label="Card design"></div></div>
+<div class="card-account-bar" aria-live="polite"></div>
+<p class="privacy-note">🔒 Free account. Email hidden from recipient.</p>
+<div class="notice error" id="send-error" hidden></div>
+<button class="btn btn-rose btn-block" id="create-link-btn" type="button" style="min-height:52px">Create free card link</button>
+</div>
+</div>
+<div class="preview-column">
+<p class="eyebrow preview-label">👀 Preview · tap to flip</p>
+<div class="card-flip" id="send-card-flip" role="button" tabindex="0" aria-label="Card preview. Activate to flip and read the inside message.">
+<div class="card-face card-front" id="send-card-front">
+<div class="card-postmark" id="send-postmark">Surprise!!</div>
+<div class="card-motif" id="send-card-motif" aria-hidden="true">🎆</div>
+<p class="card-occasion" id="send-card-occasion">New Year card</p>
+<h2 class="card-headline" id="send-card-headline">Finding your words…</h2>
+<p class="card-to-line" id="send-card-to">For someone special</p>
+<p class="card-date-line" id="send-card-date"></p>
+</div>
+<div class="card-face card-inside" id="send-card-inside">
+<p class="card-occasion inside-label">Inside</p>
+<h3 class="card-inside-headline" id="send-inside-headline"></h3>
+<p class="card-message" id="send-card-message"></p>
+<div class="card-memory" id="send-card-memory" hidden><p class="memory-label" id="send-memory-display-label">A memory only we know</p><p class="memory-text" id="send-memory-text"></p></div>
+<p class="card-signature" id="send-card-from">With love, via Surprise!!</p>
+<p class="card-date-line" id="send-inside-date" style="color:#8D7C92"></p>
+</div>
+</div>
+<div class="shuffle-actions" style="justify-content:center">
+<button class="btn btn-ghost" id="send-flip-btn" type="button">Flip</button>
+</div>
+<div class="message-panel" aria-live="polite">
+<p class="eyebrow">💌 Message</p>
+<h2 id="send-panel-headline"></h2>
+<p id="send-panel-message"></p>
+</div>
+</div>
+</div>
+<div class="success-panel" id="success-panel" hidden aria-live="polite">
+<p class="eyebrow">✅ Card ready</p>
+<p class="card-link" id="success-link"></p>
+<p class="muted" id="success-copy">Send it. Their reply comes to your inbox below.</p>
+<div class="success-actions">
+<button class="btn btn-rose" id="copy-link-btn" type="button">Copy link</button>
+<a class="btn btn-wa" id="wa-share-btn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+<button class="btn btn-ghost" id="share-link-btn" type="button">Share…</button>
+<button class="btn btn-ghost" id="create-another-btn" type="button">Another card</button>
+</div>
+<p class="muted" id="success-status" aria-live="polite"></p>
+<div class="optional-gift">
+<strong>🎁 Add a gift?</strong><span>Optional · paid to vendor</span>
+<div><a class="btn btn-ghost btn-small" href="/vendors.html">Browse vendors</a>
+<a class="btn btn-ghost btn-small" href="/shuffle">Shuffle gift</a>
+<a class="btn btn-ghost btn-small" href="/combos.html">Combos</a></div>
+</div>
+</div>
+<section class="my-cards" id="my-cards" aria-live="polite"></section>
+</div></section>
+</main>
+<footer class="site-footer" id="site-footer"></footer>
+<div class="sticky-bar" id="sticky-bar"></div>
+<script defer src="/assets/app.js?v=20261230e"></script>
+<script defer src="/assets/cards.js?v=20261230e"></script>
+<script defer src="/assets/card-auth.js?v=20261230e"></script>
+<script defer src="/assets/send-card.js?v=20261230e"></script>
+<script defer src="/assets/my-cards.js?v=20261230e"></script>
+<script defer src="/assets/update-check.js?v=20261230e"></script>
+</body>
+</html>

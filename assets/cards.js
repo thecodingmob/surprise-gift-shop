@@ -1315,10 +1315,8 @@
         pricePill.textContent = label.indexOf("WhatsApp") !== -1 ? "Price on request" : label;
       }
       var sendBtn = $("send-card-btn");
-      if (sendBtn) sendBtn.textContent = card.group.whatsappGroup
-        ? ((card.occasion.id === "christmas" || card.occasion.id === "boxing-day") ? "Create group card link" : "Share to WhatsApp group")
-        : ((card.occasion.id === "christmas" || card.occasion.id === "boxing-day") ? "Send this card with a link" : "Send this card");
-      $("lock-btn").textContent = state.lockDesign ? "Design locked 🔒" : "Lock this design";
+      if (sendBtn) sendBtn.textContent = card.group.whatsappGroup ? "Create free group card" : "Send free card";
+      $("lock-btn").textContent = state.lockDesign ? "🔒 Locked" : "🔒 Design";
       $("lock-btn").setAttribute("aria-pressed", state.lockDesign ? "true" : "false");
     }
     function draw(fresh) {
@@ -1504,17 +1502,13 @@
     var sendCardBtn = $("send-card-btn");
     if (sendCardBtn) sendCardBtn.addEventListener("click", function () {
       var go = function () {
-        if (state.occasion === "christmas" || state.occasion === "boxing-day") {
-          var mine = personal();
-          try { localStorage.setItem("surprise_card_draft", JSON.stringify({
-            group: state.group, tone: state.tone, recipientName: mine.recipientName,
-            memoryLine: mine.memoryLine, headline: mine.headline, message: mine.message, savedAt: Date.now()
-          })); } catch (e) {}
-          location.href = (state.occasion === "boxing-day" ? "/send-boxing-day-card" : "/send-christmas-card") +
-            "?group=" + encodeURIComponent(state.group) + "&tone=" + encodeURIComponent(state.tone);
-        } else {
-          $("share-btn").click();
-        }
+        var mine = personal();
+        try { localStorage.setItem("surprise_card_draft", JSON.stringify({
+          occasion: state.occasion, group: state.group, tone: state.tone, recipientName: mine.recipientName,
+          memoryLine: mine.memoryLine, headline: mine.headline, message: mine.message, savedAt: Date.now()
+        })); } catch (e) {}
+        location.href = "/send-card?occasion=" + encodeURIComponent(state.occasion) +
+          "&group=" + encodeURIComponent(state.group) + "&tone=" + encodeURIComponent(state.tone);
       };
       if (window.CardAuth) window.CardAuth.requireAuth(go); else go();
     });

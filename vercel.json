@@ -16,6 +16,10 @@
    "destination": "/reset-password.html"
   },
   {
+   "source": "/send-card",
+   "destination": "/send-card.html"
+  },
+  {
    "source": "/send-christmas-card",
    "destination": "/send-christmas-card.html"
   },
@@ -212,6 +216,15 @@
   },
   {
    "source": "/reset-password",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/send-card",
    "headers": [
     {
      "key": "Cache-Control",

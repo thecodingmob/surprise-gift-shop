@@ -741,7 +741,7 @@
       state.cardStats = {
         demoSample: true, totalCards: 128, totalViews: 342, uniqueSenders: 57,
         recent: [
-          { slug: "demoCard01", group: "friends", headline: "Merry Christmas, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "❤️", reactionReply: "This made my day", reactionName: "Adaeze", reactedAt: new Date().toISOString(), createdAt: new Date().toISOString() },
+          { slug: "demoCard01", group: "friends", headline: "Merry Christmas, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "❤️", reactionReply: "This made my day", reactionName: "Chiamaka", reactedAt: new Date().toISOString(), replies: [{id:"demo-r1",reaction:"❤️",reply:"This made my day",name:"Chiamaka",reactedAt:new Date().toISOString()}], createdAt: new Date().toISOString() },
           { slug: "demoCard02", group: "family", headline: "Merry Christmas to the heart of home", recipientName: "Mama", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
           { slug: "demoCard03", group: "lovers", headline: "All I want this Christmas is you", recipientName: "Emeka", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
         ]
@@ -773,7 +773,7 @@
   function cardsTab() {
     var s = state.cardStats;
     var html = tabHead("Card usage", "", "") +
-      '<p class="dash-sub">Cards sent from <a href="/send-boxing-day-card">/send-boxing-day-card</a> and <a href="/send-christmas-card">/send-christmas-card</a>' +
+      '<p class="dash-sub">Free cards from <a href="/cards">/cards</a> · <a href="/send-card">/send-card</a>' +
       (s && s.demoSample ? ' <span class="badge pending">Demo sample</span>' : "") + "</p>";
     if (state.cardStatsError) return html + '<div class="notice error">' + esc(state.cardStatsError) + "</div>";
     if (!s) return html + '<p class="muted" role="status">Loading…</p>';
@@ -781,6 +781,23 @@
       statCard(s.totalCards, "Cards sent", "") +
       statCard(s.totalViews, "Card views", "") +
       statCard(s.uniqueSenders, "Senders", "") + "</div>";
+    var occasionLabels = {"new-year":"New Year","boxing-day":"Boxing Day","christmas":"Christmas","birthday":"Birthday","anniversary":"Anniversary","congratulations":"Congratulations","thank-you":"Thank You","just-because":"Just Because"};
+    var allReplies = [];
+    (s.recent || []).forEach(function (r) {
+      var list = Array.isArray(r.replies) && r.replies.length ? r.replies : (r.reaction ? [{reaction:r.reaction,reply:r.reactionReply,name:r.reactionName,reactedAt:r.reactedAt}] : []);
+      list.forEach(function (x) { allReplies.push({ card:r, reply:x }); });
+    });
+    allReplies.sort(function (a,b) { return String(b.reply.reactedAt || "").localeCompare(String(a.reply.reactedAt || "")); });
+    html += '<h2 class="dash-h">📬 Replies inbox · ' + allReplies.length + '</h2>';
+    if (!allReplies.length) html += emptyState("No replies yet.", "", "");
+    else html += '<div class="dash-list">' + allReplies.map(function (e) {
+      var r = e.card, x = e.reply;
+      return '<article class="dash-row"><span class="dash-avatar" aria-hidden="true">' + esc(x.reaction || "💬") + '</span>' +
+        '<div class="dash-row-main"><strong>' + esc(x.name || r.recipientName || "Recipient") + ' → ' + esc(r.senderName || "Sender") + '</strong>' +
+        '<span class="dash-meta">' + esc(occasionLabels[r.occasion] || r.occasion || "") + ' · ' + esc(groupLabel(r.group)) + ' · For ' + esc(r.recipientName || "") + ' · ' + esc(fmtDate(x.reactedAt)) + '</span>' +
+        (x.reply ? '<span class="dash-meta">“' + esc(x.reply) + '”</span>' : '<span class="dash-meta">Reacted</span>') +
+        '</div><div class="dash-row-side"><a class="dash-link" href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">Open card</a></div></article>';
+    }).join("") + "</div>";
     html += '<h2 class="dash-h">Recent senders</h2>';
     if (!(s.recent || []).length) return html + emptyState("No cards sent yet.", "", "");
     html += '<div class="dash-list">' + s.recent.map(function (r) {
@@ -793,7 +810,7 @@
         '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
         '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span>" +
         '<span class="badge">' + (r.openedAt ? "Opened " + esc(fmtDate(r.openedAt)) : "Not opened") + "</span>" +
-        (r.reaction ? '<span class="badge">' + esc(r.reaction) + (r.reactionName ? " " + esc(r.reactionName) : "") + "</span>" : "") +
+        ((r.replies || []).length ? '<span class="badge">📬 ' + r.replies.length + ' replies</span>' : (r.reaction ? '<span class="badge">' + esc(r.reaction) + '</span>' : "")) +
         "</span>" +
         (r.reactionReply ? '<span class="dash-meta">“' + esc(r.reactionReply) + '”</span>' : "") +
         "</div>" +
