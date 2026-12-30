@@ -209,6 +209,7 @@
         btn.setAttribute("aria-expanded", open ? "true" : "false");
       });
     }
+    var isHomePage = page === "index.html";
     var isCardPage = page === "cards.html" || page === "send-christmas-card.html" || page === "send-boxing-day-card.html";
     var isManagePage = page === "dashboard.html" || page === "admin.html" || page === "admin";
     var footer = document.getElementById("site-footer");
@@ -234,6 +235,17 @@
         "<div><h3>Send a surprise</h3><p>See the shop the way a gifter sees it.</p>" +
         '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
         "</div>";
+    } else if (footer && isHomePage) {
+      footer.innerHTML =
+        '<div class="wrap footer-grid">' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
+        "<p>Surprise gifts from local vendors for birthdays and special occasions, starting in Ado and rolling out nationwide across Nigeria. Browse every vendor, pick a combo or shuffle a surprise.</p></div>" +
+        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Our vendors</h3><p>Meet the shops behind the surprises, from cakes and pastries to clothes, bags, perfumes and gift items.</p>" +
+        '<a href="/vendors.html">Browse vendors</a><a href="/combos.html">Gift combos</a><a href="/shop.html">Shop gifts</a></div>' +
+        "<div><h3>Send a surprise</h3><p>Start with a ready-made combo, a shuffled mix or a free New Year card.</p>" +
+        '<a class="btn btn-rose btn-small" href="/shuffle.html">Shuffle a surprise</a></div>' +
+        "</div>";
     } else if (footer) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
@@ -252,6 +264,10 @@
       bar.style.display = "none";
     } else if (bar && isCardPage) {
       bar.innerHTML = '<div class="inner"><span class="label">Free occasion cards — add a gift surprise too</span>' +
+        '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
+    } else if (bar && isHomePage) {
+      bar.innerHTML = '<div class="inner"><span class="label">Gifts from every Surprise!! vendor</span>' +
+        '<a class="btn btn-ghost" href="/vendors.html">Browse vendors</a>' +
         '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
     } else if (bar) {
       bar.innerHTML = '<div class="inner"><span class="label">Surprise!! — starting in Ado, delivering nationwide</span>' +
@@ -282,9 +298,9 @@
     var cats = vendorStats(data, vendor).categories;
     if (cats.length) {
       var list = cats.slice(0, 4).map(function (c) { return c.toLowerCase(); }).join(", ");
-      return list.charAt(0).toUpperCase() + list.slice(1) + " for birthday and special-occasion gift combos. Order on WhatsApp.";
+      return list.charAt(0).toUpperCase() + list.slice(1) + " for birthday and special-occasion gift combos.";
     }
-    return "Gift items and combos for birthdays and special occasions. Order on WhatsApp.";
+    return "Gift items and combos for birthdays and special occasions.";
   }
   function avatarHtml(vendor, cls) {
     return '<div class="avatar' + (cls ? " " + cls : "") + '" aria-hidden="true">' + esc(initials(vendor.name)) + "</div>";
@@ -316,7 +332,7 @@
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
       (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
-      '<div class="card-foot"><span class="price">' + esc(comboPriceLabel(data, combo)) + "</span>" +
+      '<div class="card-foot"><span class="price">' + esc(comboPrice(data, combo) === null ? "Price on request" : comboPriceLabel(data, combo)) + "</span>" +
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
   function productCard(data, product) {
@@ -368,7 +384,7 @@
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
       (vendor ? '<p class="vendor-meta">by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a> — see photos on the shop page</p>" : "") +
-      '<div class="card-foot"><span class="price">' + esc(comboPriceLabel(data, combo)) + "</span>" +
+      '<div class="card-foot"><span class="price">' + esc(comboPrice(data, combo) === null ? "Price on request" : comboPriceLabel(data, combo)) + "</span>" +
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
   function vendorTextCard(data, vendor) {
@@ -386,6 +402,111 @@
       '<div class="card-foot"><a class="btn btn-ghost btn-small" href="' + profileUrl(vendor) + '">View profile</a>' +
       '<a class="btn btn-wa btn-small" href="' + vendorOrderLink(vendor) + '">WhatsApp</a></div></div></article>';
   }
+
+  // ---- Homepage: every approved vendor, balanced fairly ----
+  // Round-robin by vendor so a large catalogue never crowds out a new
+  // shop. The starting vendor and each vendor's starting item rotate
+  // by day, so the homepage refreshes without random reshuffling on
+  // every render or background data update.
+  function dayNumber() {
+    var now = new Date();
+    return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  }
+  function rotate(list, offset) {
+    if (!list.length) return list.slice();
+    var start = ((offset % list.length) + list.length) % list.length;
+    return list.slice(start).concat(list.slice(0, start));
+  }
+  function balancedByVendor(data, items, limit) {
+    var vendors = rotate(approvedVendors(data), dayNumber());
+    var queues = vendors.map(function (vendor, vendorIndex) {
+      var own = (items || []).filter(function (item) {
+        return String(item.vendorId) === String(vendor.id) && imgSrc(item);
+      });
+      // Prefer priced items for the first turn. Rotate priced and
+      // unpriced segments separately so daily rotation cannot push
+      // every priced gift behind unpriced ones.
+      function hasPrice(item) {
+        return Array.isArray(item.items)
+          ? comboPrice(data, item) !== null
+          : validPrice(item.price) !== null;
+      }
+      return rotate(own.filter(hasPrice), dayNumber() + vendorIndex)
+        .concat(rotate(own.filter(function (item) { return !hasPrice(item); }), dayNumber() + vendorIndex));
+    });
+    var picked = [];
+    var round = 0;
+    while (picked.length < limit) {
+      var added = false;
+      for (var i = 0; i < queues.length && picked.length < limit; i++) {
+        if (queues[i][round]) { picked.push(queues[i][round]); added = true; }
+      }
+      if (!added) break;
+      round++;
+    }
+    return picked;
+  }
+  function vendorRepresentative(data, vendor) {
+    var items = balancedByVendor(data, (data.products || []).concat(data.combos || []), 999)
+      .filter(function (item) { return String(item.vendorId) === String(vendor.id); });
+    return items[0] || null;
+  }
+  function homeHeroMosaic(data) {
+    var products = balancedByVendor(data, data.products || [], 6);
+    if (!products.length) return "";
+    return products.map(function (product, index) {
+      var vendor = vendorById(data, product.vendorId);
+      return '<a class="hero-mosaic-item" href="' + profileUrl(vendor) + '">' +
+        '<img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + ' from ' + esc(vendor.name) + '"' +
+        (index === 0 ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">' +
+        '<span>' + esc(vendor.name) + '</span></a>';
+    }).join("");
+  }
+  function homeVendorCard(data, vendor) {
+    var st = vendorStats(data, vendor);
+    var representative = vendorRepresentative(data, vendor);
+    var image = representative ? imgSrc(representative) : "";
+    return '<article class="card profile-card home-vendor-card">' +
+      (image
+        ? '<a class="home-vendor-photo" href="' + profileUrl(vendor) + '"><img src="' + esc(image) + '" alt="Gift from ' + esc(vendor.name) + '" loading="lazy" decoding="async"></a>'
+        : coverHtml(vendor)) +
+      '<div class="card-body">' + avatarHtml(vendor, "small") +
+      '<div class="profile-name"><h3>' + esc(vendor.name) + "</h3>" + foundingBadge() + "</div>" +
+      '<p class="handle">@' + esc(vendor.slug || vendor.id) + "</p>" +
+      '<p class="profile-bio">' + esc(vendorBio(data, vendor)) + "</p>" +
+      '<p class="vendor-meta">' + esc(vendor.location || "Location: ask the vendor") + "</p>" +
+      '<p class="vendor-meta">' + esc(vendor.deliveryAreas ? "Delivers: " + vendor.deliveryAreas : "Delivery areas: ask the vendor") + "</p>" +
+      '<div class="profile-stats">' +
+      '<span class="stat-item"><span class="num">' + st.products.length + '</span><span class="lbl">Products</span></span>' +
+      '<span class="stat-item"><span class="num">' + st.combos.length + '</span><span class="lbl">Combos</span></span>' +
+      '<span class="stat-item"><span class="num">' + st.categories.length + '</span><span class="lbl">Categories</span></span></div>' +
+      '<div class="card-foot"><a class="btn btn-rose btn-small" href="' + profileUrl(vendor) + '">View shop</a></div></div></article>';
+  }
+  function homeComboCard(data, combo) {
+    var vendor = vendorById(data, combo.vendorId);
+    var names = (combo.items || []).map(function (id) {
+      var product = productById(data, id);
+      return product ? product.name : null;
+    }).filter(Boolean);
+    if (!names.length && combo.itemNames) names = combo.itemNames;
+    return '<article class="card home-feature-card"><a class="photo" href="' + profileUrl(vendor) + '">' +
+      '<img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' by ' + esc(vendor.name) + '" loading="lazy" decoding="async">' +
+      '<span class="tag">Combo</span></a><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
+      (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
+      '<p class="items">' + esc(names.join(" + ")) + "</p>" +
+      '<p class="vendor-meta">by <a href="' + profileUrl(vendor) + '">' + esc(vendor.name) + "</a></p>" +
+      '<div class="card-foot"><span class="price">' + esc(comboPrice(data, combo) === null ? "Price on request" : comboPriceLabel(data, combo)) + "</span>" +
+      '<a class="btn btn-ghost btn-small" href="' + profileUrl(vendor) + '">View shop</a></div></div></article>';
+  }
+  function homeProductCard(data, product) {
+    var vendor = vendorById(data, product.vendorId);
+    return '<article class="card home-feature-card"><a class="photo" href="' + profileUrl(vendor) + '">' +
+      '<img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + ' by ' + esc(vendor.name) + '" loading="lazy" decoding="async">' +
+      '<span class="tag">' + esc(product.category || "Gift item") + '</span></a><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
+      '<p class="vendor-meta">by <a href="' + profileUrl(vendor) + '">' + esc(vendor.name) + "</a></p>" +
+      '<div class="card-foot"><span class="price">' + esc(validPrice(product.price) === null ? "Price on request" : priceLabel(product)) + "</span>" +
+      '<a class="btn btn-ghost btn-small" href="' + profileUrl(vendor) + '">View shop</a></div></div></article>';
+  }
   function emptyState(text) { return '<div class="empty">' + esc(text) + "</div>"; }
 
   window.Surprise = {
@@ -396,6 +517,9 @@
     vendorById: vendorById, productById: productById, loadData: loadData, clearPublicDataCache: clearPublicDataCache,
     comboCard: comboCard, productCard: productCard, vendorCard: vendorCard,
     comboTextCard: comboTextCard, vendorTextCard: vendorTextCard,
+    approvedVendors: approvedVendors, balancedByVendor: balancedByVendor,
+    homeHeroMosaic: homeHeroMosaic, homeVendorCard: homeVendorCard,
+    homeComboCard: homeComboCard, homeProductCard: homeProductCard,
     emptyState: emptyState, initials: initials, vendorStats: vendorStats, vendorBio: vendorBio,
     coverName: coverName, avatarHtml: avatarHtml, coverHtml: coverHtml, foundingBadge: foundingBadge,
     profileUrl: profileUrl, vendorOrderLink: vendorOrderLink, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
