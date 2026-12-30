@@ -69,8 +69,8 @@
       .then(function (found) { checking = false; return found; });
   }
   window.SurpriseUpdateCheck = { check: check, current: current };
-  setTimeout(check, 1500);
-  setInterval(check, 3 * 60 * 1000);
+  setTimeout(check, 6000);
+  setInterval(check, 10 * 60 * 1000);
   window.addEventListener("focus", check);
   window.addEventListener("online", check);
   document.addEventListener("visibilitychange", function () {

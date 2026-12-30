@@ -6,6 +6,7 @@
 set -euo pipefail
 version="${1:?Pass a new version, e.g. bash scripts/bump-asset-version.sh 20251226a}"
 cd "$(dirname "$0")/.."
+node scripts/build-assets.js
 python3 - "$version" <<'PY'
 import pathlib, re, sys
 version = sys.argv[1]

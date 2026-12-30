@@ -119,7 +119,14 @@
     } catch (e) {}
   }
 
+  var shuffleSeq = 0;
   function shuffle(feedback) {
+    var seq = ++shuffleSeq;
+    L.ensureOccasion(OCCASION_ID).then(function () {
+      if (seq === shuffleSeq) shuffleNow(feedback);
+    }).catch(function () {});
+  }
+  function shuffleNow(feedback) {
     var prev = state.card ? state.card.messageIndex : null;
     state.card = L.drawCard(OCCASION_ID, state.group, [], { avoidIndex: prev, tone: state.tone });
     state.customPalette = state.card.paletteIndex != null ? state.card.paletteIndex : state.card.designIndex % L.PALETTES.length;

@@ -78,22 +78,21 @@ function roll(el){
 }
 
 /* Reveal, carousel depth, avatar stack */
+var revealIO=("IntersectionObserver" in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("ux-in");revealIO.unobserve(e.target)}})},{threshold:.08}):null;
 function enhance(root){
  root=root||document;
  $$(".section,.card,.step,.dash-row,.inbox-card,.my-card,.stat",root).forEach(function(el,i){
   if(el.classList.contains("ux-reveal"))return;el.classList.add("ux-reveal");el.style.setProperty("--ux-i",i%6);
  });
- if("IntersectionObserver" in window){
-  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("ux-in");io.unobserve(e.target)}})},{threshold:.08});
-  $$(".ux-reveal:not(.ux-in)",root).forEach(function(el){io.observe(el)});
- }else $$(".ux-reveal",root).forEach(function(el){el.classList.add("ux-in")});
+ if(revealIO){$$(".ux-reveal:not(.ux-in)",root).forEach(function(el){revealIO.observe(el)})}
+ else $$(".ux-reveal",root).forEach(function(el){el.classList.add("ux-in")});
  ["featured-combos","featured-products","vendor-shops"].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add("ux-carousel")});
  $$(".ux-carousel",root).forEach(function(car){
   if(car.dataset.depth)return;car.dataset.depth="1";
   function active(){var mid=car.scrollLeft+car.clientWidth/2,best=null,bd=1e9;
    Array.prototype.forEach.call(car.children,function(c){var d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;best=c}});
    Array.prototype.forEach.call(car.children,function(c){c.classList.toggle("ux-active",c===best)})}
-  car.addEventListener("scroll",function(){requestAnimationFrame(active)},{passive:true});active();
+  var ticking=false;car.addEventListener("scroll",function(){if(ticking)return;ticking=true;requestAnimationFrame(function(){ticking=false;active()})},{passive:true});active();
  });
  var names=$("#hero-vendor-names");
  if(names&&!$(".avatar-stack",names)){
@@ -203,7 +202,11 @@ function initMenuIcon(){
 }
 
 function boot(){initTheme();initNav();initMenuIcon();enhance(document);watchNotices();
- var mo=new MutationObserver(function(){enhance(document);watchNotices();initTheme();initNav();initMenuIcon()});
+ var pending=false;
+ var mo=new MutationObserver(function(){
+  if(pending)return;pending=true;
+  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initTheme();initNav();initMenuIcon()});
+ });
  mo.observe(document.body,{childList:true,subtree:true});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();

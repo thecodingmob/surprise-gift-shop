@@ -185,6 +185,7 @@
     "just-because": ["mail", "flower", "gift", "sun"]
   };
 
+  // __CARD_LIBRARY_START__
   // Explicit card library: [headline, heartfelt inside message].
   // Every inside message is at least 30 words. Christmas and
   // Birthday carry 4 variants per group, other occasions 3.
@@ -1008,6 +1009,10 @@
     });
   })();
   var CARDS = LIBRARY;
+  // Source build: whole library is present. The generated
+  // cards-core.js replaces this segment with a per-occasion loader.
+  function ensureOccasion() { return Promise.resolve(true); }
+  // __CARD_LIBRARY_END__
 
   function occasionById(id) {
     return OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
@@ -1197,7 +1202,7 @@
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, TONES: TONES, CARDS: CARDS,
     PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
     occasionById: occasionById, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
-    poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, resetDrawBags: resetDrawBags, toneById: toneById, toneScore: toneScore,
+    poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, ensureOccasion: ensureOccasion, resetDrawBags: resetDrawBags, toneById: toneById, toneScore: toneScore,
     formatCardDate: formatCardDate, downloadKeepsake: downloadKeepsake, savedCards: savedCards,
     saveCardLocally: saveCardLocally, removeSavedCard: removeSavedCard
   };
@@ -1329,8 +1334,17 @@
       $("lock-btn").innerHTML = window.SurpriseIcons.icon(state.lockDesign ? "lock" : "unlock") + (state.lockDesign ? "Locked" : "Design");
       $("lock-btn").setAttribute("aria-pressed", state.lockDesign ? "true" : "false");
     }
+    var drawSeq = 0;
     function draw(fresh) {
       if (!state.data) return;
+      var seq = ++drawSeq;
+      var occasion = state.occasion;
+      ensureOccasion(occasion).then(function () {
+        if (seq !== drawSeq || state.occasion !== occasion) return;
+        drawNow(fresh);
+      }).catch(function () { status("Cards are taking long to load. Check your connection and tap again."); });
+    }
+    function drawNow(fresh) {
       var previousHeadline = state.card ? state.card.headline : "";
       state.card = drawCard(state.occasion, state.group, state.data.products, {
         avoidIndex: !fresh && state.card ? state.card.messageIndex : null,
@@ -1370,6 +1384,10 @@
     function shuffle() {
       if (state.shuffling || !state.data) return;
       if (reduced) { draw(false); return; }
+      if (!CARDS[state.occasion][state.group] || !CARDS[state.occasion][state.group].length) {
+        ensureOccasion(state.occasion).then(function () { shuffle(); });
+        return;
+      }
       state.shuffling = true;
       state.flipped = false;
       var stage = $("card-stage");

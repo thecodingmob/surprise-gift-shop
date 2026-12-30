@@ -142,6 +142,12 @@ bash scripts/bump-asset-version.sh <new-version>
 ```
 
 Use a fresh value each time (date plus a letter works, e.g. `20251226a`).
+The bump script first runs `node scripts/build-assets.js`, which rebuilds
+the served bundles in `assets/bundles/`, `assets/cards-core.js`, and the
+per-occasion card library chunks in `assets/card-data/` from the readable
+source files. Edit sources, never the generated bundles. Versioned asset
+URLs are served immutable for a year; HTML stays no-store so the update
+banner still reaches existing users.
 Commit the changed HTML files with the asset change; Vercel then serves the
 new URLs and phones fetch the fresh files instead of stale cached copies.
 

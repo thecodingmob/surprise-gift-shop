@@ -4,6 +4,7 @@
   var DEFAULT_WA = "2349159464796";
   var VENDOR_GREETING = "Hello, I found you on Surprise!!";
   var DEMO_KEY = "surprise_demo_db_v2";
+  var ASSET_V = (document.querySelector('meta[name="surprise-version"]') || {}).content || "";
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -14,9 +15,8 @@
     if (!item) return "";
     if (item.image) return item.image;
     if (item.imageUrl) return item.imageUrl;
-    if (item.imageKey && window.IMG && window.IMG[item.imageKey]) return window.IMG[item.imageKey];
-    // Lightweight per-product thumbnail (about 6 KB) so card pages do
-    // not need the 1.6 MB data/images.js bundle for 3-4 combo photos.
+    // Lightweight per-product thumbnail (about 6 KB). The old 1.6 MB
+    // data/images.js bundle is no longer loaded by any page.
     if (item.imageKey && /^p\d+$/.test(item.imageKey)) return "/assets/product-thumbs/" + item.imageKey + ".svg";
     if (item.photo) return item.photo;
     return "";
@@ -222,7 +222,7 @@
     var header = document.getElementById("site-header");
     if (header) {
       header.innerHTML =
-        '<div class="wrap nav"><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img header-logo" src="/assets/logo-icon.svg" alt="Surprise!!" width="28" height="40"></a>' +
+        '<div class="wrap nav"><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img header-logo" src="/assets/logo-icon.svg?v=' + ASSET_V + '" alt="Surprise!!" width="28" height="40"></a>' +
         '<button class="menu-btn" id="menu-btn" aria-expanded="false" aria-label="Open menu">Menu</button>' +
         '<nav class="nav-links" id="nav-links">' + links + "</nav></div>";
       var btn = document.getElementById("menu-btn");
@@ -239,7 +239,7 @@
     if (footer && isCardPage) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
-        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg?v=' + ASSET_V + '" alt="Surprise!!" width="170" height="75" loading="lazy" decoding="async"></a>' +
         "<p>" + window.SurpriseIcons.icon("mail") + "Free cards. " + window.SurpriseIcons.icon("gift") + "Gift optional.</p></div>" +
         "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Free cards</h3>" +
@@ -250,7 +250,7 @@
     } else if (footer && isManagePage) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
-        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg?v=' + ASSET_V + '" alt="Surprise!!" width="170" height="75" loading="lazy" decoding="async"></a>' +
         "<p>Your shop, products and prices in one place.</p></div>" +
         "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Your shop</h3><p>Fresh prices and photos help gifters order with confidence.</p>" +
@@ -261,7 +261,7 @@
     } else if (footer && isHomePage) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
-        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg?v=' + ASSET_V + '" alt="Surprise!!" width="170" height="75" loading="lazy" decoding="async"></a>' +
         "<p>Local vendors. Real surprises. Starting in Ado, growing nationwide.</p></div>" +
         "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Our vendors</h3><p>Cakes, clothes, bags, perfumes and more.</p>" +
@@ -272,7 +272,7 @@
     } else if (footer) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
-        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg?v=' + ASSET_V + '" alt="Surprise!!" width="170" height="75" loading="lazy" decoding="async"></a>' +
         "<p>Pick it. A local vendor near your person delivers it.</p></div>" +
         "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Sell with us</h3><p>Sell surprises in your city. Free founding shop page.</p>" +
@@ -350,7 +350,7 @@
     var number = vendorWaNumber(vendor);
     var msg = vendorMessage(vendor, "I want the " + combo.name + " combo" +
       (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ");
-    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' gift combo" loading="lazy">' +
+    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' gift combo" loading="lazy" decoding="async">' +
       '<span class="tag">Combo</span></div><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
@@ -363,7 +363,7 @@
     var number = vendorWaNumber(vendor);
     var msg = vendorMessage(vendor, "I want the " + product.name +
       (vendor ? " from " + vendor.name : "") + "." + priceLine(product.price) + "\nRecipient city/area: ");
-    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
+    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">' +
       '<span class="tag">' + esc(product.category || "Gift item") + '</span></div><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
       (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
       '<div class="card-foot"><span class="price">' + esc(priceLabel(product)) + "</span>" +
@@ -481,7 +481,7 @@
       var vendor = vendorById(data, product.vendorId);
       return '<a class="hero-mosaic-item" href="' + profileUrl(vendor) + '">' +
         '<img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + ' from ' + esc(vendor.name) + '"' +
-        (index === 0 ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">' +
+        (index === 0 ? ' fetchpriority="high"' : index === 1 ? '' : ' loading="lazy"') + ' decoding="async">' +
         '<span>' + esc(vendor.name) + '</span></a>';
     }).join("");
   }

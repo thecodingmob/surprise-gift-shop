@@ -382,3 +382,9 @@ button{-webkit-tap-highlight-color:transparent}
   .sticky-bar .inner .btn{flex:1;padding-left:12px;padding-right:12px}
 }
 @media (prefers-reduced-motion:reduce){.hero-mosaic-item img{transition:none}.hero-mosaic-item:hover img{transform:none}}
+
+/* Speed: skip offscreen card rendering; skeleton while data loads */
+.card{content-visibility:auto;contain-intrinsic-size:auto 340px}
+.skeleton{min-height:220px;border-radius:24px;background:linear-gradient(100deg,var(--band,#faf7f5) 40%,#fff 50%,var(--band,#faf7f5) 60%);background-size:200% 100%;animation:skel 1.2s infinite}
+@keyframes skel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
