@@ -190,9 +190,14 @@
 
   // ---- Chrome: header, footer, sticky bar
   var NAV = [
-    ["index.html", "Home"], ["christmas.html", "Christmas"], ["landing.html", "Why Surprise!!"], ["combos.html", "Combos"], ["shuffle.html", "Shuffle"], ["cards.html", "Cards"], ["shop.html", "Shop"],
-    ["vendors.html", "Vendors"], ["how-it-works.html", "How it works"], ["dashboard.html", "Dashboard"]
+    ["index.html", "Home"], ["combos.html", "Combos"], ["shuffle.html", "Shuffle"], ["cards.html", "Cards"], ["shop.html", "Shop"],
+    ["vendors.html", "Vendors"]
   ];
+  var NAV_MORE = [
+    ["christmas.html", "Christmas", "tree"], ["landing.html", "Why Surprise!!", "sparkles"],
+    ["how-it-works.html", "How it works", "compass"], ["dashboard.html", "Vendor dashboard", "store"]
+  ];
+  var NAV_ALL = NAV.concat(NAV_MORE);
   function currentPage() {
     var path = location.pathname.split("/").pop() || "index.html";
     if (location.pathname.indexOf("/vendors/") === 0) return "vendors.html";
@@ -207,7 +212,13 @@
     var page = currentPage();
     var links = NAV.map(function (item) {
       return '<a href="/' + item[0] + '"' + (item[0] === page ? ' class="active"' : "") + ">" + item[1] + "</a>";
-    }).join("");
+    }).join("") +
+      '<span class="nav-more"><button class="nav-more-btn" type="button" aria-expanded="false" aria-haspopup="true">More' +
+      window.SurpriseIcons.icon("chevron-down") + '</button><span class="nav-submenu" role="menu">' +
+      NAV_MORE.map(function (item) {
+        return '<a role="menuitem" href="/' + item[0] + '"' + (item[0] === page ? ' class="active"' : "") + ">" +
+          window.SurpriseIcons.icon(item[2]) + item[1] + "</a>";
+      }).join("") + "</span></span>";
     var header = document.getElementById("site-header");
     if (header) {
       header.innerHTML =
@@ -230,7 +241,7 @@
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
         "<p>" + window.SurpriseIcons.icon("mail") + "Free cards. " + window.SurpriseIcons.icon("gift") + "Gift optional.</p></div>" +
-        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Free cards</h3>" +
         '<a href="/cards">All cards</a><a href="/send-card?occasion=new-year">' + window.SurpriseIcons.icon("fireworks") + 'New Year</a><a href="/send-card?occasion=christmas">' + window.SurpriseIcons.icon("tree") + 'Christmas</a><a href="/cards#replies-inbox">' + window.SurpriseIcons.icon("inbox") + 'Replies</a></div>' +
         "<div><h3>" + window.SurpriseIcons.icon("gift") + "Optional gift</h3><p>Paid to vendor.</p>" +
@@ -240,9 +251,9 @@
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
-        "<p>Manage your Surprise!! shop, products, combos and prices. Customers order from your public page.</p></div>" +
-        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
-        "<div><h3>Your shop</h3><p>Keep prices, photos and delivery areas up to date so gifters can order with confidence.</p>" +
+        "<p>Your shop, products and prices in one place.</p></div>" +
+        "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Your shop</h3><p>Fresh prices and photos help gifters order with confidence.</p>" +
         '<a href="/vendors.html">View vendor pages</a><a href="/how-it-works.html">How it works</a></div>' +
         "<div><h3>Send a surprise</h3><p>See the shop the way a gifter sees it.</p>" +
         '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
@@ -251,22 +262,22 @@
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
-        "<p>Surprise gifts from local vendors for birthdays and special occasions, starting in Ado and rolling out nationwide across Nigeria. Browse every vendor, pick a combo or shuffle a surprise.</p></div>" +
-        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
-        "<div><h3>Our vendors</h3><p>Meet the shops behind the surprises, from cakes and pastries to clothes, bags, perfumes and gift items.</p>" +
+        "<p>Local vendors. Real surprises. Starting in Ado, growing nationwide.</p></div>" +
+        "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Our vendors</h3><p>Cakes, clothes, bags, perfumes and more.</p>" +
         '<a href="/vendors.html">Browse vendors</a><a href="/combos.html">Gift combos</a><a href="/shop.html">Shop gifts</a></div>' +
-        "<div><h3>Send a surprise</h3><p>Start with a ready-made combo, a shuffled mix or a free New Year card.</p>" +
+        "<div><h3>Send a surprise</h3><p>Combo, shuffle, or free card. Your pick.</p>" +
         '<a class="btn btn-rose btn-small" href="/shuffle.html">Shuffle a surprise</a></div>' +
         "</div>";
     } else if (footer) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
-        "<p>Surprise gift combos for birthdays and special occasions, starting in Ado and rolling out nationwide across Nigeria. Pick a combo, order on WhatsApp, a local vendor near your person packages and delivers the surprise.</p></div>" +
-        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
-        "<div><h3>Sell with us</h3><p>Are you a vendor anywhere in Nigeria? Open a free founding-vendor shop page for your city and reach gift buyers.</p>" +
+        "<p>Pick it. A local vendor near your person delivers it.</p></div>" +
+        "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Sell with us</h3><p>Sell surprises in your city. Free founding shop page.</p>" +
         '<a href="/dashboard.html">Vendor dashboard</a><a href="/how-it-works.html">How it works</a></div>' +
-        "<div><h3>Order</h3><p>Orders and prices are confirmed on WhatsApp before payment.</p>" +
+        "<div><h3>Order</h3><p>Price and delivery confirmed before payment.</p>" +
         '<a class="btn btn-wa btn-small" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>' +
         "</div>";
     }
@@ -278,11 +289,11 @@
       bar.innerHTML = '<div class="inner"><span class="label">' + window.SurpriseIcons.icon("mail") + 'Free card · ' + window.SurpriseIcons.icon("gift") + 'gift optional</span>' +
         '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
     } else if (bar && isHomePage) {
-      bar.innerHTML = '<div class="inner"><span class="label">Gifts from every Surprise!! vendor</span>' +
+      bar.innerHTML = '<div class="inner"><span class="label">Every vendor. One surprise.</span>' +
         '<a class="btn btn-ghost" href="/vendors.html">Browse vendors</a>' +
         '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
     } else if (bar) {
-      bar.innerHTML = '<div class="inner"><span class="label">Surprise!! — starting in Ado, delivering nationwide</span>' +
+      bar.innerHTML = '<div class="inner"><span class="label">Ado live. Nationwide growing.</span>' +
         '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>';
     }
   }

@@ -198,7 +198,10 @@
       reply: $("reaction-reply").value.trim()
     };
     btn.disabled = true;
-    $("reaction-status").textContent = "Sending…";
+    var previousStatus = $("reaction-status").textContent;
+    /* Optimistic: show success instantly, roll back on failure. */
+    $("reaction-status").textContent = "Sent (" + window.SurpriseIcons.reactionLabel(payload.reaction) + ").";
+    if (window.SurpriseUX) { window.SurpriseUX.pulse(btn); window.SurpriseUX.decode($("reaction-status")); }
     authToken().then(function (token) {
       var headers = { "Content-Type": "application/json", Accept: "application/json" };
       if (token) headers.Authorization = "Bearer " + token;
@@ -220,9 +223,12 @@
           " will see it in their replies inbox.";
       })
       .catch(function (body) {
-        $("reaction-status").textContent = body && body.code === "reactions_setup_pending"
+        $("reaction-status").textContent = previousStatus;
+        setTimeout(function () {
+          $("reaction-status").textContent = body && body.code === "reactions_setup_pending"
           ? "Reactions are opening soon. Your card is saved here meanwhile."
           : (body && body.error) || "Could not send just now. Please try again.";
+        }, 60);
       })
       .then(function () { btn.disabled = false; });
   }

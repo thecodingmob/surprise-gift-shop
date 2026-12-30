@@ -194,7 +194,10 @@
       btn.disabled = false;
       btn.textContent = "Yes, delete";
       closeDeleteModal();
-      renderSentList("Card deleted. Its link no longer works.");
+      var row = document.querySelector("[data-delete-card]");
+      var host = row && row.closest(".my-card,.inbox-card,article");
+      if (host) { host.classList.add("ux-collapsing"); setTimeout(function () { renderSentList("Card deleted. Its link no longer works."); }, 380); }
+      else renderSentList("Card deleted. Its link no longer works.");
     }).catch(function (err) {
       deleteBusy = false;
       btn.disabled = false;
