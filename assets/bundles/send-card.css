@@ -351,8 +351,13 @@ button{-webkit-tap-highlight-color:transparent}
 
 ;
 /* assets/icons.css */
-.s-icon{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;flex:0 0 auto;vertical-align:-.22em;line-height:1}
-.s-icon svg{width:100%;height:100%;display:block}
+.s-icon{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;min-width:0;min-height:0;max-width:100%;flex:0 0 auto;vertical-align:-.22em;line-height:1;overflow:hidden}
+.s-icon svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block;flex:none}
+button .s-icon,a .s-icon{flex:0 0 auto;min-width:0}
+.menu-btn .s-icon{width:20px;height:20px}
+.nav-more-btn .s-icon{width:18px;height:18px}
+.theme-btn .s-icon{width:21px;height:21px}
+.site-header .menu-btn svg,.site-header .nav-more-btn svg,.site-header .theme-btn svg{width:20px;height:20px;max-width:20px;max-height:20px}
 .btn .s-icon,.chip .s-icon,.type-chip .s-icon{margin-right:.45em}
 .btn:has(.s-icon),.chip:has(.s-icon){display:inline-flex;align-items:center;justify-content:center;gap:0}
 h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:var(--rose,#C4577A);margin-right:.4em}
@@ -703,7 +708,7 @@ body{transition:background .35s var(--ease),color .35s var(--ease)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .nav{gap:10px}.nav-links{gap:16px}
 .nav-more{position:relative}
-.nav-more-btn{display:inline-flex;align-items:center;gap:5px;background:none;border:0;font:inherit;font-weight:600;color:var(--body);padding:8px 2px;cursor:pointer}
+.nav-more-btn{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;width:auto;background:none;border:0;font:inherit;font-weight:600;color:var(--body);padding:8px 2px;cursor:pointer}
 .nav-more-btn .s-icon{transition:transform .2s var(--ease)}
 .nav-more.open .nav-more-btn .s-icon{transform:rotate(180deg)}
 .nav-submenu{position:absolute;right:0;top:calc(100% + 10px);min-width:210px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);transform-origin:top right;transition:.18s var(--ease);z-index:80}
@@ -712,7 +717,7 @@ body{transition:background .35s var(--ease),color .35s var(--ease)}
 .nav-submenu a:hover{background:var(--band)}
 .theme-btn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .theme-btn .s-icon{width:21px;height:21px}
-.menu-btn{display:none;align-items:center;gap:7px;min-height:44px;border-radius:999px}
+.menu-btn{display:none;align-items:center;gap:7px;min-height:44px;border-radius:999px;flex:0 0 auto;width:auto;max-width:150px;padding:8px 14px;font-size:.95rem}
 @media(max-width:900px){.menu-btn{display:inline-flex}.nav-links{transform-origin:top center}.nav-links.open{animation:ux-menu-in .22s var(--ease)}}
 @keyframes ux-menu-in{from{opacity:0;transform:translateY(-8px) scale(.99)}to{opacity:1;transform:none}}
 .ux-reveal{opacity:0;transform:translateY(18px)}
@@ -760,7 +765,7 @@ body.modal-open main,body.modal-open .site-header,body.modal-open .site-footer{f
 @keyframes ux-shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
 .ux-shake{animation:ux-shake .45s var(--ease)}
 input:invalid.ux-touched,textarea:invalid.ux-touched{border-color:#B3261E}
-.ux-tip{position:fixed;z-index:500;pointer-events:none;background:var(--ink);color:#fff;font-size:.78rem;font-weight:700;padding:6px 10px;border-radius:999px;opacity:0;transform:translate(-50%,4px);transition:.15s var(--ease);white-space:nowrap}
+.ux-tip{position:fixed;z-index:500;pointer-events:none;background:#2B1B2E;color:#FFF7FA;border:1px solid rgba(255,247,250,.35);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.78rem;font-weight:700;padding:6px 10px;border-radius:999px;opacity:0;transform:translate(-50%,4px);transition:.15s var(--ease);white-space:nowrap}
 .ux-tip.show{opacity:1;transform:translate(-50%,0)}
 .ux-collapsing{opacity:0!important;transform:scale(.97)!important;max-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;overflow:hidden;transition:.38s var(--ease)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}

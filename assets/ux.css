@@ -18,7 +18,7 @@ body{transition:background .35s var(--ease),color .35s var(--ease)}
 /* Header: compact nav + More menu (safe-triangle handled in ux.js) */
 .nav{gap:10px}.nav-links{gap:16px}
 .nav-more{position:relative}
-.nav-more-btn{display:inline-flex;align-items:center;gap:5px;background:none;border:0;font:inherit;font-weight:600;color:var(--body);padding:8px 2px;cursor:pointer}
+.nav-more-btn{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;width:auto;background:none;border:0;font:inherit;font-weight:600;color:var(--body);padding:8px 2px;cursor:pointer}
 .nav-more-btn .s-icon{transition:transform .2s var(--ease)}
 .nav-more.open .nav-more-btn .s-icon{transform:rotate(180deg)}
 .nav-submenu{position:absolute;right:0;top:calc(100% + 10px);min-width:210px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);transform-origin:top right;transition:.18s var(--ease);z-index:80}
@@ -27,7 +27,7 @@ body{transition:background .35s var(--ease),color .35s var(--ease)}
 .nav-submenu a:hover{background:var(--band)}
 .theme-btn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .theme-btn .s-icon{width:21px;height:21px}
-.menu-btn{display:none;align-items:center;gap:7px;min-height:44px;border-radius:999px}
+.menu-btn{display:none;align-items:center;gap:7px;min-height:44px;border-radius:999px;flex:0 0 auto;width:auto;max-width:150px;padding:8px 14px;font-size:.95rem}
 @media(max-width:900px){.menu-btn{display:inline-flex}.nav-links{transform-origin:top center}.nav-links.open{animation:ux-menu-in .22s var(--ease)}}
 @keyframes ux-menu-in{from{opacity:0;transform:translateY(-8px) scale(.99)}to{opacity:1;transform:none}}
 
@@ -97,7 +97,7 @@ body.modal-open main,body.modal-open .site-header,body.modal-open .site-footer{f
 input:invalid.ux-touched,textarea:invalid.ux-touched{border-color:#B3261E}
 
 /* Instant tooltips */
-.ux-tip{position:fixed;z-index:500;pointer-events:none;background:var(--ink);color:#fff;font-size:.78rem;font-weight:700;padding:6px 10px;border-radius:999px;opacity:0;transform:translate(-50%,4px);transition:.15s var(--ease);white-space:nowrap}
+.ux-tip{position:fixed;z-index:500;pointer-events:none;background:#2B1B2E;color:#FFF7FA;border:1px solid rgba(255,247,250,.35);box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.78rem;font-weight:700;padding:6px 10px;border-radius:999px;opacity:0;transform:translate(-50%,4px);transition:.15s var(--ease);white-space:nowrap}
 .ux-tip.show{opacity:1;transform:translate(-50%,0)}
 
 /* Delete collapse */

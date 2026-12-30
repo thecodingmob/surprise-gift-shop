@@ -1,6 +1,11 @@
 /* Surprise!! real SVG icons (assets/icons.js). One stroke style. */
-.s-icon{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;flex:0 0 auto;vertical-align:-.22em;line-height:1}
-.s-icon svg{width:100%;height:100%;display:block}
+.s-icon{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;min-width:0;min-height:0;max-width:100%;flex:0 0 auto;vertical-align:-.22em;line-height:1;overflow:hidden}
+.s-icon svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block;flex:none}
+button .s-icon,a .s-icon{flex:0 0 auto;min-width:0}
+.menu-btn .s-icon{width:20px;height:20px}
+.nav-more-btn .s-icon{width:18px;height:18px}
+.theme-btn .s-icon{width:21px;height:21px}
+.site-header .menu-btn svg,.site-header .nav-more-btn svg,.site-header .theme-btn svg{width:20px;height:20px;max-width:20px;max-height:20px}
 .btn .s-icon,.chip .s-icon,.type-chip .s-icon{margin-right:.45em}
 .btn:has(.s-icon),.chip:has(.s-icon){display:inline-flex;align-items:center;justify-content:center;gap:0}
 h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:var(--rose,#C4577A);margin-right:.4em}

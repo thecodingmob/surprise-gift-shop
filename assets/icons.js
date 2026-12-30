@@ -135,7 +135,7 @@
     var key = PATHS[name] ? name : "sparkle";
     var cls = "s-icon" + (options.className ? " " + options.className : "");
     var label = options.label ? ' role="img" aria-label="' + escAttr(options.label) + '"' : ' aria-hidden="true" focusable="false"';
-    return '<span class="' + escAttr(cls) + '"' + label + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PATHS[key] + "</svg></span>";
+    return '<span class="' + escAttr(cls) + '"' + label + '><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + PATHS[key] + "</svg></span>";
   }
   function motifIcon(value, options) { return icon(normalizeMotif(value), options); }
   function reactionIcon(value, options) {

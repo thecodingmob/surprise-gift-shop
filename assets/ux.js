@@ -150,12 +150,12 @@ var tipSeen=false,tipEl=null,tipTimer=null;
 function initTooltips(root){
  $$("button[aria-label],a[aria-label],[data-tooltip]",root).forEach(function(el){
   if(el.dataset.tip)return;var label=el.dataset.tooltip||el.getAttribute("aria-label");if(!label||label.length>42)return;el.dataset.tip="1";
-  function show(){if(!tipEl){tipEl=document.createElement("div");tipEl.className="ux-tip";document.body.appendChild(tipEl)}
-   var r=el.getBoundingClientRect();tipEl.textContent=label;tipEl.style.left=(r.left+r.width/2)+"px";tipEl.style.top=(r.bottom+8)+"px";
+  function show(){if(!fine)return;if(!tipEl){tipEl=document.createElement("div");tipEl.className="ux-tip";document.body.appendChild(tipEl)}
+   var r=el.getBoundingClientRect();tipEl.textContent=label;tipEl.style.left=Math.max(76,Math.min(innerWidth-76,r.left+r.width/2))+"px";tipEl.style.top=(r.bottom+8)+"px";
    tipTimer=setTimeout(function(){tipEl.classList.add("show");tipSeen=true},tipSeen?0:550)}
   function hide(){clearTimeout(tipTimer);if(tipEl)tipEl.classList.remove("show")}
   el.addEventListener("mouseenter",show);el.addEventListener("mouseleave",hide);
-  el.addEventListener("focus",show);el.addEventListener("blur",hide);
+  el.addEventListener("click",hide);el.addEventListener("blur",hide);
  });
 }
 
