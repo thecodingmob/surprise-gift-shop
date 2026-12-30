@@ -946,8 +946,8 @@ window.SEED = {
       if (u) {
         bar.innerHTML = '<span class="account-chip"><span class="account-line">' + window.SurpriseIcons.icon("mail") + 'Signed in on this device as <strong>' +
           esc(u.name || u.email) + '</strong></span><span class="account-line account-email">' + esc(u.email) + "</span>" +
-          '<small>Cards you sent sync to any device where you log in with this email.</small></span>' +
-          '<button type="button" class="btn btn-ghost btn-small" data-card-signout>Sign out</button>';
+          '<small>Cards you sent sync to any device where you log in with this email.</small>' +
+          '<button type="button" class="btn btn-ghost btn-small account-signout" data-card-signout>Sign out</button></span>';
       } else {
         bar.innerHTML = '<span class="account-chip">Free cards, free account. Log in with the same email on any device to see cards you sent.</span>' +
           '<button type="button" class="btn btn-rose btn-small" data-card-signup>Create free account</button>' +
@@ -1527,8 +1527,8 @@ window.SEED = {
       ctx.fillStyle=grad;ctx.fillRect(0,0,1080,650);
       ctx.strokeStyle=p.accent;ctx.lineWidth=3;ctx.globalAlpha=.75;ctx.strokeRect(34,34,1012,582);ctx.globalAlpha=1;
       ctx.textAlign="center";
-      ctx.beginPath();ctx.arc(540,150,74,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.94)";ctx.fill();
-      ctx.lineWidth=5;ctx.strokeStyle=p.accent;ctx.stroke();
+      ctx.beginPath();ctx.arc(540,150,74,0,Math.PI*2);var badge=ctx.createLinearGradient(466,76,614,224);badge.addColorStop(0,"#FFF3C4");badge.addColorStop(.55,"#FFD166");badge.addColorStop(1,"#F6A8C0");ctx.fillStyle=badge;ctx.fill();
+      ctx.lineWidth=6;ctx.strokeStyle="#C9A24B";ctx.stroke();
       if(motifImg){try{ctx.drawImage(motifImg,486,96,108,108);}catch(e){}}
       ctx.font="700 27px 'DM Sans',sans-serif";ctx.fillStyle=p.soft;
       ctx.fillText(String(card.occasionLabel||"Christmas card").toUpperCase(),540,282);
@@ -1563,7 +1563,7 @@ window.SEED = {
         var img=new Image();
         img.onload=function(){motifImg=img;resolve();};
         img.onerror=function(){resolve();};
-        img.src=window.SurpriseIcons.iconDataUri(window.SurpriseIcons.normalizeMotif(card.motif),(card.palette||PALETTES[0]).ink==="#FFFFFF"?"#A83E63":(card.palette||PALETTES[0]).ink);
+        img.src=window.SurpriseIcons.iconDataUri(window.SurpriseIcons.normalizeMotif(card.motif),"#2B1B2E");
       });
     }
     if(document.fonts&&document.fonts.ready){
@@ -1615,7 +1615,11 @@ window.SEED = {
           (item.featured ? ' <span class="featured-tag">Featured</span>' : "") + "</button>";
       }).join("");
       Array.prototype.forEach.call(el.querySelectorAll(".type-chip"), function (btn) {
-        btn.addEventListener("click", function () { onPick(btn.getAttribute("data-id")); });
+        btn.addEventListener("click", function () {
+          onPick(btn.getAttribute("data-id"));
+          var picked = el.querySelector(".type-chip.active");
+          if (picked) { picked.classList.add("chip-picked"); setTimeout(function () { picked.classList.remove("chip-picked"); }, 420); }
+        });
       });
     }
     function renderTones() {
@@ -1645,6 +1649,8 @@ window.SEED = {
       Array.prototype.forEach.call(el.querySelectorAll(".type-chip"), function (btn) {
         btn.addEventListener("click", function () {
           state.group = btn.getAttribute("data-id"); state.flipped = false; renderChips(); draw(true);
+          var picked = el.querySelector(".type-chip.active");
+          if (picked) { picked.classList.add("chip-picked"); setTimeout(function () { picked.classList.remove("chip-picked"); }, 420); }
         });
       });
     }
@@ -1692,7 +1698,7 @@ window.SEED = {
       $("card-memory").hidden = !mine.memoryLine;
       $("card-memory-text").textContent = mine.memoryLine ? "\u201C" + mine.memoryLine + "\u201D" : "";
       $("card-flip").classList.toggle("flipped", state.flipped);
-      $("flip-btn").textContent = state.flipped ? "See card front" : "Flip to read inside";
+      $("flip-btn").innerHTML = window.SurpriseIcons.icon("eye") + (state.flipped ? "See card front" : "Flip to read inside");
       var vendor = vendorFor(card);
       $("combo-name").textContent = card.combo.name;
       $("combo-vendor").innerHTML = vendor ?

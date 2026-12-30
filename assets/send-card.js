@@ -78,8 +78,25 @@
     if ($("send-memory-display-label")) $("send-memory-display-label").textContent = groupCard
       ? "A memory this group shares" : "A memory only we know";
   }
+  function pulsePicked(containerId) {
+    var host = $(containerId); if (!host) return;
+    var btn = host.querySelector(".active"); if (!btn) return;
+    btn.classList.remove("chip-picked"); void btn.offsetWidth; btn.classList.add("chip-picked");
+    setTimeout(function () { btn.classList.remove("chip-picked"); }, 420);
+  }
+  function updateSummary() {
+    var el = $("selected-summary"); if (!el) return;
+    var next = !$("recipient-name").value.trim()
+      ? (isGroup() ? "Next: add the group name" : "Next: add their name")
+      : "Next: check the preview, then send";
+    el.innerHTML = window.SurpriseIcons.icon("check-circle") +
+      "<span>Selected: " + esc(OCCASION.label) + " \u00B7 " + esc(L.groupById(state.group).label) +
+      " \u00B7 " + esc(L.toneById(state.tone).label) + " \u00B7 " +
+      esc(state.customMotif.replace(/-/g, " ")) + " design</span><small>" + esc(next) + "</small>";
+  }
   function renderPreview() {
     updateGroupFields();
+    updateSummary();
     var card = currentCard();
     L.applyPalette($("send-card-flip"), card.palette);
     $("send-card-motif").innerHTML = window.SurpriseIcons.motifIcon(card.motif);
@@ -156,7 +173,7 @@
     Array.prototype.forEach.call($("tone-chips").querySelectorAll(".type-chip"), function (btn) {
       btn.addEventListener("click", function () {
         state.tone = btn.getAttribute("data-id");
-        renderTones();
+        renderTones(); pulsePicked("tone-chips");
         if (state.mode === "shuffle") shuffle(); else renderPreview();
       });
     });
@@ -193,7 +210,7 @@
             var u = new URL(location.href); u.searchParams.set("occasion", OCCASION_ID);
             history.replaceState(null, "", u.pathname + u.search);
           } catch (e) {}
-          renderOccasions();
+          renderOccasions(); pulsePicked("occasion-chips-send");
           if (state.mode === "shuffle") shuffle(); else { renderDesignPickers(); renderPreview(); }
           saveDraft();
         });
@@ -221,7 +238,7 @@
     Array.prototype.forEach.call($("send-group-chips").querySelectorAll(".type-chip"), function (btn) {
       btn.addEventListener("click", function () {
         state.group = btn.getAttribute("data-id");
-        renderGroups();
+        renderGroups(); pulsePicked("send-group-chips");
         if (state.mode === "shuffle") shuffle(); else renderPreview();
       });
     });
@@ -235,6 +252,8 @@
     $("mode-shuffle").setAttribute("aria-pressed", mode === "shuffle");
     $("mode-custom").setAttribute("aria-pressed", mode === "custom");
     $("send-shuffle-btn").hidden = mode !== "shuffle";
+    var modeBtn = mode === "shuffle" ? $("mode-shuffle") : $("mode-custom");
+    modeBtn.classList.remove("chip-picked"); void modeBtn.offsetWidth; modeBtn.classList.add("chip-picked");
     if (mode === "custom" && !state.edited) {
       var wish = OCCASION.label === "Just Because" ? "Thinking of you" : "Happy " + OCCASION.label;
       if (OCCASION_ID === "christmas") wish = "Merry Christmas";
@@ -271,7 +290,7 @@
     Array.prototype.forEach.call($("swatch-row").querySelectorAll(".swatch"), function (btn) {
       btn.addEventListener("click", function () {
         state.customPalette = Number(btn.getAttribute("data-i"));
-        renderDesignPickers(); renderPreview();
+        renderDesignPickers(); pulsePicked("swatch-row"); renderPreview();
       });
     });
     $("motif-row").innerHTML = MOTIFS.map(function (m) {
@@ -281,7 +300,7 @@
     Array.prototype.forEach.call($("motif-row").querySelectorAll(".motif-btn"), function (btn) {
       btn.addEventListener("click", function () {
         state.customMotif = btn.getAttribute("data-m");
-        renderDesignPickers(); renderPreview();
+        renderDesignPickers(); pulsePicked("motif-row"); renderPreview();
       });
     });
   }
@@ -463,8 +482,13 @@
       });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-memory-example]"), function (btn) {
+      btn.setAttribute("aria-pressed", "false");
       btn.addEventListener("click", function () {
         $("memory-line").value = btn.getAttribute("data-memory-example");
+        Array.prototype.forEach.call(document.querySelectorAll("[data-memory-example]"), function (b) {
+          b.classList.toggle("active", b === btn); b.setAttribute("aria-pressed", b === btn);
+        });
+        btn.classList.remove("chip-picked"); void btn.offsetWidth; btn.classList.add("chip-picked");
         renderPreview(); $("memory-line").focus();
       });
     });

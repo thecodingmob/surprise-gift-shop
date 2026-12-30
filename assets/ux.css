@@ -171,3 +171,74 @@ html[data-theme="dark"] .phone{background:#211627;border-color:var(--line-strong
 html[data-theme="dark"] .bubble.them,html[data-theme="dark"] .typing{background:#2A1D33;color:var(--body)}
 html[data-theme="dark"] .message-panel{background:#FFFDF8;color:#2B1B2E}
 html[data-theme="dark"] .xmas-card .price{color:#7FD6A4}
+
+/* Card UX repair: obvious selection, motif contrast, dark edit panel, action hierarchy */
+.type-chip,.chip,.inbox-filters button,.memory-examples button,.mode-card,.motif-btn,.swatch{position:relative}
+.type-chip,.chip,.inbox-filters button,.memory-examples button{-webkit-tap-highlight-color:transparent}
+.type-chip:active,.chip:active,.inbox-filters button:active,.memory-examples button:active,.mode-card:active,.motif-btn:active,.swatch:active{transform:scale(.96)}
+.type-chip.active,.chip.active,.inbox-filters button.active,.memory-examples button.active,
+html[data-theme="dark"] .type-chip.active,html[data-theme="dark"] .chip.active,
+html[data-theme="dark"] .inbox-filters button.active,html[data-theme="dark"] .memory-examples button.active{
+  background:linear-gradient(135deg,#C4577A,#A83E63);color:#fff;border-color:#FFD166;
+  box-shadow:0 8px 20px rgba(168,62,99,.38),inset 0 0 0 1px rgba(255,255,255,.35);font-weight:800}
+.type-chip.active .chip-icon,.chip.active .s-icon{color:#FFD166}
+.type-chip.active::after,.chip.active::after,.inbox-filters button.active::after,.memory-examples button.active::after,
+.mode-card.active::after,.motif-btn.active::after{
+  content:"\2713";position:absolute;top:-8px;right:-6px;width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;background:#FFD166;color:#2B1B2E;border:2px solid #fff;
+  font-size:12px;font-weight:900;line-height:1;box-shadow:0 3px 8px rgba(43,27,46,.35);z-index:2}
+.mode-card.active,html[data-theme="dark"] .mode-card.active{background:linear-gradient(150deg,#FDF0F4,#F6DDE6);color:#57465C;border-color:#C4577A;box-shadow:0 10px 26px rgba(168,62,99,.28)}
+.mode-card.active strong,html[data-theme="dark"] .mode-card.active strong{color:#2B1B2E}
+.swatch.active{border-color:#FFD166;outline:3px solid #A83E63;outline-offset:2px;transform:scale(1.08);box-shadow:0 8px 18px rgba(43,27,46,.35)}
+.swatch.active::after{content:"\2713";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px;text-shadow:0 1px 5px rgba(0,0,0,.75)}
+.motif-btn{background:linear-gradient(145deg,#FFF3C4,#FFD166 55%,#F6DDE6);color:#2B1B2E;border-color:#C9A24B;min-width:56px;min-height:52px;display:inline-grid;place-items:center}
+.motif-btn.active,html[data-theme="dark"] .motif-btn.active{background:linear-gradient(135deg,#C4577A,#A83E63);color:#fff;border-color:#FFD166;box-shadow:0 8px 20px rgba(168,62,99,.38)}
+@keyframes chipPicked{0%{transform:scale(.92)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
+.chip-picked{animation:chipPicked .38s cubic-bezier(.2,.9,.3,1.3)}
+.selected-summary{position:sticky;top:76px;z-index:40;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  background:#2B1B2E;color:#FFF7FA;border:1px solid #C9A24B;border-radius:16px;padding:11px 14px;margin:14px 0 4px;
+  font-weight:700;box-shadow:0 12px 28px rgba(43,27,46,.28)}
+.selected-summary .s-icon{color:#FFD166;flex:none}
+.selected-summary small{color:#F0A8C0;font-weight:700}
+@media(max-width:560px){.selected-summary{top:68px;font-size:.92rem}}
+/* Motif badge: gold gradient disc, plum icon, visible on every palette */
+.card-motif,.inbox-motif,.envelope .seal{
+  background:linear-gradient(145deg,#FFF3C4 0%,#FFD166 48%,#F6A8C0 100%);color:#2B1B2E;
+  border:3px solid #C9A24B;box-shadow:0 12px 28px rgba(43,27,46,.35),0 0 0 7px rgba(255,209,102,.28),inset 0 2px 6px rgba(255,255,255,.75)}
+.card-motif .s-icon,.inbox-motif .s-icon,.envelope .seal .s-icon{color:#2B1B2E}
+.card-motif .s-icon svg{width:46px;height:46px;stroke-width:2.1}
+.envelope .seal{display:inline-grid;place-items:center;width:92px;height:92px;border-radius:50%}
+.envelope .seal .s-icon svg{width:52px;height:52px;stroke-width:2}
+html[data-theme="dark"] .inbox-motif{background:linear-gradient(145deg,#FFF3C4,#FFD166 55%,#F6A8C0);color:#2B1B2E}
+/* Edit/message panels: dark surface in dark mode, labels always readable */
+html[data-theme="dark"] .message-panel,html[data-theme="dark"] .guide-step,html[data-theme="dark"] .send-form{
+  background:#211627;color:var(--body);border-color:var(--line-strong)}
+html[data-theme="dark"] .message-panel h2,html[data-theme="dark"] .message-panel p{color:var(--ink)}
+html[data-theme="dark"] .message-panel .eyebrow{color:#F0A8C0}
+html[data-theme="dark"] .field label,html[data-theme="dark"] .guide-step h2,html[data-theme="dark"] .send-form h2{color:var(--ink)}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field textarea,html[data-theme="dark"] .field select{
+  background:#2A1D33;color:#FFF7FA;border-color:#55405F}
+html[data-theme="dark"] .field input::placeholder,html[data-theme="dark"] .field textarea::placeholder{color:#B9A3BE}
+.field input:focus,.field textarea:focus,.field select:focus{outline:3px solid rgba(196,87,122,.45);border-color:var(--rose)}
+html[data-theme="dark"] .card-auth-modal,html[data-theme="dark"] .form-card{background:#211627;color:var(--body)}
+html[data-theme="dark"] .card-auth-modal .field label{color:var(--ink)}
+html[data-theme="dark"] .card-auth-modal .field input{background:#2A1D33;color:#FFF7FA;border-color:#55405F}
+html[data-theme="dark"] .privacy-note{background:#2A1D33;color:var(--body);border-color:var(--line-strong)}
+html[data-theme="dark"] .success-panel{background:#1D3325;border-color:#2E5B3E;color:#D8F0DF}
+html[data-theme="dark"] .success-panel .card-link{color:#7FD6A4}
+html[data-theme="dark"] .word-counter.ok{color:#7FD6A4}
+html[data-theme="dark"] .progress-steps span.done{background:#1D3325;border-color:#2E5B3E;color:#BFE6CC}
+/* Cards action hierarchy: one primary, one row, compact tiles */
+.card-actions{max-width:640px;margin:22px auto 0;display:grid;gap:12px}
+.card-actions .btn{min-height:52px}
+.card-actions-primary{width:100%;font-size:1.05rem}
+.card-actions-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card-actions-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card-actions-tiles .btn{flex-direction:column;gap:5px;padding:12px 6px;font-size:.9rem;border-radius:18px}
+.card-actions-tiles .s-icon{color:var(--rose)}
+html[data-theme="dark"] .card-actions-tiles .s-icon{color:#F0A8C0}
+@media(max-width:560px){.card-actions-tiles{grid-template-columns:repeat(2,1fr)}.card-actions-tiles .btn{min-height:58px}}
+/* Sign out lives inside the account card */
+.account-chip{display:grid;gap:2px}
+.account-signout{justify-self:start;margin-top:10px;min-height:40px;padding:7px 16px;font-size:.9rem}
+.card-account-bar .account-chip{flex:1 1 100%}
