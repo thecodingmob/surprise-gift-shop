@@ -21,6 +21,7 @@ module.exports = async (req, res) => {
     // Uploaded photos load lazily via imageUrl; seed photos via
     // /assets/product-thumbs/<key>.svg.
     const slim = (row) => {
+      if (row.imageKey || row.imageUrl) delete row.image;
       for (const key of Object.keys(row)) {
         if (row[key] === "" || row[key] === null || row[key] === undefined) delete row[key];
       }
