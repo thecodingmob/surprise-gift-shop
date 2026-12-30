@@ -210,6 +210,7 @@
       });
     }
     var isCardPage = page === "cards.html" || page === "send-christmas-card.html" || page === "send-boxing-day-card.html";
+    var isManagePage = page === "dashboard.html" || page === "admin.html" || page === "admin";
     var footer = document.getElementById("site-footer");
     if (footer && isCardPage) {
       footer.innerHTML =
@@ -219,8 +220,19 @@
         "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Free cards</h3><p>Cards for friends, lovers, tech bro, family and others. Heartfelt messages, colourful designs.</p>" +
         '<a href="/cards.html">Occasion cards</a><a href="/cards?occasion=new-year">Send a New Year card</a><a href="/send-christmas-card">Send a Christmas card</a></div>' +
-        "<div><h3>Send a card</h3><p>Create a free account, send your card with one link, and track when it is opened.</p>" +
-        '<a class="btn btn-rose btn-small" href="/cards?occasion=new-year">Send a free card</a></div>' +
+        "<div><h3>Send a surprise</h3><p>Want to add a gift to your words? Pick a combo and a local vendor near your person delivers it.</p>" +
+        '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
+        "</div>";
+    } else if (footer && isManagePage) {
+      footer.innerHTML =
+        '<div class="wrap footer-grid">' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
+        "<p>Manage your Surprise!! shop, products, combos and prices. Customers order from your public page.</p></div>" +
+        "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
+        "<div><h3>Your shop</h3><p>Keep prices, photos and delivery areas up to date so gifters can order with confidence.</p>" +
+        '<a href="/vendors.html">View vendor pages</a><a href="/how-it-works.html">How it works</a></div>' +
+        "<div><h3>Send a surprise</h3><p>See the shop the way a gifter sees it.</p>" +
+        '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
         "</div>";
     } else if (footer) {
       footer.innerHTML =
@@ -235,9 +247,12 @@
         "</div>";
     }
     var bar = document.getElementById("sticky-bar");
-    if (bar && isCardPage) {
-      bar.innerHTML = '<div class="inner"><span class="label">Free occasion cards — send with one link</span>' +
-        '<a class="btn btn-rose" href="/cards?occasion=new-year">Send a free card</a></div>';
+    if (bar && isManagePage) {
+      bar.innerHTML = "";
+      bar.style.display = "none";
+    } else if (bar && isCardPage) {
+      bar.innerHTML = '<div class="inner"><span class="label">Free occasion cards — add a gift surprise too</span>' +
+        '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
     } else if (bar) {
       bar.innerHTML = '<div class="inner"><span class="label">Surprise!! — starting in Ado, delivering nationwide</span>' +
         '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>';
