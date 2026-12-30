@@ -218,9 +218,9 @@
         "<p>Free occasion cards for Boxing Day, Christmas, birthdays and celebrations. Choose words for your person, add a shared memory, and send it with one link they can keep.</p></div>" +
         "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Free cards</h3><p>Cards for friends, lovers, tech bro, family and others. Heartfelt messages, colourful designs.</p>" +
-        '<a href="/cards.html">Occasion cards</a><a href="/send-boxing-day-card">Send a Boxing Day card</a><a href="/send-christmas-card">Send a Christmas card</a></div>' +
+        '<a href="/cards.html">Occasion cards</a><a href="/cards?occasion=new-year">Send a New Year card</a><a href="/send-christmas-card">Send a Christmas card</a></div>' +
         "<div><h3>Send a card</h3><p>Create a free account, send your card with one link, and track when it is opened.</p>" +
-        '<a class="btn btn-rose btn-small" href="/send-boxing-day-card">Send a free card</a></div>' +
+        '<a class="btn btn-rose btn-small" href="/cards?occasion=new-year">Send a free card</a></div>' +
         "</div>";
     } else if (footer) {
       footer.innerHTML =
@@ -237,7 +237,7 @@
     var bar = document.getElementById("sticky-bar");
     if (bar && isCardPage) {
       bar.innerHTML = '<div class="inner"><span class="label">Free occasion cards — send with one link</span>' +
-        '<a class="btn btn-rose" href="/send-boxing-day-card">Send a free card</a></div>';
+        '<a class="btn btn-rose" href="/cards?occasion=new-year">Send a free card</a></div>';
     } else if (bar) {
       bar.innerHTML = '<div class="inner"><span class="label">Surprise!! — starting in Ado, delivering nationwide</span>' +
         '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>';

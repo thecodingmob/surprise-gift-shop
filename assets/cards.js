@@ -8,11 +8,11 @@
   "use strict";
 
   var OCCASIONS = [
-    { id: "boxing-day", label: "Boxing Day", emoji: "🎁", featured: true },
+    { id: "new-year", label: "New Year", emoji: "🎆", featured: true },
+    { id: "boxing-day", label: "Boxing Day", emoji: "🎁" },
     { id: "christmas", label: "Christmas", emoji: "🎄" },
     { id: "birthday", label: "Birthday", emoji: "🎂" },
     { id: "anniversary", label: "Anniversary", emoji: "💞" },
-    { id: "new-year", label: "New Year", emoji: "🎆" },
     { id: "congratulations", label: "Congratulations", emoji: "🏆" },
     { id: "thank-you", label: "Thank You", emoji: "🙏" },
     { id: "just-because", label: "Just Because", emoji: "💌" }
@@ -1205,7 +1205,7 @@
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var params = new URLSearchParams(location.search);
     var state = {
-      occasion: occasionById(params.get("occasion") || "boxing-day").id,
+      occasion: occasionById(params.get("occasion") || "new-year").id,
       group: groupById(params.get("group") || "friends").id,
       tone: toneById(params.get("tone") || "warm").id,
       card: null, flipped: false, lockDesign: false, data: null, shuffling: false, edited: false
