@@ -162,7 +162,7 @@
     Array.prototype.forEach.call(document.querySelectorAll(".card-account-bar"), function (bar) {
       var u = user();
       if (u) {
-        bar.innerHTML = '<span class="account-chip">💌 Signed in on this device as <strong>' +
+        bar.innerHTML = '<span class="account-chip">' + window.SurpriseIcons.icon("mail") + 'Signed in on this device as <strong>' +
           esc(u.name || u.email) + "</strong> · " + esc(u.email) +
           '<br><small>Cards you sent sync to any device where you log in with this email.</small></span>' +
           '<button type="button" class="btn btn-ghost btn-small" data-card-signout>Sign out</button>';
@@ -181,7 +181,7 @@
     modal.hidden = true;
     modal.innerHTML =
       '<div class="card-auth-modal" role="dialog" aria-modal="true" aria-labelledby="card-auth-title">' +
-      '<button type="button" class="card-auth-close" data-auth-close aria-label="Close">&times;</button>' +
+      '<button type="button" class="card-auth-close" data-auth-close aria-label="Close">' + window.SurpriseIcons.icon("x") + '</button>' +
       '<p class="eyebrow">Free Surprise!! account</p>' +
       '<h2 id="card-auth-title">Create your free account to send this card</h2>' +
       '<p class="card-auth-benefit">Send your card with one link and track when it is opened. ' +

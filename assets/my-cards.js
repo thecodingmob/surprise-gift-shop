@@ -69,7 +69,7 @@
       return hay.indexOf(q) !== -1;
     });
     if (!filtered.length) {
-      host.innerHTML = '<div class="inbox-empty"><span>📭</span><strong>No replies here yet</strong><small>Reactions and messages will appear here.</small></div>';
+      host.innerHTML = '<div class="inbox-empty"><span>' + window.SurpriseIcons.icon("inbox") + '</span><strong>No replies here yet</strong><small>Reactions and messages will appear here.</small></div>';
       return;
     }
     var groups = [], bySlug = {};
@@ -81,7 +81,7 @@
       var c = g.card;
       var isGroup = L && L.isWhatsAppGroup(c.group);
       return '<article class="inbox-card">' +
-        '<div class="inbox-card-head"><span class="inbox-motif">' + esc(c.motif || "💌") + '</span><div>' +
+        '<div class="inbox-card-head"><span class="inbox-motif">' + window.SurpriseIcons.motifIcon(c.motif || "mail") + '</span><div>' +
         '<strong>' + esc(c.recipientName || "Recipient") + '</strong>' +
         '<small>' + esc(L ? L.occasionById(c.occasion).label : c.occasion) + ' · ' +
         esc(isGroup ? "WhatsApp · " + L.groupById(c.group).label : L.groupById(c.group).label) +
@@ -94,7 +94,7 @@
           return '<div class="inbox-reply' + (isNew ? " unread" : "") + '">' +
             '<span class="inbox-avatar">' + esc((e.name || "?").trim().charAt(0).toUpperCase() || "?") + '</span>' +
             '<div class="inbox-bubble"><div><strong>' + esc(e.name || (isGroup ? "Group member" : c.recipientName || "Recipient")) + '</strong> ' +
-            '<span class="inbox-reaction">' + esc(e.reaction) + '</span>' +
+            '<span class="inbox-reaction">' + window.SurpriseIcons.reactionIcon(e.reaction) + '</span>' +
             (isNew ? '<span class="inbox-new">New</span>' : "") + '</div>' +
             (e.reply ? '<p>“' + esc(e.reply) + '”</p>' : '<p class="inbox-no-text">Reacted to your card</p>') +
             '<small>' + esc(fmtDateTime(e.reactedAt)) + '</small></div></div>';
@@ -119,7 +119,7 @@
     modal.innerHTML =
       '<div class="dash-modal" role="dialog" aria-modal="true" aria-labelledby="card-delete-title">' +
       '<div class="dash-modal-head"><h2 id="card-delete-title">Delete this card?</h2>' +
-      '<button class="dash-modal-x" type="button" data-delete-close aria-label="Close">×</button></div>' +
+      '<button class="dash-modal-x" type="button" data-delete-close aria-label="Close">' + window.SurpriseIcons.icon("x") + '</button></div>' +
       '<div class="dash-modal-body">' +
       '<div class="notice error" id="card-delete-error" role="alert" hidden></div>' +
       '<p id="card-delete-text"></p>' +
@@ -224,8 +224,8 @@
         '<div class="my-card-meta">' + (c.openedAt
           ? "Opened " + esc(fmtDateTime(c.openedAt))
           : "Not opened yet") + '</div>' +
-        (replyEntries(c).length ? '<div class="my-card-meta">📬 ' + replyEntries(c).length +
-          (replyEntries(c).length === 1 ? " reply" : " replies") + ' · latest ' + esc(c.reaction) +
+        (replyEntries(c).length ? '<div class="my-card-meta">' + window.SurpriseIcons.icon("inbox") + replyEntries(c).length +
+          (replyEntries(c).length === 1 ? " reply" : " replies") + ' · latest ' + window.SurpriseIcons.reactionIcon(c.reaction) +
           (c.reactionName ? " from " + esc(c.reactionName) : "") + '</div>' : "") +
         '</div>' +
         '<div class="my-card-actions">' +
@@ -239,7 +239,7 @@
       b.addEventListener("click", function () {
         var url = cards[Number(b.getAttribute("data-copy-card"))].url;
         if (navigator.clipboard) navigator.clipboard.writeText(url);
-        b.textContent = "Copied ✓";
+        b.innerHTML = window.SurpriseIcons.icon("check") + "Copied";
       });
     });
     Array.prototype.forEach.call(list.querySelectorAll("[data-keepsake]"), function (b) {
@@ -341,18 +341,18 @@
     var html = '<div id="my-saved-list"></div>';
     if (user) {
       html += '<section class="replies-inbox" id="replies-inbox">' +
-        '<div class="inbox-title"><span>📬</span><div><h2>Replies inbox</h2><small>Every reaction and message</small></div>' +
+        '<div class="inbox-title"><span>' + window.SurpriseIcons.icon("inbox") + '</span><div><h2>Replies inbox</h2><small>Every reaction and message</small></div>' +
         '<span class="inbox-count" id="replies-unread-count">…</span></div>' +
         '<div class="inbox-tools"><input id="inbox-search" type="search" placeholder="Search name, group, reply…" aria-label="Search replies">' +
         '<button type="button" class="btn btn-ghost btn-small" id="inbox-mark-read">Mark all read</button></div>' +
         '<div class="inbox-filters" role="group" aria-label="Filter replies">' +
-        [["all","All"],["replies","💬 Replies"],["reactions","❤️ Reactions"],["group","👥 Group cards"]].map(function (f) {
-          return '<button type="button" data-inbox-filter="' + f[0] + '" class="' + (inboxFilter === f[0] ? "active" : "") + '" aria-pressed="' + (inboxFilter === f[0]) + '">' + f[1] + '</button>';
+        [["all","","All"],["replies","message","Replies"],["reactions","heart","Reactions"],["group","users","Group cards"]].map(function (f) {
+          return '<button type="button" data-inbox-filter="' + f[0] + '" class="' + (inboxFilter === f[0] ? "active" : "") + '" aria-pressed="' + (inboxFilter === f[0]) + '">' + (f[1] ? window.SurpriseIcons.icon(f[1]) : "") + f[2] + '</button>';
         }).join("") + '</div><div id="replies-inbox-list"><p class="my-card-meta">Loading replies…</p></div></section>' +
         '<h2 style="margin-top:26px">Cards you sent</h2>' +
         '<div id="my-sent-list"><p class="my-card-meta">Loading…</p></div>';
     } else if (!saved.length) {
-      html += '<h2>📬 Replies inbox</h2><p class="my-card-meta">Log in to see every reply.</p>';
+      html += '<h2>' + window.SurpriseIcons.icon("inbox") + 'Replies inbox</h2><p class="my-card-meta">Log in to see every reply.</p>';
     }
     host.innerHTML = html;
     var search = document.getElementById("inbox-search");

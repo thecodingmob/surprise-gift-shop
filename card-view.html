@@ -2,31 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261230e">
+<meta name="surprise-version" content="20261230f">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>A Card For You — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230e">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230e">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230f">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230f">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
-<meta property="og:title" content="A Card For You 🎄">
+<meta property="og:title" content="A Card For You">
 <meta property="og:description" content="Someone made you a card on Surprise!!. Tap to open it.">
 <meta property="og:image" content="https://usesurprise.cv/assets/og-cover.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="A Card For You 🎄">
+<meta name="twitter:title" content="A Card For You">
 <meta name="twitter:description" content="Someone made you a card on Surprise!!. Tap to open it.">
 <meta name="twitter:image" content="https://usesurprise.cv/assets/og-cover.jpg">
 <meta name="description" content="Someone made you a card on Surprise!!. Tap to open it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=20261230e">
-<link rel="stylesheet" href="/assets/cards.css?v=20261230e">
-<link rel="stylesheet" href="/assets/send-card.css?v=20261230e">
+<link rel="stylesheet" href="/assets/site.css?v=20261230f">
+<link rel="stylesheet" href="/assets/icons.css?v=20261230f">
+<link rel="stylesheet" href="/assets/cards.css?v=20261230f">
+<link rel="stylesheet" href="/assets/send-card.css?v=20261230f">
 </head>
 <body class="card-view-body">
 <main class="card-view-main">
@@ -34,7 +35,7 @@
 <p class="view-status" id="view-status">Loading your card…</p>
 
 <button type="button" class="envelope" id="envelope" hidden>
-<span class="seal" aria-hidden="true">🎁</span>
+<span class="seal" aria-hidden="true"><span data-icon="gift"></span></span>
 <h1 id="envelope-title">A card for you</h1>
 <p id="envelope-sub">Someone made this for you on Surprise!!</p>
 <span class="btn btn-rose">Tap to open your card</span>
@@ -44,7 +45,7 @@
 <div class="card-flip" id="view-card-flip" role="button" tabindex="0" aria-label="Your card. Activate to flip and read the inside message.">
 <div class="card-face card-front" id="view-card-front">
 <div class="card-postmark" id="view-postmark">Surprise!!</div>
-<div class="card-motif" id="view-card-motif" aria-hidden="true">🎄</div>
+<div class="card-motif" id="view-card-motif" aria-hidden="true"><span data-icon="tree"></span></div>
 <p class="card-occasion" id="view-card-occasion">Occasion card</p>
 <h1 class="card-headline" id="view-card-headline"></h1>
 <p class="card-to-line" id="view-card-to"></p>
@@ -60,7 +61,7 @@
 </div>
 </div>
 <div class="view-actions">
-<button class="btn btn-rose" id="view-flip-btn" type="button">Read inside 💌</button>
+<button class="btn btn-rose" id="view-flip-btn" type="button">Read inside<span class="trailing-icon" data-icon="mail"></span></button>
 <button class="btn btn-ghost" id="view-keepsake-btn" type="button" style="background:#FFFDF8">Save keepsake image</button>
 <button class="btn btn-ghost" id="view-save-btn" type="button" style="background:#FFFDF8">Keep on this phone</button>
 <button class="btn btn-ghost" id="view-copy-btn" type="button" style="background:#FFFDF8">Copy link</button>
@@ -70,10 +71,10 @@
 <section class="reaction-panel" id="reaction-panel" hidden aria-labelledby="reaction-title">
 <h2 id="reaction-title">Let them know you loved it</h2>
 <div class="reaction-choices" role="group" aria-label="Pick a reaction">
-<button type="button" data-reaction="❤️" aria-pressed="true">❤️</button>
-<button type="button" data-reaction="🥹" aria-pressed="false">🥹</button>
-<button type="button" data-reaction="😂" aria-pressed="false">😂</button>
-<button type="button" data-reaction="🙏" aria-pressed="false">🙏</button>
+<button type="button" data-reaction="love" aria-pressed="true" aria-label="Love it"><span data-icon="heart"></span><small>Love it</small></button>
+<button type="button" data-reaction="touched" aria-pressed="false" aria-label="Touched"><span data-icon="touched"></span><small>Touched</small></button>
+<button type="button" data-reaction="laugh" aria-pressed="false" aria-label="Made me laugh"><span data-icon="laugh"></span><small>Laugh</small></button>
+<button type="button" data-reaction="pray" aria-pressed="false" aria-label="Thankful"><span data-icon="pray"></span><small>Thankful</small></button>
 </div>
 <label class="reaction-label" for="reaction-name" id="reaction-name-label">Your name <span>(optional)</span></label>
 <input id="reaction-name" type="text" maxlength="60" autocomplete="name">
@@ -90,9 +91,10 @@
 <p class="view-footer">Made with love on <strong>Surprise!!</strong><br>
 <a href="/send-card?occasion=new-year">Send a free card</a> · <a href="/cards">All cards</a></p>
 </main>
-<script defer src="/assets/cards.js?v=20261230e"></script>
-<script defer src="/assets/card-auth.js?v=20261230e"></script>
-<script defer src="/assets/card-view.js?v=20261230e"></script>
-<script defer src="/assets/update-check.js?v=20261230e"></script>
+<script defer src="/assets/icons.js?v=20261230f"></script>
+<script defer src="/assets/cards.js?v=20261230f"></script>
+<script defer src="/assets/card-auth.js?v=20261230f"></script>
+<script defer src="/assets/card-view.js?v=20261230f"></script>
+<script defer src="/assets/update-check.js?v=20261230f"></script>
 </body>
 </html>

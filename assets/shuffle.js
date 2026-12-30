@@ -5,37 +5,37 @@
   "use strict";
 
   var TYPES = [
-    { id: "any", label: "Any surprise", emoji: "🎁", ids: null, keywords: [],
+    { id: "any", label: "Any surprise", icon: "gift", ids: null, keywords: [],
       names: ["Fate Decided", "The Lucky Mix", "Surprise Me Special", "Destiny Combo"] },
-    { id: "her", label: "For Her", emoji: "💐",
+    { id: "her", label: "For Her", icon: "bouquet",
       ids: ["p01","p04","p05","p07","p09","p13","p15","p17","p26","p27","p28","p31","p32","p36","p39","p42"],
       keywords: ["handbag","crop","beanie","bracelet","scarf","tumbler","teddy","perfume"],
       names: ["Her Glow Mix", "Soft Girl Shuffle", "Pretty Little Surprise", "Her Birthday Glow"] },
-    { id: "him", label: "For Him", emoji: "🧢",
+    { id: "him", label: "For Him", icon: "cap",
       ids: ["p02","p03","p06","p10","p11","p12","p14","p21","p25","p30","p41"],
       keywords: ["pour homme","jersey","necklace","riggs","fogg","flask","beanie"],
       names: ["His Fresh Mix", "King Energy Combo", "For Him Shuffle", "Sharp Guy Surprise"] },
-    { id: "birthday", label: "Birthday", emoji: "🎂",
+    { id: "birthday", label: "Birthday", icon: "cake",
       ids: ["p01","p07","p16","p17","p27","p32","p33","p34","p37","p38","p42","p44"],
       keywords: ["teddy","panda","handbag","perfume","tumbler","bracelet"],
       names: ["Birthday Blowout", "Cake Day Combo", "Happy Day Shuffle", "Birthday Royalty"] },
-    { id: "selfcare", label: "Self-care", emoji: "🛁",
+    { id: "selfcare", label: "Self-care", icon: "bath",
       ids: ["p08","p09","p13","p15","p18","p19","p22","p29","p40","p43"],
       keywords: ["dove","nivea","fan","heating","blender","spray"],
       names: ["Self-Care Reset", "Soft Life Combo", "Pamper Shuffle", "Gentle Day Surprise"] },
-    { id: "tech", label: "Tech lover", emoji: "🎧",
+    { id: "tech", label: "Tech lover", icon: "headphones",
       ids: ["p16","p18","p21","p23","p24","p27","p29","p41"],
       keywords: ["smartwatch","ring light","fan","flask","tumbler","sunglasses"],
       names: ["Tech Lover Mix", "Gadget Shuffle", "Creator Combo", "Smart Surprise"] },
-    { id: "travel", label: "Travel", emoji: "🧳",
+    { id: "travel", label: "Travel", icon: "suitcase",
       ids: ["p18","p21","p27","p35","p39","p40","p41","p43"],
       keywords: ["luggage","sunglasses","flask","blender","fan","handbag"],
       names: ["Travel Ready Mix", "Trip Mode Combo", "Wander Shuffle", "Jet-Set Surprise"] },
-    { id: "biglove", label: "Big love", emoji: "❤️",
+    { id: "biglove", label: "Big love", icon: "heart",
       ids: ["p07","p32","p33","p34","p37","p38","p39","p44"],
       keywords: ["giant","teddy","panda","handbag","perfume"],
       names: ["Big Love Mix", "Grand Gesture Combo", "All My Heart Shuffle", "Go Big Surprise"] },
-    { id: "sweet", label: "Sweet & simple", emoji: "🍬",
+    { id: "sweet", label: "Sweet & simple", icon: "candy",
       ids: ["p01","p03","p09","p19","p20","p28","p42","p44"],
       keywords: ["teddy","bracelet","beanie","spray","patches","fan"],
       names: ["Sweet & Simple Mix", "Little Things Combo", "Cute Shuffle", "Small Sweet Surprise"] }
@@ -118,7 +118,7 @@
     chipsEl.innerHTML = TYPES.map(function (t) {
       return '<button type="button" role="tab" class="type-chip' + (t.id === "any" ? " active" : "") +
         '" data-type="' + t.id + '" aria-selected="' + (t.id === "any") + '">' +
-        '<span class="chip-emoji" aria-hidden="true">' + t.emoji + "</span>" + S.esc(t.label) + "</button>";
+        '<span class="chip-icon" aria-hidden="true">' + window.SurpriseIcons.icon(t.icon) + "</span>" + S.esc(t.label) + "</button>";
     }).join("");
     chipsEl.addEventListener("click", function (e) {
       var btn = e.target.closest ? e.target.closest(".type-chip") : null;
@@ -167,7 +167,7 @@
         '<div class="slot-body"><span class="cat">' + S.esc(p.category || "Gift item") + "</span>" +
         "<h3>" + S.esc(p.name) + "</h3>" +
         '<button type="button" class="lock-btn" data-lock="' + S.esc(String(p.id)) + '" aria-pressed="' + locked + '">' +
-        (locked ? "🔒 Locked — tap to unlock" : "🔓 Lock this item") + "</button></div></article>";
+        (locked ? window.SurpriseIcons.icon("lock") + "Locked — tap to unlock" : window.SurpriseIcons.icon("unlock") + "Lock this item") + "</button></div></article>";
     }
     function render(items, cycling) {
       slotsEl.innerHTML = items.map(function (p, i) { return slotHtml(p, i, cycling); }).join("");
@@ -199,7 +199,7 @@
     function reveal(items) {
       currentItems = items;
       currentName = comboName(currentType);
-      typeLabelEl.textContent = currentType.emoji + " " + currentType.label;
+      typeLabelEl.innerHTML = window.SurpriseIcons.icon(currentType.icon) + currentType.label;
       nameEl.textContent = currentName;
       render(items, false);
       updateOrder();
@@ -227,7 +227,7 @@
           clearInterval(timer);
           busy = false;
           shuffleBtn.disabled = false;
-          shuffleBtn.querySelector(".btn-label").textContent = "Shuffle again";
+          shuffleBtn.querySelector(".btn-label").innerHTML = window.SurpriseIcons.icon("sparkles") + "Shuffle again";
           reveal(finalItems);
         }
       }, 95);

@@ -44,7 +44,7 @@
     if (!state.notice) return "";
     return '<div class="notice ' + esc(state.notice.type) + '" role="status"><span>' + esc(state.notice.text) +
       (state.notice.linkHref ? ' <a href="' + esc(state.notice.linkHref) + '">' + esc(state.notice.linkText || "View") + "</a>" : "") +
-      '</span><button type="button" class="notice-close" data-notice-close aria-label="Dismiss">×</button></div>';
+      '</span><button type="button" class="notice-close" data-notice-close aria-label="Dismiss">' + window.SurpriseIcons.icon("x") + '</button></div>';
   }
   var APP_VERSION = (document.querySelector('meta[name="surprise-version"]') || {}).content || "unknown";
   var lastDiagnostic = null;
@@ -556,11 +556,11 @@
   // Data-first layout: stat cards, short labels, card rows. No long
   // writeups. Tables become stacked cards so nothing scrolls sideways
   // on a phone.
-  var STATUS_ICON = { approved: "✓", pending: "◔", suspended: "❚❚", rejected: "✕" };
+  var STATUS_ICON = { approved: "check", pending: "clock", suspended: "pause", rejected: "x" };
   function badge(status) {
     var label = status ? status.charAt(0).toUpperCase() + status.slice(1) : "";
-    return '<span class="badge ' + esc(status) + '"><span aria-hidden="true">' +
-      (STATUS_ICON[status] || "•") + "</span> " + esc(label) + "</span>";
+    return '<span class="badge ' + esc(status) + '"><span class="status-icon" aria-hidden="true">' +
+      window.SurpriseIcons.icon(STATUS_ICON[status] || "clock") + "</span>" + esc(label) + "</span>";
   }
   function vendorOptions(selected) {
     return visibleVendors().map(function (v) {
@@ -623,7 +623,7 @@
         html += '<h2 class="dash-h">Needs approval</h2><div class="dash-list">' +
           waiting.map(vendorRow).join("") + "</div>";
       } else {
-        html += '<p class="dash-allclear">✓ No vendors waiting for approval.</p>';
+        html += '<p class="dash-allclear">' + window.SurpriseIcons.icon("check-circle") + 'No vendors waiting for approval.</p>';
       }
       return html;
     }
@@ -741,7 +741,7 @@
       state.cardStats = {
         demoSample: true, totalCards: 128, totalViews: 342, uniqueSenders: 57,
         recent: [
-          { slug: "demoCard01", group: "friends", headline: "Merry Christmas, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "❤️", reactionReply: "This made my day", reactionName: "Chiamaka", reactedAt: new Date().toISOString(), replies: [{id:"demo-r1",reaction:"❤️",reply:"This made my day",name:"Chiamaka",reactedAt:new Date().toISOString()}], createdAt: new Date().toISOString() },
+          { slug: "demoCard01", group: "friends", headline: "Merry Christmas, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "love", reactionReply: "This made my day", reactionName: "Chiamaka", reactedAt: new Date().toISOString(), replies: [{id:"demo-r1",reaction:"love",reply:"This made my day",name:"Chiamaka",reactedAt:new Date().toISOString()}], createdAt: new Date().toISOString() },
           { slug: "demoCard02", group: "family", headline: "Merry Christmas to the heart of home", recipientName: "Mama", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
           { slug: "demoCard03", group: "lovers", headline: "All I want this Christmas is you", recipientName: "Emeka", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
         ]
@@ -788,12 +788,12 @@
       list.forEach(function (x) { allReplies.push({ card:r, reply:x }); });
     });
     allReplies.sort(function (a,b) { return String(b.reply.reactedAt || "").localeCompare(String(a.reply.reactedAt || "")); });
-    html += '<h2 class="dash-h">📬 Replies inbox · ' + allReplies.length + '</h2>';
+    html += '<h2 class="dash-h">' + window.SurpriseIcons.icon("inbox") + 'Replies inbox · ' + allReplies.length + '</h2>';
     if (!allReplies.length) html += emptyState("No replies yet.", "", "");
     else html += '<div class="dash-list">' + allReplies.map(function (e) {
       var r = e.card, x = e.reply;
-      return '<article class="dash-row"><span class="dash-avatar" aria-hidden="true">' + esc(x.reaction || "💬") + '</span>' +
-        '<div class="dash-row-main"><strong>' + esc(x.name || r.recipientName || "Recipient") + ' → ' + esc(r.senderName || "Sender") + '</strong>' +
+      return '<article class="dash-row"><span class="dash-avatar" aria-hidden="true">' + window.SurpriseIcons.reactionIcon(x.reaction) + '</span>' +
+        '<div class="dash-row-main"><strong>' + esc(x.name || r.recipientName || "Recipient") + ' ' + window.SurpriseIcons.icon("arrow-right") + ' ' + esc(r.senderName || "Sender") + '</strong>' +
         '<span class="dash-meta">' + esc(occasionLabels[r.occasion] || r.occasion || "") + ' · ' + esc(groupLabel(r.group)) + ' · For ' + esc(r.recipientName || "") + ' · ' + esc(fmtDate(x.reactedAt)) + '</span>' +
         (x.reply ? '<span class="dash-meta">“' + esc(x.reply) + '”</span>' : '<span class="dash-meta">Reacted</span>') +
         '</div><div class="dash-row-side"><a class="dash-link" href="/c/' + esc(r.slug) + '" target="_blank" rel="noopener">Open card</a></div></article>';
@@ -810,7 +810,7 @@
         '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
         '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span>" +
         '<span class="badge">' + (r.openedAt ? "Opened " + esc(fmtDate(r.openedAt)) : "Not opened") + "</span>" +
-        ((r.replies || []).length ? '<span class="badge">📬 ' + r.replies.length + ' replies</span>' : (r.reaction ? '<span class="badge">' + esc(r.reaction) + '</span>' : "")) +
+        ((r.replies || []).length ? '<span class="badge">' + window.SurpriseIcons.icon("inbox") + r.replies.length + ' replies</span>' : (r.reaction ? '<span class="badge">' + window.SurpriseIcons.reactionIcon(r.reaction) + '</span>' : "")) +
         "</span>" +
         (r.reactionReply ? '<span class="dash-meta">“' + esc(r.reactionReply) + '”</span>' : "") +
         "</div>" +
@@ -829,7 +829,7 @@
     var owner = ownerState(v);
     var actions = "";
     if (isAdmin()) {
-      if (v.status !== "approved") actions += '<button class="btn btn-rose btn-small" data-act="approve" data-id="' + esc(v.id) + '">✓ Approve</button>';
+      if (v.status !== "approved") actions += '<button class="btn btn-rose btn-small" data-act="approve" data-id="' + esc(v.id) + '">' + window.SurpriseIcons.icon("check") + 'Approve</button>';
       if (v.status === "pending") actions += '<button class="btn btn-ghost btn-small" data-act="reject" data-id="' + esc(v.id) + '">Reject</button>';
       if (v.status === "approved") actions += '<button class="btn btn-ghost btn-small" data-act="suspend" data-id="' + esc(v.id) + '">Suspend</button>';
     }
@@ -1172,7 +1172,7 @@
     return '<div class="dash-modal-overlay" id="dash-modal-overlay">' +
       '<form class="dash-modal" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="dash-modal-title">' +
       '<div class="dash-modal-head"><h2 id="dash-modal-title">' + esc(title) + "</h2>" +
-      '<button class="dash-modal-x" type="button" data-modal="close" aria-label="Close"' + busy + ">×</button></div>" +
+      '<button class="dash-modal-x" type="button" data-modal="close" aria-label="Close"' + busy + ">" + window.SurpriseIcons.icon("x") + "</button></div>" +
       '<div class="dash-modal-body">' +
       (m.error ? '<div class="notice error" role="alert"><span>' + esc(m.error) +
         (m.entity === "product" && !m.confirmDelete ? " Your draft is saved on this phone." : "") + "</span></div>" +
@@ -1303,9 +1303,9 @@
         ? "Saved as “" + (m.savedName || "Item") + "” because “" + m.renamedFrom + "” already exists in your shop. "
         : "";
       var msgs = {
-        product: "Added ✓ " + renamedNote + "“" + (m.savedName || "Product") + "” is now live on your shop.",
-        combo: "Added ✓ " + renamedNote + "“" + (m.savedName || "Combo") + "” is now live on your shop.",
-        vendor: "Shop saved ✓ Changes are now live."
+        product: "Added. " + renamedNote + "“" + (m.savedName || "Product") + "” is now live on your shop.",
+        combo: "Added. " + renamedNote + "“" + (m.savedName || "Combo") + "” is now live on your shop.",
+        vendor: "Shop saved. Changes are now live."
       };
       state.modal = null;
       notice("success", msgs[m.entity], { href: shopLinkFor(m.savedVendorId), text: "View shop" });
@@ -1354,7 +1354,7 @@
       if (!m.queue.length) {
         clearProductDraft();
         state.modal = null;
-        notice("success", "Added ✓ " + done + " products are now live on your shop." +
+        notice("success", "Added. " + done + " products are now live on your shop." +
           (renamed ? " " + renamed + " had a name already in your shop, so " + (renamed === 1 ? "it was" : "they were") + " saved with (2), (3) added to the name." : ""),
           { href: shopLinkFor(vendorId), text: "View shop" });
       } else {
@@ -1508,7 +1508,7 @@
         state.modal.progress = failures.length
           ? ""
           : bulk ? prepared.length + " photos ready. Edit names, then Save all."
-          : "Photo ready ✓";
+          : "Photo ready.";
         state.modal.error = failures.length
           ? failures.map(function (f) { return f.name + ": " + f.error; }).join(" ")
           : "";

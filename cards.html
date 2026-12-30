@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261230e">
+<meta name="surprise-version" content="20261230f">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>Free Cards — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230e">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230e">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230f">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230f">
 <link rel="canonical" href="https://usesurprise.cv/cards">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -25,9 +25,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=20261230e">
-<link rel="stylesheet" href="/assets/shuffle.css?v=20261230e">
-<link rel="stylesheet" href="/assets/cards.css?v=20261230e">
+<link rel="stylesheet" href="/assets/site.css?v=20261230f">
+<link rel="stylesheet" href="/assets/icons.css?v=20261230f">
+<link rel="stylesheet" href="/assets/shuffle.css?v=20261230f">
+<link rel="stylesheet" href="/assets/cards.css?v=20261230f">
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -36,13 +37,13 @@
 <canvas id="cards-snow" aria-hidden="true"></canvas>
 <div class="cards-visual-head">
 <div>
-<p class="eyebrow">💌 One free card</p>
+<p class="eyebrow"><span data-icon="mail"></span>One free card</p>
 <h1 class="shuffle-title">Free <span class="shimmer">Cards</span></h1>
 <p class="lead">Every occasion. Gift optional.</p>
 <div class="visual-steps" aria-label="How it works">
-<span><b>🎉</b>Occasion</span><i>→</i><span><b>👤</b>Person / group</span><i>→</i><span><b>💌</b>Words</span><i>→</i><span><b>📬</b>Replies</span>
+<span><b><span data-icon="party"></span></b>Occasion</span><i><span data-icon="arrow-right"></span></i><span><b><span data-icon="user"></span></b>Person / group</span><i><span data-icon="arrow-right"></span></i><span><b><span data-icon="mail"></span></b>Words</span><i><span data-icon="arrow-right"></span></i><span><b><span data-icon="inbox"></span></b>Replies</span>
 </div>
-<p class="cards-head-actions"><a class="btn btn-rose btn-small" href="#replies-inbox">📬 Replies inbox</a> <a class="btn btn-ghost btn-small" href="/send-card?occasion=new-year">🎆 New Year card</a></p>
+<p class="cards-head-actions"><a class="btn btn-rose btn-small" href="#replies-inbox"><span data-icon="inbox"></span>Replies inbox</a> <a class="btn btn-ghost btn-small" href="/send-card?occasion=new-year"><span data-icon="fireworks"></span>New Year card</a></p>
 </div>
 <svg class="cards-hero-art" viewBox="0 0 320 220" role="img" aria-label="Envelope, gift and hearts illustration">
 <rect x="52" y="62" width="190" height="124" rx="18" fill="#fff" stroke="#DDCDD4" stroke-width="3"/>
@@ -54,16 +55,16 @@
 </svg>
 </div>
 
-<h2 class="picker-label">1. 🎉 Occasion</h2>
+<h2 class="picker-label">1. <span data-icon="party"></span>Occasion</h2>
 <div class="type-chips" id="occasion-chips" role="group" aria-label="Occasion"></div>
-<h2 class="picker-label">2. 👤 Who?</h2>
+<h2 class="picker-label">2. <span data-icon="user"></span>Who?</h2>
 <div class="type-chips" id="group-chips" role="group" aria-label="Who the card is for"></div>
 <div class="guide-step" style="max-width:760px">
-<h2 id="make-it-title">3. ❤️ Make it theirs</h2>
+<h2 id="make-it-title">3. <span data-icon="heart"></span>Make it theirs</h2>
 <div class="field"><label for="card-recipient-name" id="card-recipient-label">Their name</label><input id="card-recipient-name" type="text" maxlength="60" placeholder="e.g. Adaeze" autocomplete="off"></div>
 <p class="picker-label" style="margin-top:14px">Feeling</p>
 <div class="type-chips" id="tone-chips" role="group" aria-label="Card feeling"></div>
-<div class="field" style="margin-top:14px"><label for="card-memory-line" id="card-memory-label">📸 One memory</label>
+<div class="field" style="margin-top:14px"><label for="card-memory-line" id="card-memory-label"><span data-icon="camera"></span>One memory</label>
 <input id="card-memory-line" type="text" maxlength="180" placeholder="e.g. That rainy evening…"></div>
 </div>
 
@@ -71,7 +72,7 @@
 <div class="card-flip" id="card-flip" role="button" tabindex="0" aria-label="Greeting card. Activate to flip and read the inside message.">
 <div class="card-face card-front" id="card-front">
 <div class="card-postmark" id="card-postmark">Surprise!!</div>
-<div class="card-motif" id="card-motif" aria-hidden="true">🎁</div>
+<div class="card-motif" id="card-motif" aria-hidden="true"><span data-icon="gift"></span></div>
 <p class="card-occasion" id="card-occasion">New Year card</p>
 <h2 class="card-headline" id="card-headline">Shuffling your card…</h2>
 <p class="card-to-line" id="card-to-line">For someone special</p>
@@ -87,7 +88,7 @@
 </div>
 <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
 <div class="message-panel editable-words" aria-live="polite">
-<p class="eyebrow">💌 Words · edit</p>
+<p class="eyebrow"><span data-icon="mail"></span>Words · edit</p>
 <div class="field"><label for="edit-headline">Headline</label><input id="edit-headline" type="text" maxlength="80"></div>
 <div class="field"><label for="edit-message">Inside message</label><textarea id="edit-message" rows="6" maxlength="900"></textarea></div>
 
@@ -96,7 +97,7 @@
 <div class="combo-suggest" aria-live="polite">
 <div class="stage-head">
 <div>
-<p class="eyebrow">🎁 Optional gift · paid to vendor</p>
+<p class="eyebrow"><span data-icon="gift"></span>Optional gift · paid to vendor</p>
 <h2 id="combo-name">Loading…</h2>
 <p class="vendor-meta" id="combo-vendor"></p>
 </div>
@@ -107,13 +108,13 @@
 
 <div class="card-account-bar" aria-live="polite"></div>
 <div class="shuffle-actions">
-<button class="btn btn-rose btn-shuffle" id="shuffle-btn" type="button"><span class="btn-label">✨ Show another</span></button>
+<button class="btn btn-rose btn-shuffle" id="shuffle-btn" type="button"><span class="btn-label"><span data-icon="sparkles"></span>Show another</span></button>
 <button class="btn btn-ghost" id="flip-btn" type="button">Flip</button>
-<button class="btn btn-ghost" id="lock-btn" type="button" aria-pressed="false">🔒 Design</button>
+<button class="btn btn-ghost" id="lock-btn" type="button" aria-pressed="false"><span data-icon="lock"></span>Design</button>
 </div>
 <div class="shuffle-actions">
 <button class="btn btn-rose" id="send-card-btn" type="button">Send free card</button>
-<button class="btn btn-ghost" id="download-btn" type="button">⬇ Keepsake</button>
+<button class="btn btn-ghost" id="download-btn" type="button"><span data-icon="download"></span>Keepsake</button>
 <button class="btn btn-ghost" id="copy-btn" type="button">Copy</button>
 <button class="btn btn-ghost" id="share-btn" type="button">Share</button>
 </div>
@@ -124,20 +125,21 @@
 
 <section class="section band"><div class="wrap">
 <div class="visual-tiles">
-<a href="/send-card?occasion=new-year"><b>🎆</b><strong>New Year</strong><span>Featured</span></a>
-<a href="/send-card?occasion=birthday"><b>🎂</b><strong>Birthday</strong><span>Free card</span></a>
-<a href="/send-card?occasion=christmas"><b>🎄</b><strong>Christmas</strong><span>Free card</span></a>
-<a href="#replies-inbox"><b>📬</b><strong>Replies</strong><span>Your inbox</span></a>
+<a href="/send-card?occasion=new-year"><b><span data-icon="fireworks"></span></b><strong>New Year</strong><span>Featured</span></a>
+<a href="/send-card?occasion=birthday"><b><span data-icon="cake"></span></b><strong>Birthday</strong><span>Free card</span></a>
+<a href="/send-card?occasion=christmas"><b><span data-icon="tree"></span></b><strong>Christmas</strong><span>Free card</span></a>
+<a href="#replies-inbox"><b><span data-icon="inbox"></span></b><strong>Replies</strong><span>Your inbox</span></a>
 </div>
 </div></section>
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script defer src="/data/seed.js?v=20261230e"></script>
-<script defer src="/assets/app.js?v=20261230e"></script>
-<script defer src="/assets/card-auth.js?v=20261230e"></script>
-<script defer src="/assets/cards.js?v=20261230e"></script>
-<script defer src="/assets/my-cards.js?v=20261230e"></script>
-<script defer src="/assets/update-check.js?v=20261230e"></script>
+<script defer src="/assets/icons.js?v=20261230f"></script>
+<script defer src="/data/seed.js?v=20261230f"></script>
+<script defer src="/assets/app.js?v=20261230f"></script>
+<script defer src="/assets/card-auth.js?v=20261230f"></script>
+<script defer src="/assets/cards.js?v=20261230f"></script>
+<script defer src="/assets/my-cards.js?v=20261230f"></script>
+<script defer src="/assets/update-check.js?v=20261230f"></script>
 </body>
 </html>

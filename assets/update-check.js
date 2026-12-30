@@ -36,7 +36,7 @@
       '<button type="button" data-update-refresh style="border:0;border-radius:999px;padding:11px 18px;' +
       'background:#C4577A;color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:44px">Refresh</button>' +
       '<button type="button" data-update-dismiss aria-label="Dismiss" style="border:0;background:transparent;' +
-      'color:#FFFDF8;font-size:1.3rem;cursor:pointer;min-width:44px;min-height:44px">×</button>';
+      'color:#FFFDF8;cursor:pointer;min-width:44px;min-height:44px">' + (window.SurpriseIcons ? window.SurpriseIcons.icon("x") : "Close") + '</button>';
     document.body.appendChild(banner);
     banner.querySelector("[data-update-refresh]").addEventListener("click", function () {
       // Let pages persist any unsaved draft before reloading.

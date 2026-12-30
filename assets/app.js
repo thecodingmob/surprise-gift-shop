@@ -229,11 +229,11 @@
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
         '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg" alt="Surprise!!" width="170" height="75"></a>' +
-        "<p>💌 Free cards. 🎁 Gift optional.</p></div>" +
+        "<p>" + window.SurpriseIcons.icon("mail") + "Free cards. " + window.SurpriseIcons.icon("gift") + "Gift optional.</p></div>" +
         "<div><h3>Explore</h3>" + NAV.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Free cards</h3>" +
-        '<a href="/cards">All cards</a><a href="/send-card?occasion=new-year">🎆 New Year</a><a href="/send-card?occasion=christmas">🎄 Christmas</a><a href="/cards#replies-inbox">📬 Replies</a></div>' +
-        "<div><h3>🎁 Optional gift</h3><p>Paid to vendor.</p>" +
+        '<a href="/cards">All cards</a><a href="/send-card?occasion=new-year">' + window.SurpriseIcons.icon("fireworks") + 'New Year</a><a href="/send-card?occasion=christmas">' + window.SurpriseIcons.icon("tree") + 'Christmas</a><a href="/cards#replies-inbox">' + window.SurpriseIcons.icon("inbox") + 'Replies</a></div>' +
+        "<div><h3>" + window.SurpriseIcons.icon("gift") + "Optional gift</h3><p>Paid to vendor.</p>" +
         '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
         "</div>";
     } else if (footer && isManagePage) {
@@ -275,7 +275,7 @@
       bar.innerHTML = "";
       bar.style.display = "none";
     } else if (bar && isCardPage) {
-      bar.innerHTML = '<div class="inner"><span class="label">💌 Free card · 🎁 gift optional</span>' +
+      bar.innerHTML = '<div class="inner"><span class="label">' + window.SurpriseIcons.icon("mail") + 'Free card · ' + window.SurpriseIcons.icon("gift") + 'gift optional</span>' +
         '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
     } else if (bar && isHomePage) {
       bar.innerHTML = '<div class="inner"><span class="label">Gifts from every Surprise!! vendor</span>' +

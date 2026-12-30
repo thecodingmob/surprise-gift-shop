@@ -10,7 +10,7 @@
   var currentCard = null;
   var currentSlug = "";
   var viewerFlags = {};
-  var selectedReaction = "❤️";
+  var selectedReaction = "love";
 
   function slugFromLocation() {
     var params = new URLSearchParams(location.search);
@@ -42,7 +42,7 @@
     currentCard = card;
     var palette = paletteFor(card.palette);
     if (L && L.applyPalette) L.applyPalette($("view-card-flip"), palette);
-    $("view-card-motif").textContent = card.motif || (card.occasion === "boxing-day" ? "🎁" : "🎄");
+    $("view-card-motif").innerHTML = window.SurpriseIcons.motifIcon(card.motif || (card.occasion === "boxing-day" ? "gift" : "tree"));
     $("view-card-occasion").textContent = occasionLabel(card) + " card" + (card.tone && L ? " · " + L.toneById(card.tone).label : "") + " · for " + groupLabel(card.group);
     $("view-card-headline").textContent = card.headline;
     $("view-card-to").textContent = card.recipientName ? "For " + card.recipientName : "For you";
@@ -56,7 +56,7 @@
     $("view-inside-date").textContent = dateText;
     $("view-postmark").innerHTML = "Surprise!!<br>" + dateText;
     updateSaveButton();
-    setupReaction(card);
+    setupReaction(currentCard);
     $("view-card-from").textContent = card.senderName
       ? "With love, " + card.senderName
       : "With love, via Surprise!!";
@@ -173,10 +173,10 @@
     try {
       var saved = JSON.parse(localStorage.getItem(reactionKey()) || "null");
       if (saved) {
-        selectedReaction = saved.reaction || selectedReaction;
+        selectedReaction = window.SurpriseIcons.normalizeReaction(saved.reaction) || selectedReaction;
         $("reaction-name").value = saved.name || $("reaction-name").value;
         $("reaction-send").textContent = "Send another reply";
-        $("reaction-status").textContent = "Reply sent " + selectedReaction + " Another person can reply too.";
+        $("reaction-status").textContent = "Reply sent (" + window.SurpriseIcons.reactionLabel(selectedReaction) + "). Another person can reply too.";
       }
     } catch (e) {}
     syncReactionChoices();
@@ -215,7 +215,7 @@
         btn.textContent = "Send another reply";
         $("reaction-reply").value = "";
         updateReactionCount();
-        $("reaction-status").textContent = "Sent " + payload.reaction + " " +
+        $("reaction-status").textContent = "Sent (" + window.SurpriseIcons.reactionLabel(payload.reaction) + "). " +
           (currentCard && currentCard.senderName ? currentCard.senderName : "They") +
           " will see it in their replies inbox.";
       })
@@ -231,7 +231,7 @@
   }
   function updateSaveButton() {
     var btn = $("view-save-btn");
-    if (btn) btn.textContent = isSaved() ? "Kept ✓" : "Keep this card";
+    if (btn) btn.innerHTML = isSaved() ? window.SurpriseIcons.icon("check") + "Kept" : "Keep this card";
   }
   function downloadCalendar() {
     if (!currentCard) return;
@@ -255,7 +255,7 @@
   function flip() {
     flipped = !flipped;
     $("view-card-flip").classList.toggle("flipped", flipped);
-    $("view-flip-btn").textContent = flipped ? "See card front" : "Read inside 💌";
+    $("view-flip-btn").innerHTML = flipped ? "See card front" : window.SurpriseIcons.icon("mail") + "Read inside";
   }
 
   function snow() {
@@ -394,7 +394,7 @@
         }
       }
       updateSaveButton();
-    setupReaction(card);
+    setupReaction(currentCard);
     });
     $("view-copy-btn").addEventListener("click", function () {
       var url = "https://usesurprise.cv/c/" + currentSlug;

@@ -17,14 +17,14 @@
     (draft && draft.occasion) || "new-year").id;
   var OCCASION = L.occasionById(OCCASION_ID);
   var MOTIF_SETS = {
-    "new-year": ["🎆", "✨", "⭐", "🎁", "🤍", "🎀"],
-    "boxing-day": ["🎁", "🎀", "🧡", "✨", "⭐", "🤍"],
-    "christmas": ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️"],
-    "birthday": ["🎂", "🎈", "🎁", "✨", "🌸", "⭐"],
-    "anniversary": ["💞", "❤️", "🌸", "✨", "🎀", "🤍"],
-    "congratulations": ["🏆", "⭐", "✨", "🎁", "🎈", "🤍"],
-    "thank-you": ["🙏", "🌸", "🤍", "✨", "💌", "⭐"],
-    "just-because": ["💌", "🌸", "❤️", "✨", "🎁", "🤍"]
+    "new-year": ["fireworks", "sparkles", "star", "gift", "heart", "ribbon"],
+    "boxing-day": ["gift", "ribbon", "heart", "sparkles", "star", "mail"],
+    "christmas": ["tree", "snow", "gift", "sparkles", "star", "candle"],
+    "birthday": ["cake", "balloon", "gift", "sparkles", "flower", "star"],
+    "anniversary": ["hearts", "heart", "flower", "sparkles", "ribbon", "mail"],
+    "congratulations": ["trophy", "star", "sparkles", "gift", "balloon", "heart"],
+    "thank-you": ["pray", "flower", "heart", "sparkles", "mail", "star"],
+    "just-because": ["mail", "flower", "heart", "sparkles", "gift", "sun"]
   };
   var MOTIFS = MOTIF_SETS[OCCASION_ID] || MOTIF_SETS["just-because"];
   var state = {
@@ -67,8 +67,8 @@
       ? "Shown on the card front."
       : "Shown on the card front.";
     $("recipient-name").placeholder = groupCard ? (group.namePlaceholder || "e.g. SS3 Class of 2026") : "e.g. Adaeze";
-    if ($("memory-title")) $("memory-title").textContent = groupCard
-      ? "3. Add one memory this group shares" : "3. Add one memory only you two know";
+    if ($("memory-title")) $("memory-title").innerHTML = "3. " + window.SurpriseIcons.icon("camera") + (groupCard
+      ? "Add one memory this group shares" : "Add one memory only you two know");
     if ($("memory-hint")) $("memory-hint").textContent = groupCard
       ? "Optional. One shared moment."
       : "Optional. One shared moment.";
@@ -82,7 +82,7 @@
     updateGroupFields();
     var card = currentCard();
     L.applyPalette($("send-card-flip"), card.palette);
-    $("send-card-motif").textContent = card.motif;
+    $("send-card-motif").innerHTML = window.SurpriseIcons.motifIcon(card.motif);
     $("send-card-occasion").textContent = OCCASION.label + " card · " + L.toneById(state.tone).label + " · for " + L.groupById(state.group).label;
     $("send-card-headline").textContent = card.headline || "Your headline";
     var to = $("recipient-name").value.trim();
@@ -144,7 +144,7 @@
     $("tone-chips").innerHTML = L.TONES.map(function (t) {
       return '<button type="button" class="type-chip' + (t.id === state.tone ? " active" : "") +
         '" data-id="' + t.id + '" aria-pressed="' + (t.id === state.tone) + '">' +
-        '<span class="chip-emoji" aria-hidden="true">' + t.emoji + "</span>" + esc(t.label) + "</button>";
+        '<span class="chip-icon" aria-hidden="true">' + window.SurpriseIcons.icon(t.icon) + "</span>" + esc(t.label) + "</button>";
     }).join("");
     Array.prototype.forEach.call($("tone-chips").querySelectorAll(".type-chip"), function (btn) {
       btn.addEventListener("click", function () {
@@ -173,7 +173,7 @@
       host.innerHTML = L.OCCASIONS.map(function (o) {
         return '<button type="button" class="type-chip' + (o.id === OCCASION_ID ? " active" : "") +
           '" data-occasion="' + o.id + '" aria-pressed="' + (o.id === OCCASION_ID) + '">' +
-          '<span class="chip-emoji" aria-hidden="true">' + o.emoji + "</span>" + esc(o.label) +
+          '<span class="chip-icon" aria-hidden="true">' + window.SurpriseIcons.icon(o.icon) + "</span>" + esc(o.label) +
           (o.featured ? ' <span class="featured-tag">Featured</span>' : "") + "</button>";
       }).join("");
       Array.prototype.forEach.call(host.querySelectorAll("[data-occasion]"), function (btn) {
@@ -195,8 +195,8 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-occasion-label]"), function (el) {
       el.textContent = OCCASION.label;
     });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-occasion-emoji]"), function (el) {
-      el.textContent = OCCASION.emoji;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-occasion-icon]"), function (el) {
+      el.innerHTML = window.SurpriseIcons.icon(OCCASION.icon);
     });
     document.title = "Send a free " + OCCASION.label + " card — Surprise!!";
   }
@@ -208,7 +208,7 @@
         L.GROUPS.filter(function (g) { return g.section === section; }).map(function (g) {
           return '<button type="button" class="type-chip' + (g.id === state.group ? " active" : "") +
             '" data-id="' + g.id + '" aria-pressed="' + (g.id === state.group) + '">' +
-            '<span class="chip-emoji" aria-hidden="true">' + g.emoji + "</span>" + esc(g.label) + "</button>";
+            '<span class="chip-icon" aria-hidden="true">' + window.SurpriseIcons.icon(g.icon) + "</span>" + esc(g.label) + "</button>";
         }).join("");
     }).join("");
     Array.prototype.forEach.call($("send-group-chips").querySelectorAll(".type-chip"), function (btn) {
@@ -251,7 +251,7 @@
       el.textContent = words + " words. A little long, keep it under 120 words.";
       el.className = "word-counter bad";
     } else {
-      el.textContent = words + " words. Beautiful, that reads heartfelt. ✓";
+      el.textContent = words + " words. Beautiful, that reads heartfelt.";
       el.className = "word-counter ok";
     }
   }
@@ -269,7 +269,7 @@
     });
     $("motif-row").innerHTML = MOTIFS.map(function (m) {
       return '<button type="button" class="motif-btn' + (m === state.customMotif ? " active" : "") +
-        '" data-m="' + m + '" aria-label="Card design ' + m + '">' + m + "</button>";
+        '" data-m="' + m + '" aria-label="Card design: ' + m.replace(/-/g, " ") + '" aria-pressed="' + (m === state.customMotif) + '">' + window.SurpriseIcons.motifIcon(m) + "</button>";
     }).join("");
     Array.prototype.forEach.call($("motif-row").querySelectorAll(".motif-btn"), function (btn) {
       btn.addEventListener("click", function () {
@@ -348,8 +348,8 @@
       var groupName = payload.recipientName;
       var waText = isGroup()
         ? "Hello everyone, I made our group " + (groupName ? "(" + groupName + ") " : "") + "a " + OCCASION.label + " card " +
-          OCCASION.emoji + " Open it here: " + body.url
-        : "I made you a " + OCCASION.label + " card " + OCCASION.emoji + " Open it here: " + body.url;
+          ". Open it here: " + body.url
+        : "I made you a " + OCCASION.label + " card. Open it here: " + body.url;
       $("wa-share-btn").href = "https://wa.me/?text=" + encodeURIComponent(waText);
       $("wa-share-btn").textContent = isGroup() ? "Send to WhatsApp group" : "Send link on WhatsApp";
       if ($("success-copy")) $("success-copy").textContent = isGroup()
@@ -472,7 +472,7 @@
     if (window.CardAuth) window.CardAuth.onChange(prefillFromAccount);
     prefillFromAccount();
     $("copy-link-btn").addEventListener("click", function () {
-      var done = function () { $("success-status").textContent = (isGroup() ? "Link copied. Drop it in your WhatsApp group " : "Link copied. Send it to your person ") + OCCASION.emoji; };
+      var done = function () { $("success-status").textContent = isGroup() ? "Link copied. Drop it in your WhatsApp group." : "Link copied. Send it to your person."; };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(state.createdUrl).then(done, done);
       } else done();
@@ -482,8 +482,8 @@
       // the text, so including it in both shares the link twice. The
       // clipboard fallback has no url field, so it carries the link once.
       var shareText = isGroup()
-        ? "Hello everyone, I made our group a " + OCCASION.label + " card " + OCCASION.emoji + " Open it here:"
-        : "I made you a " + OCCASION.label + " card " + OCCASION.emoji + " Open it here:";
+        ? "Hello everyone, I made our group a " + OCCASION.label + " card. Open it here:"
+        : "I made you a " + OCCASION.label + " card. Open it here:";
       if (navigator.share) {
         navigator.share({ title: isGroup() ? "A " + OCCASION.label + " card for our group" : "A " + OCCASION.label + " card for you", text: shareText, url: state.createdUrl }).catch(function () {});
       } else if (navigator.clipboard) {

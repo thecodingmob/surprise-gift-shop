@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261230e">
+<meta name="surprise-version" content="20261230f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Surprise!! Gift Shop — Starting in Ado, delivering surprises nationwide</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230e">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230e">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261230f">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261230f">
 <link rel="canonical" href="https://usesurprise.cv/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -24,14 +24,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=20261230e">
+<link rel="stylesheet" href="assets/site.css?v=20261230f">
+<link rel="stylesheet" href="/assets/icons.css?v=20261230f">
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
 <main>
 <section class="xmas-banner"><div class="wrap xmas-banner-inner">
-<p><strong>New Year is almost here 🎆</strong> · Start their year with words they will keep. Send a free New Year card today.</p>
-<a class="btn btn-rose btn-small" href="/cards?occasion=new-year">Send a New Year card 🎆</a>
+<p><strong>New Year is almost here<span class="trailing-icon" data-icon="fireworks"></span></strong> · Start their year with words they will keep. Send a free New Year card today.</p>
+<a class="btn btn-rose btn-small" href="/cards?occasion=new-year">Send a New Year card<span class="trailing-icon" data-icon="fireworks"></span></a>
 <a class="btn btn-ghost btn-small" href="/cards?occasion=new-year">New Year cards</a>
 </div></section>
 <section class="hero"><div class="wrap hero-grid">
@@ -80,18 +81,18 @@
 <h2>Shuffle a greeting card too</h2>
 <p class="lead">New Year cards are here, plus birthday and other celebrations, grouped for uncles, aunties, family, friends, lovers, tech bro, WhatsApp groups and others. Choose words for your person or group, add a shared memory from 2026, and send a card they can keep.</p>
 <div class="group-chip-row">
-<a class="chip" href="/cards?occasion=new-year&amp;group=friends">🎆 New Year for Friends</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=lovers">🎆 New Year for Lovers</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=tech-bro">🎆 New Year for Tech Bro</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=family">🎆 New Year for Family</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=uncles">🎆 New Year for Uncles</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=aunties">🎆 New Year for Aunties</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=parents">🎆 New Year for Parents</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=tech-group">🎆 New Year for Tech Group</a>
-<a class="chip" href="/cards?occasion=new-year&amp;group=school-class-group">🎆 New Year for School Class Group</a>
-<a class="chip" href="/cards?occasion=birthday&amp;group=friends">🎂 Birthday cards</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=friends"><span data-icon="fireworks"></span>New Year for Friends</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=lovers"><span data-icon="fireworks"></span>New Year for Lovers</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=tech-bro"><span data-icon="fireworks"></span>New Year for Tech Bro</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=family"><span data-icon="fireworks"></span>New Year for Family</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=uncles"><span data-icon="fireworks"></span>New Year for Uncles</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=aunties"><span data-icon="fireworks"></span>New Year for Aunties</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=parents"><span data-icon="fireworks"></span>New Year for Parents</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=tech-group"><span data-icon="fireworks"></span>New Year for Tech Group</a>
+<a class="chip" href="/cards?occasion=new-year&amp;group=school-class-group"><span data-icon="fireworks"></span>New Year for School Class Group</a>
+<a class="chip" href="/cards?occasion=birthday&amp;group=friends"><span data-icon="cake"></span>Birthday cards</a>
 <a class="btn btn-rose btn-small" href="/cards">Open Occasion Cards</a>
-<a class="btn btn-ghost btn-small" href="/cards?occasion=new-year">Send a New Year card 🎆</a>
+<a class="btn btn-ghost btn-small" href="/cards?occasion=new-year">Send a New Year card<span class="trailing-icon" data-icon="fireworks"></span></a>
 </div>
 </div></section>
 
@@ -112,8 +113,9 @@
 </main>
 <footer class="site-footer" id="site-footer"></footer>
 <div class="sticky-bar" id="sticky-bar"></div>
-<script src="data/seed.js?v=20261230e"></script>
-<script src="assets/app.js?v=20261230e"></script>
+<script src="/assets/icons.js?v=20261230f"></script>
+<script src="data/seed.js?v=20261230f"></script>
+<script src="assets/app.js?v=20261230f"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
@@ -191,6 +193,6 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("shuffle-btn").addEventListener("click", shuffleAcrossVendors);
 });
 </script>
-<script defer src="/assets/update-check.js?v=20261230e"></script>
+<script defer src="/assets/update-check.js?v=20261230f"></script>
 </body>
 </html>

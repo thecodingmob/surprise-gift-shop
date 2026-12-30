@@ -16,14 +16,39 @@ const LEGACY_GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
 const TONES = ["warm", "funny", "proud", "grateful", "romantic"];
 const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine", "boxing-teal", "boxing-coral"];
 const OCCASIONS = ["new-year","boxing-day","christmas","birthday","anniversary","congratulations","thank-you","just-because"];
-const MOTIFS = ["🎄", "❄️", "🎁", "✨", "⭐", "🕯️", "🎀", "🧡", "🤍", "🎆", "🎂", "💞", "🏆", "🙏", "💌", "🌸", "🎈"];
-// SQL default is the ASCII alias "tree" (no emoji in SQL); map it to the
-// tree motif the UI renders, and accept it from clients too.
-const MOTIF_ALIASES = { tree: "🎄" };
-const REACTIONS = ["❤️", "🥹", "😂", "🙏"];
+// Motifs and reactions are stored as icon IDs. Legacy emoji values
+// from older cards are mapped to IDs on read and on write (unicode
+// escapes, so no literal emoji remains in source).
+const MOTIFS = ["tree","snow","gift","sparkles","star","candle","ribbon","heart","fireworks","cake","hearts","trophy","pray","mail","flower","balloon","party","cheers","rose","ring","cupcake","sun","bouquet"];
+const LEGACY_MOTIFS = {
+  "\u{1F384}": "tree", "\u2744\uFE0F": "snow", "\u2744": "snow",
+  "\u{1F381}": "gift", "\u2728": "sparkles", "\u2B50": "star",
+  "\u{1F56F}\uFE0F": "candle", "\u{1F56F}": "candle",
+  "\u{1F380}": "ribbon", "\u{1F9E1}": "heart", "\u{1F90D}": "heart",
+  "\u{1F386}": "fireworks", "\u{1F387}": "fireworks",
+  "\u{1F382}": "cake", "\u{1F49E}": "hearts",
+  "\u2764\uFE0F": "heart", "\u2764": "heart",
+  "\u{1F3C6}": "trophy", "\u{1F64F}": "pray",
+  "\u{1F48C}": "mail", "\u{1F338}": "flower",
+  "\u{1F388}": "balloon", "\u{1F389}": "party",
+  "\u{1F942}": "cheers", "\u{1F339}": "rose",
+  "\u{1F48D}": "ring", "\u{1F9C1}": "cupcake",
+  "\u2600\uFE0F": "sun", "\u2600": "sun", "\u{1F490}": "bouquet"
+};
+const REACTIONS = ["love", "touched", "laugh", "pray"];
+const LEGACY_REACTIONS = {
+  "\u2764\uFE0F": "love", "\u2764": "love",
+  "\u{1F979}": "touched", "\u{1F602}": "laugh", "\u{1F64F}": "pray"
+};
 function normalizeMotif(m) {
-  if (MOTIF_ALIASES[m]) return MOTIF_ALIASES[m];
-  return MOTIFS.indexOf(m) !== -1 ? m : "🎄";
+  const v = String(m == null ? "" : m).trim();
+  if (MOTIFS.indexOf(v) !== -1) return v;
+  return LEGACY_MOTIFS[v] || "gift";
+}
+function normalizeReaction(r) {
+  const v = String(r == null ? "" : r).trim();
+  if (REACTIONS.indexOf(v) !== -1) return v;
+  return LEGACY_REACTIONS[v] || "";
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[A-Za-z0-9]{8,12}$/;
@@ -159,10 +184,10 @@ function decodeTracking(row) {
   const views = Number(row && row.view_count) || 0;
   let replies = Array.isArray(stored.replies) ? stored.replies.filter((r) => r && r.reaction).map((r, i) => ({
     id: String(r.id || ((row && row.slug || "card") + "-" + (r.reactedAt || i))),
-    reaction: String(r.reaction || ""), reply: String(r.reply || ""),
+    reaction: normalizeReaction(r.reaction), reply: String(r.reply || ""),
     name: String(r.name || ""), reactedAt: r.reactedAt || null
   })) : [];
-  const legacyReaction = (row && row.reaction) || stored.reaction || "";
+  const legacyReaction = normalizeReaction((row && row.reaction) || stored.reaction || "");
   const legacyAt = (row && row.reacted_at) || stored.reactedAt || null;
   if (legacyReaction && !replies.some((r) => r.reactedAt === legacyAt && r.reaction === legacyReaction &&
       r.reply === String((row && row.reaction_reply) || stored.reply || "") &&
@@ -199,8 +224,8 @@ function validateReaction(body) {
   body = body || {};
   const slug = cleanText(body.slug, 20);
   if (!SLUG_RE.test(slug)) return { error: "This card link does not look right.", code: "card_not_found", status: 404 };
-  const reaction = cleanText(body.reaction, 10);
-  if (REACTIONS.indexOf(reaction) === -1) return { error: "Pick a reaction first.", status: 400 };
+  const reaction = normalizeReaction(cleanText(body.reaction, 10));
+  if (!reaction) return { error: "Pick a reaction first.", status: 400 };
   if (String(body.reply || "").length > 140) return { error: "Keep your reply under 140 characters.", status: 400 };
   return { value: { slug, reaction, reply: cleanText(body.reply, 140), name: cleanText(body.name, 60) } };
 }
