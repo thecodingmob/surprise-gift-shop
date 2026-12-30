@@ -1084,13 +1084,13 @@ function roll(el){
 }
 
 /* Reveal, carousel depth, avatar stack */
-var revealIO=("IntersectionObserver" in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("ux-in");revealIO.unobserve(e.target)}})},{threshold:.08}):null;
+var revealIO=("IntersectionObserver" in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("ux-in");revealIO.unobserve(e.target)}})},{threshold:0,rootMargin:"0px 0px -4% 0px"}):null;
 function enhance(root){
  root=root||document;
- $$(".section,.card,.step,.dash-row,.inbox-card,.my-card,.stat",root).forEach(function(el,i){
+ $$(".card,.step,.dash-row,.inbox-card,.my-card,.stat",root).forEach(function(el,i){
   if(el.classList.contains("ux-reveal"))return;el.classList.add("ux-reveal");el.style.setProperty("--ux-i",i%6);
  });
- if(revealIO){$$(".ux-reveal:not(.ux-in)",root).forEach(function(el){revealIO.observe(el)})}
+ if(revealIO){$$(".ux-reveal:not(.ux-in)",root).forEach(function(el){var r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el.classList.add("ux-in");else revealIO.observe(el)})}
  else $$(".ux-reveal",root).forEach(function(el){el.classList.add("ux-in")});
  ["featured-combos","featured-products","vendor-shops"].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add("ux-carousel")});
  $$(".ux-carousel",root).forEach(function(car){
@@ -1188,6 +1188,7 @@ document.addEventListener("click",function(e){
 var seenNotices=new WeakSet();
 function watchNotices(){
  $$(".notice.success,.notice.error,[role='alert']").forEach(function(n){
+  if(n.classList.contains("no-toast")){seenNotices.add(n);return}
   if(seenNotices.has(n)||!n.textContent.trim())return;seenNotices.add(n);
   var type=n.classList.contains("error")||n.getAttribute("role")==="alert"?"error":"success";
   toast(n.textContent.trim().slice(0,180),type);
@@ -1207,7 +1208,7 @@ function initMenuIcon(){
  sync();
 }
 
-function boot(){initTheme();initNav();initMenuIcon();enhance(document);watchNotices();
+function boot(){initTheme();initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
  var pending=false;
  var mo=new MutationObserver(function(){
   if(pending)return;pending=true;

@@ -25,8 +25,8 @@ function minCss(s) {
 function minJs(s) {
   return s.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/\n{3,}/g, "\n\n");
 }
-const bundle = (files, min) =>
-  files.map((f) => "/* " + f + " */\n" + min(read(f))).join("\n;\n");
+const bundle = (files, min, sep) =>
+  files.map((f) => "/* " + f + " */\n" + min(read(f))).join(sep || "\n");
 
 // ---- Card library split ----
 const cardsSource = read("assets/cards.js");
@@ -81,7 +81,7 @@ const CSS = {
   "assets/bundles/send-card.css": ["assets/site.css", "assets/icons.css", "assets/shuffle.css", "assets/cards.css", "assets/send-card.css", "assets/ux.css"],
   "assets/bundles/card-view.css": ["assets/site.css", "assets/icons.css", "assets/cards.css", "assets/send-card.css", "assets/ux.css"]
 };
-for (const [out, files] of Object.entries(CSS)) write(out, bundle(files, minCss));
+for (const [out, files] of Object.entries(CSS)) write(out, bundle(files, minCss, "\n"));
 
 // ---- JS bundles (deferred, in original execution order) ----
 const TAIL = ["assets/update-check.js", "assets/ux.js"];
@@ -96,5 +96,5 @@ const JS = {
   "assets/bundles/send-card.js": ["assets/icons.js", "assets/app.js", "assets/cards-core.js", "assets/card-auth.js", "assets/send-card.js", "assets/my-cards.js", ...TAIL],
   "assets/bundles/card-view.js": ["assets/icons.js", "assets/cards-core.js", "assets/card-auth.js", "assets/card-view.js", ...TAIL]
 };
-for (const [out, files] of Object.entries(JS)) write(out, bundle(files, minJs));
+for (const [out, files] of Object.entries(JS)) write(out, bundle(files, minJs, "\n;\n"));
 console.log("bundles built");

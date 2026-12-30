@@ -104,7 +104,7 @@
 .journey-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;position:relative}
 .journey-steps li{display:flex;gap:18px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px 20px 18px;margin-left:44px;transition:transform .25s,border-color .25s}
 .journey-steps li:hover{transform:translateX(6px);border-color:var(--line-strong)}
-.j-num{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;font-family:"Playfair Display",serif;font-weight:700;font-size:1.15rem;display:flex;align-items:center;justify-content:center;margin-left:-66px;box-shadow:0 0 0 6px var(--band);animation:numPulse 3s ease-in-out infinite}
+.j-num{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:var(--plum,#2B1B2E);color:#fff;font-family:"Playfair Display",serif;font-weight:700;font-size:1.15rem;display:flex;align-items:center;justify-content:center;margin-left:-66px;box-shadow:0 0 0 6px var(--band);animation:numPulse 3s ease-in-out infinite}
 .journey-steps li:nth-child(2) .j-num{background:var(--rose);animation-delay:.4s}
 .journey-steps li:nth-child(3) .j-num{background:var(--gold);animation-delay:.8s}
 .journey-steps li:nth-child(4) .j-num{background:var(--rose-deep);animation-delay:1.2s}
@@ -115,7 +115,7 @@
 .phone-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
 .phone{width:min(350px,92vw);background:#fff;border:1px solid var(--line-strong);border-radius:34px;box-shadow:0 30px 60px rgba(43,27,46,.14);overflow:hidden;animation:phoneFloat 6s ease-in-out infinite alternate}
 @keyframes phoneFloat{from{transform:translateY(0) rotate(-.6deg)}to{transform:translateY(-12px) rotate(.6deg)}}
-.phone-head{display:flex;gap:12px;align-items:center;background:var(--ink);color:#fff;padding:16px 18px}
+.phone-head{display:flex;gap:12px;align-items:center;background:var(--plum,#2B1B2E);color:#fff;padding:16px 18px}
 .phone-avatar{width:42px;height:42px;border-radius:50%;background:var(--rose);display:flex;align-items:center;justify-content:center;font-family:"Playfair Display",serif;font-weight:700}
 .phone-head strong{display:block;line-height:1.2}
 .phone-head small{color:#D9C6E3}

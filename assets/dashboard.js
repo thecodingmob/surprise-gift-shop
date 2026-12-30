@@ -440,7 +440,7 @@
       : "";
     if (ADMIN_PAGE) {
       root.innerHTML = noticeHtml() + demoNote +
-        '<div class="notice error"><strong>Admin only.</strong> Vendors use the <a href="/dashboard.html">vendor dashboard</a>.</div>' +
+        '<div class="notice error no-toast"><strong>Admin only.</strong> Vendors use the <a href="/dashboard.html">vendor dashboard</a>.</div>' +
         '<div class="form-row" style="align-items:start">' +
         '<form class="form-card" id="login-form"><h2>Admin sign in</h2>' +
         '<div class="field"><label for="login-email">Admin email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
@@ -1627,7 +1627,7 @@
   function renderWrongRole() {
     var adminSession = isAdmin();
     root.innerHTML = noticeHtml() +
-      '<div class="notice error"><strong>' + (adminSession ? "Admin account." : "Vendor account.") + "</strong> " +
+      '<div class="notice error no-toast"><strong>' + (adminSession ? "Admin account." : "Vendor account.") + "</strong> " +
       (adminSession
         ? 'Admin tools live on the dedicated admin page. <a href="/admin">Open the admin page</a>.'
         : 'This page is locked to admins. Your shop tools are on the <a href="/dashboard.html">vendor dashboard</a>.') +

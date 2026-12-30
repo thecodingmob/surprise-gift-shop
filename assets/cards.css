@@ -191,5 +191,5 @@ body.card-auth-open{overflow:hidden}
 .inbox-no-text{color:var(--muted)!important;font-style:italic}
 .inbox-empty{text-align:center;padding:28px 12px;display:grid;gap:5px;justify-items:center;color:var(--muted)}
 .inbox-empty span{font-size:2.6rem}.inbox-empty strong{color:var(--ink)}
-@media(max-width:700px){.cards-visual-head{grid-template-columns:1fr}.cards-hero-art{max-width:260px;order:-1}.visual-tiles{grid-template-columns:repeat(2,1fr)}.inbox-tools{flex-direction:column}.inbox-card-head{flex-wrap:wrap}.replies-inbox{padding:16px}}
+@media(max-width:700px){.cards-visual-head{grid-template-columns:1fr}.cards-hero-art{max-width:210px}.visual-tiles{grid-template-columns:repeat(2,1fr)}.inbox-tools{flex-direction:column}.inbox-card-head{flex-wrap:wrap}.replies-inbox{padding:16px}}
 @media(max-width:560px){.inbox-card-head{display:grid;grid-template-columns:42px minmax(0,1fr)}.inbox-motif{width:42px;height:42px;font-size:1.45rem}.inbox-card-head .btn{grid-column:2;justify-self:start}.inbox-count{white-space:nowrap}}
