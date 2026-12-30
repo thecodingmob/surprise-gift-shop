@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var DEFAULT_WA = "2349159464796";
+  var VENDOR_GREETING = "Hello, I found you on Surprise!!";
   var DEMO_KEY = "surprise_demo_db_v2";
 
   function esc(value) {
@@ -20,11 +21,23 @@
     if (item.photo) return item.photo;
     return "";
   }
-  function waLink(number, message) {
-    var digits = String(number || DEFAULT_WA).replace(/\D/g, "");
+  function normalizeWa(number) {
+    var digits = String(number || "").replace(/\D/g, "");
     if (digits.length === 11 && digits.charAt(0) === "0") digits = "234" + digits.slice(1);
-    if (!digits) digits = DEFAULT_WA;
+    else if (digits.length === 10 && /^[789]/.test(digits)) digits = "234" + digits;
+    // Accept a full international number; anything missing or too short
+    // falls back to the Surprise!! platform line.
+    return digits.length >= 11 && digits.length <= 15 && digits.charAt(0) !== "0" ? digits : "";
+  }
+  function waLink(number, message) {
+    var digits = normalizeWa(number) || DEFAULT_WA;
     return "https://wa.me/" + digits + "?text=" + encodeURIComponent(message);
+  }
+  function vendorWaNumber(vendor) {
+    return normalizeWa(vendor && vendor.whatsapp) || DEFAULT_WA;
+  }
+  function vendorMessage(vendor, body) {
+    return (vendor ? VENDOR_GREETING : "Hello Surprise!!") + " " + body;
   }
   function validPrice(value) {
     if (value === null || value === undefined || value === "") return null;
@@ -312,8 +325,8 @@
   function foundingBadge() { return '<span class="badge-founding">Founding vendor</span>'; }
   function profileUrl(vendor) { return "/vendors/" + encodeURIComponent(vendor.slug || vendor.id); }
   function vendorOrderLink(vendor) {
-    return waLink(vendor.whatsapp, "Hello Surprise!! I want to order from " + vendor.name +
-      ". Please send me prices and delivery details.\nRecipient city/area: ");
+    return waLink(vendorWaNumber(vendor), vendorMessage(vendor, "I want to order from " + vendor.name +
+      ". Please send me prices and delivery details.\nRecipient city/area: "));
   }
 
   // ---- Cards
@@ -324,9 +337,9 @@
       return p ? p.name : null;
     }).filter(Boolean);
     if (!names.length && combo.itemNames) names = combo.itemNames;
-    var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
-    var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
-      (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ";
+    var number = vendorWaNumber(vendor);
+    var msg = vendorMessage(vendor, "I want the " + combo.name + " combo" +
+      (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ");
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' gift combo" loading="lazy">' +
       '<span class="tag">Combo</span></div><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
@@ -337,9 +350,9 @@
   }
   function productCard(data, product) {
     var vendor = vendorById(data, product.vendorId);
-    var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
-    var msg = "Hello Surprise!! I want the " + product.name +
-      (vendor ? " from " + vendor.name : "") + "." + priceLine(product.price) + "\nRecipient city/area: ";
+    var number = vendorWaNumber(vendor);
+    var msg = vendorMessage(vendor, "I want the " + product.name +
+      (vendor ? " from " + vendor.name : "") + "." + priceLine(product.price) + "\nRecipient city/area: ");
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
       '<span class="tag">' + esc(product.category || "Gift item") + '</span></div><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
       (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
@@ -376,9 +389,9 @@
       return p ? p.name : null;
     }).filter(Boolean);
     if (!names.length && combo.itemNames) names = combo.itemNames;
-    var number = vendor && vendor.whatsapp ? vendor.whatsapp : DEFAULT_WA;
-    var msg = "Hello Surprise!! I want the " + combo.name + " combo" +
-      (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ";
+    var number = vendorWaNumber(vendor);
+    var msg = vendorMessage(vendor, "I want the " + combo.name + " combo" +
+      (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ");
     return '<article class="card text-card"><div class="card-body">' +
       '<span class="tag-inline">Combo</span><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
@@ -522,7 +535,9 @@
     homeComboCard: homeComboCard, homeProductCard: homeProductCard,
     emptyState: emptyState, initials: initials, vendorStats: vendorStats, vendorBio: vendorBio,
     coverName: coverName, avatarHtml: avatarHtml, coverHtml: coverHtml, foundingBadge: foundingBadge,
-    profileUrl: profileUrl, vendorOrderLink: vendorOrderLink, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
+    profileUrl: profileUrl, vendorOrderLink: vendorOrderLink,
+    vendorWaNumber: vendorWaNumber, vendorMessage: vendorMessage,
+    VENDOR_GREETING: VENDOR_GREETING, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
   };
 
   document.addEventListener("DOMContentLoaded", renderChrome);

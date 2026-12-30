@@ -20,7 +20,7 @@
   function renderCombos(data) {
     var S = window.Surprise;
     var vendor = (data.vendors || []).filter(function (v) { return v.slug === "licia-stores"; })[0] || (data.vendors || [])[0] || null;
-    var number = vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA;
+    var number = S.vendorWaNumber(vendor);
     var grid = document.getElementById("xmas-combo-grid");
     if (!grid) return;
     grid.innerHTML = COMBOS.map(function (combo) {
@@ -28,13 +28,13 @@
       var names = items.map(function (p) { return p.name; });
       var hero = items[0] || {};
       var total = S.itemsPrice(items);
-      var msg = "Hello Surprise!! I want the " + combo.name + " Christmas combo" +
+      var msg = S.vendorMessage(vendor, "I want the " + combo.name + " Christmas combo" +
         (vendor ? " from " + vendor.name : "") + " (" + names.join(" + ") + ")." +
         "\nMessage inside: Merry Christmas!" +
         (total === null
           ? "\nPlease send me the price and confirm the delivery date and area."
           : "\nPrice: NGN " + Number(total).toLocaleString("en-NG") + ". Please confirm the delivery date and area.") +
-        "\nRecipient city/area: ";
+        "\nRecipient city/area: ");
       return '<article class="card xmas-card"><div class="photo"><img src="' + S.esc(S.imgSrc(hero)) + '" alt="' + S.esc(combo.name) + ' Christmas gift combo" loading="lazy">' +
         '<span class="tag">Christmas</span></div><div class="card-body"><h3>' + S.esc(combo.name) + "</h3>" +
         "<p>" + S.esc(combo.desc) + "</p>" +

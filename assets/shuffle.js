@@ -148,12 +148,12 @@
     }
     function updateOrder() {
       var vendor = vendorOf(currentItems);
-      var msg = "Hello Surprise!! I shuffled a " + currentType.label + " surprise" +
+      var msg = S.vendorMessage(vendor, "I shuffled a " + currentType.label + " surprise" +
         (vendor ? " from " + vendor.name : "") + " called \"" + currentName + "\": " +
         currentItems.map(function (p) { return p.name; }).join(" + ") +
-        "." + S.priceLine(S.itemsPrice(currentItems)) + "\nRecipient city/area: ";
+        "." + S.priceLine(S.itemsPrice(currentItems)) + "\nRecipient city/area: ");
       if (priceEl) priceEl.textContent = S.itemsPriceLabel(currentItems);
-      orderBtn.href = S.waLink(vendor && vendor.whatsapp ? vendor.whatsapp : S.DEFAULT_WA, msg);
+      orderBtn.href = S.waLink(S.vendorWaNumber(vendor), msg);
       vendorEl.innerHTML = vendor
         ? 'by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '"><strong>' + S.esc(vendor.name) + "</strong></a> · " + currentItems.length + " items"
         : currentItems.length + " items";
