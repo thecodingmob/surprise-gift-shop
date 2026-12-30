@@ -8,11 +8,11 @@ button .s-icon,a .s-icon{flex:0 0 auto;min-width:0}
 .site-header .menu-btn svg,.site-header .nav-more-btn svg,.site-header .theme-btn svg{width:20px;height:20px;max-width:20px;max-height:20px}
 .btn .s-icon,.chip .s-icon,.type-chip .s-icon{margin-right:.45em}
 .btn:has(.s-icon),.chip:has(.s-icon){display:inline-flex;align-items:center;justify-content:center;gap:0}
-h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:var(--rose,#C4577A);margin-right:.4em}
+h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:var(--accent-text,#A83E63);margin-right:.4em}
 .chip-icon{display:inline-flex;align-items:center}
 .chip-icon .s-icon{width:1.05em;height:1.05em}
 .card-motif .s-icon{width:56%;height:56%}
-.combo-item-art .s-icon{width:44px;height:44px;color:var(--rose,#C4577A)}
+.combo-item-art .s-icon{width:44px;height:44px;color:var(--accent-text,#A83E63)}
 .motif-btn{display:inline-flex;align-items:center;justify-content:center;min-width:52px;min-height:52px}
 .motif-btn .s-icon{width:28px;height:28px;color:currentColor}
 .motif-btn.active .s-icon{color:currentColor}
@@ -21,12 +21,12 @@ h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:va
 .reaction-choices button small{font-size:.72rem;font-weight:700;color:currentColor;line-height:1.1;text-align:center}
 .inbox-motif .s-icon{width:26px;height:26px;color:currentColor}
 .inbox-reaction .s-icon{width:22px;height:22px;color:var(--accent-text);vertical-align:-.35em}
-.inbox-title>span .s-icon,.inbox-empty>span .s-icon{width:34px;height:34px;color:var(--rose-deep,#A83E63)}
+.inbox-title>span .s-icon,.inbox-empty>span .s-icon{width:34px;height:34px;color:var(--accent-text,#A83E63)}
 .dash-avatar .s-icon{width:26px;height:26px;color:#fff}
 .badge .s-icon,.dash-h .s-icon{margin-right:.35em}
 .floaty .s-icon{width:20px;height:20px}
 .envelope .seal .s-icon{width:72px;height:72px;color:currentColor}
-.visual-steps b .s-icon,.cards-quick b .s-icon{width:24px;height:24px;color:var(--rose-deep,#A83E63)}
+.visual-steps b .s-icon,.cards-quick b .s-icon{width:24px;height:24px;color:var(--accent-text,#A83E63)}
 .account-chip .s-icon{margin-right:.4em;color:var(--accent-text)}
 .status-icon{display:inline-flex;vertical-align:-.2em;margin-right:.35em}
 .notice-close .s-icon,.dash-modal-x .s-icon{width:18px;height:18px}
@@ -35,9 +35,9 @@ h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:va
 .btn .trailing-icon .s-icon,.chip .trailing-icon .s-icon{margin-right:0;margin-left:.45em}
 h1 .trailing-icon .s-icon,h2 .trailing-icon .s-icon,h3 .trailing-icon .s-icon,strong .trailing-icon .s-icon{margin-left:.4em;margin-right:0}
 .eyebrow [data-occasion-icon]{display:inline-flex;vertical-align:-.22em;margin-right:.4em}
-label .s-icon{color:var(--rose,#C4577A);margin-right:.4em}
-.privacy-note .s-icon,.preview-label .s-icon{margin-right:.4em;color:var(--rose,#C4577A)}
+label .s-icon{color:var(--accent-text,#A83E63);margin-right:.4em}
+.privacy-note .s-icon,.preview-label .s-icon{margin-right:.4em;color:var(--accent-text,#A83E63)}
 .visual-steps [data-icon],.visual-steps .s-icon,.visual-steps i [data-icon]{background:none;border:0;padding:0;box-shadow:none}
 .visual-steps b{display:inline-flex;align-items:center}
 .visual-steps i{display:inline-flex;align-items:center}
-.visual-steps i .s-icon{width:16px;height:16px;color:var(--rose,#C4577A)}
+.visual-steps i .s-icon{width:16px;height:16px;color:var(--accent-text,#A83E63)}

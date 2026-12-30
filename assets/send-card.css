@@ -12,7 +12,7 @@
 .send-form h2{margin-top:0}
 .word-counter{font-size:.9rem;font-weight:700;color:var(--muted)}
 .word-counter.ok{color:#1E7A3C}
-.word-counter.bad{color:#A83E63}
+.word-counter.bad{color:var(--accent-text)}
 .swatch-row{display:flex;flex-wrap:wrap;gap:10px}
 .swatch{width:52px;height:52px;border-radius:14px;border:3px solid transparent;cursor:pointer;padding:0}
 .swatch.active{border-color:var(--ink);transform:scale(1.06)}

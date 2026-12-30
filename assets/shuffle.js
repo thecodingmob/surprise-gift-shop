@@ -154,6 +154,8 @@
         "." + S.priceLine(S.itemsPrice(currentItems)) + "\nRecipient city/area: ");
       if (priceEl) priceEl.textContent = S.itemsPriceLabel(currentItems);
       orderBtn.href = S.waLink(S.vendorWaNumber(vendor), msg);
+      var stickyOrder = document.getElementById("sticky-order-btn");
+      if (stickyOrder) { stickyOrder.href = orderBtn.href; stickyOrder.target = "_blank"; stickyOrder.rel = "noopener"; }
       vendorEl.innerHTML = vendor
         ? 'by <a href="/vendors/' + encodeURIComponent(vendor.slug || vendor.id) + '"><strong>' + S.esc(vendor.name) + "</strong></a> · " + currentItems.length + " items"
         : currentItems.length + " items";

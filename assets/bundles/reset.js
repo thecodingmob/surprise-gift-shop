@@ -455,18 +455,21 @@ window.SEED = {
   var NAV_ALL = NAV.concat(NAV_MORE);
   function currentPage() {
     var path = location.pathname.split("/").pop() || "index.html";
-    if (location.pathname.indexOf("/vendors/") === 0) return "vendors.html";
+    if (location.pathname.indexOf("/vendors/") === 0) return "vendor.html";
     if (path === "landing") return "landing.html";
     if (path === "shuffle") return "shuffle.html";
     if (path === "christmas") return "christmas.html";
+    if (["send-card","send-card.html","send-christmas-card","send-christmas-card.html","send-boxing-day-card","send-boxing-day-card.html"].indexOf(path) !== -1) return "send-card.html";
     if (path === "cards") return "cards.html";
-    if (["send-card","send-card.html","send-christmas-card","send-christmas-card.html","send-boxing-day-card","send-boxing-day-card.html"].indexOf(path) !== -1) return "cards.html";
+    if (path === "admin") return "admin.html";
+    if (path === "reset-password") return "reset-password.html";
+    if (path.indexOf("c/") === 0 || path === "card-view.html") return "card-view.html";
     return path;
   }
   function renderChrome() {
     var page = currentPage();
     var links = NAV.map(function (item) {
-      return '<a href="/' + item[0] + '"' + (item[0] === page ? ' class="active"' : "") + ">" + item[1] + "</a>";
+      return '<a href="/' + item[0] + '"' + ((item[0] === page || (page === "vendor.html" && item[0] === "vendors.html") || (page === "send-card.html" && item[0] === "cards.html")) ? ' class="active"' : "") + ">" + item[1] + "</a>";
     }).join("") +
       '<span class="nav-more"><button class="nav-more-btn" type="button" aria-expanded="false" aria-haspopup="true">More' +
       window.SurpriseIcons.icon("chevron-down") + '</button><span class="nav-submenu" role="menu">' +
@@ -488,8 +491,10 @@ window.SEED = {
       });
     }
     var isHomePage = page === "index.html";
-    var isCardPage = page === "cards.html";
-    var isManagePage = page === "dashboard.html" || page === "admin.html" || page === "admin";
+    var isCardPage = ["cards.html", "send-card.html", "card-view.html"].indexOf(page) !== -1;
+    var isManagePage = page === "dashboard.html" || page === "admin.html";
+    var isResetPage = page === "reset-password.html";
+    var isVendorProfile = page === "vendor.html";
     var footer = document.getElementById("site-footer");
     if (footer && isCardPage) {
       footer.innerHTML =
@@ -513,6 +518,16 @@ window.SEED = {
         "<div><h3>Send a surprise</h3><p>See the shop the way a gifter sees it.</p>" +
         '<a class="btn btn-rose btn-small" href="/shuffle.html">Send a surprise</a></div>' +
         "</div>";
+    } else if (footer && isResetPage) {
+      footer.innerHTML =
+        '<div class="wrap footer-grid">' +
+        '<div><a class="logo" href="/index.html" aria-label="Surprise!! home"><img class="logo-img footer-logo" src="/assets/logo-horizontal.svg?v=' + ASSET_V + '" alt="Surprise!!" width="170" height="75" loading="lazy" decoding="async"></a>' +
+        "<p>Back in, then send the surprise.</p></div>" +
+        "<div><h3>Free cards</h3><p>Send a card with one private link.</p>" +
+        '<a class="btn btn-rose btn-small" href="/send-card.html?occasion=new-year">Send a free card</a></div>' +
+        "<div><h3>Your shop</h3><p>Manage products, combos and prices.</p>" +
+        '<a href="/dashboard.html">Vendor dashboard</a><a href="/vendors.html">Browse vendors</a></div>' +
+        "</div>";
     } else if (footer && isHomePage) {
       footer.innerHTML =
         '<div class="wrap footer-grid">' +
@@ -532,24 +547,35 @@ window.SEED = {
         "<div><h3>Explore</h3>" + NAV_ALL.map(function (i) { return '<a href="/' + i[0] + '">' + i[1] + "</a>"; }).join("") + "</div>" +
         "<div><h3>Sell with us</h3><p>Sell surprises in your city. Free founding shop page.</p>" +
         '<a href="/dashboard.html">Vendor dashboard</a><a href="/how-it-works.html">How it works</a></div>' +
-        "<div><h3>Order</h3><p>Price and delivery confirmed before payment.</p>" +
-        '<a class="btn btn-wa btn-small" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>' +
+        "<div><h3>Send a surprise</h3><p>Pick a vendor, combo or shuffle. Price and delivery confirmed before payment.</p>" +
+        '<a class="btn btn-rose btn-small" href="/shuffle.html">Shuffle a surprise</a>' +
+        '<a href="/vendors.html">Browse vendors</a></div>' +
         "</div>";
     }
     var bar = document.getElementById("sticky-bar");
-    if (bar && isManagePage) {
+    if (bar && (isManagePage || isResetPage || isVendorProfile)) {
       bar.innerHTML = "";
       bar.style.display = "none";
+    } else if (bar && page === "send-card.html") {
+      bar.innerHTML = '<div class="inner"><span class="label">' + window.SurpriseIcons.icon("mail") + 'Free card · gift optional</span>' +
+        '<a class="btn btn-ghost" href="/cards.html">All cards</a>' +
+        '<a class="btn btn-rose" href="#create-link-btn">Create free card</a></div>';
     } else if (bar && isCardPage) {
       bar.innerHTML = '<div class="inner"><span class="label">' + window.SurpriseIcons.icon("mail") + 'Free card · ' + window.SurpriseIcons.icon("gift") + 'gift optional</span>' +
-        '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
-    } else if (bar && isHomePage) {
+        '<a class="btn btn-ghost" href="/vendors.html">Browse vendors</a>' +
+        '<a class="btn btn-rose" href="/send-card.html?occasion=new-year">Send a free card</a></div>';
+    } else if (bar && page === "vendors.html") {
+      bar.innerHTML = '<div class="inner"><span class="label">Meet every shop.</span>' +
+        '<a class="btn btn-ghost" href="/shuffle.html">Shuffle a surprise</a>' +
+        '<a class="btn btn-rose" href="/combos.html">Send a surprise</a></div>';
+    } else if (bar && page === "shuffle.html") {
+      bar.innerHTML = '<div class="inner"><span class="label">Your shuffled mix.</span>' +
+        '<a class="btn btn-ghost" href="/vendors.html">Browse vendors</a>' +
+        '<a class="btn btn-wa" id="sticky-order-btn" href="#order-btn">Order this mix</a></div>';
+    } else if (bar) {
       bar.innerHTML = '<div class="inner"><span class="label">Every vendor. One surprise.</span>' +
         '<a class="btn btn-ghost" href="/vendors.html">Browse vendors</a>' +
         '<a class="btn btn-rose" href="/shuffle.html">Send a surprise</a></div>';
-    } else if (bar) {
-      bar.innerHTML = '<div class="inner"><span class="label">Ado live. Nationwide growing.</span>' +
-        '<a class="btn btn-wa" href="' + waLink(DEFAULT_WA, "Hello Surprise!! I want to order a gift combo. Please send me the price and delivery details.\nRecipient city/area: ") + '">Order on WhatsApp</a></div>';
     }
   }
 
@@ -634,8 +660,8 @@ window.SEED = {
       '<span class="stat-item"><span class="num">' + st.products.length + '</span><span class="lbl">Products</span></span>' +
       '<span class="stat-item"><span class="num">' + st.combos.length + '</span><span class="lbl">Combos</span></span>' +
       '<span class="stat-item"><span class="num">' + st.categories.length + '</span><span class="lbl">Categories</span></span></div>' +
-      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="' + profileUrl(vendor) + '">View profile</a>' +
-      '<a class="btn btn-wa btn-small" href="' + vendorOrderLink(vendor) + '">WhatsApp</a></div></div></article>';
+      '<div class="card-foot"><a class="btn btn-rose btn-small" href="' + profileUrl(vendor) + '">View shop</a>' +
+      '<a class="btn btn-ghost btn-small" href="/shuffle.html">Shuffle a surprise</a></div></div></article>';
   }
 
   function initials(name) {
@@ -672,8 +698,8 @@ window.SEED = {
       '<div class="profile-stats">' +
       '<span class="stat-item"><span class="num">' + st.products.length + '</span><span class="lbl">Products</span></span>' +
       '<span class="stat-item"><span class="num">' + st.combos.length + '</span><span class="lbl">Combos</span></span></div>' +
-      '<div class="card-foot"><a class="btn btn-ghost btn-small" href="' + profileUrl(vendor) + '">View profile</a>' +
-      '<a class="btn btn-wa btn-small" href="' + vendorOrderLink(vendor) + '">WhatsApp</a></div></div></article>';
+      '<div class="card-foot"><a class="btn btn-rose btn-small" href="' + profileUrl(vendor) + '">View shop</a>' +
+      '<a class="btn btn-ghost btn-small" href="/shuffle.html">Shuffle a surprise</a></div></div></article>';
   }
 
   function dayNumber() {

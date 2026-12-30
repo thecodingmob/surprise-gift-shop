@@ -170,7 +170,7 @@ html[data-theme="dark"] .xmas-card .price{color:#7FD6A4}
   background:#2B1B2E;color:#FFF7FA;border:1px solid #C9A24B;border-radius:16px;padding:11px 14px;margin:14px 0 4px;
   font-weight:700;box-shadow:0 12px 28px rgba(43,27,46,.28)}
 .selected-summary .s-icon{color:#FFD166;flex:none}
-.selected-summary small{color:#F0A8C0;font-weight:700}
+.selected-summary small{color:#FFD9E4;font-weight:700}
 @media(max-width:560px){.selected-summary{top:68px;font-size:.92rem}}
 /* Motif badge: gold gradient disc, plum icon, visible on every palette */
 .card-motif,.inbox-motif,.envelope .seal{
@@ -187,7 +187,6 @@ html[data-theme="dark"] .privacy-note{background:#2A1D33;color:var(--body);borde
 html[data-theme="dark"] .success-panel{background:#1D3325;border-color:#2E5B3E;color:#D8F0DF}
 html[data-theme="dark"] .success-panel .card-link{color:#7FD6A4}
 html[data-theme="dark"] .word-counter.ok{color:#7FD6A4}
-html[data-theme="dark"] .progress-steps span.done{background:#1D3325;border-color:#2E5B3E;color:#BFE6CC}
 /* Cards action hierarchy: one primary, one row, compact tiles */
 .card-actions{max-width:640px;margin:22px auto 0;display:grid;gap:12px}
 .card-actions .btn{min-height:52px}

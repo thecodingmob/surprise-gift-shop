@@ -29,7 +29,7 @@
 .slot.reveal{animation:popin .55s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes popin{0%{transform:translateY(26px) rotateX(38deg) scale(.92);opacity:0}100%{transform:translateY(0) rotateX(0) scale(1);opacity:1}}
 .slot .slot-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
-.slot .cat{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--rose);font-weight:700}
+.slot .cat{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-text);font-weight:700}
 .slot h3{font-size:1rem;margin:0}
 .slot .lock-btn{margin-top:auto;align-self:flex-start;border:1px solid var(--control-border);background:var(--control-bg);color:var(--control-fg);border-radius:999px;padding:7px 13px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;transition:background .15s,color .15s,transform .15s}
 .slot .lock-btn:hover{background:var(--control-hover-bg);color:var(--control-hover-fg);border-color:var(--accent-text);transform:translateY(-1px)}

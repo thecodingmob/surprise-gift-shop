@@ -445,7 +445,7 @@
         '<form class="form-card" id="login-form"><h2>Admin sign in</h2>' +
         '<div class="field"><label for="login-email">Admin email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
         '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
-        '<button class="btn btn-wa btn-block" type="submit">Sign in as admin</button></form>' +
+        '<button class="btn btn-rose btn-block" type="submit">Sign in as admin</button></form>' +
         '<p class="dashboard-foot-actions"><button class="btn btn-ghost btn-small" type="button" id="forgot-toggle">Forgot password?</button></p>' +
         '<form class="form-card" id="forgot-form" hidden><h2>Reset your password</h2>' +
         '<p class="muted">Enter your account email and we will send you a link to choose a new password.</p>' +
@@ -463,7 +463,7 @@
         '<form class="form-card" id="login-form"><h2>Vendor log in</h2>' +
         '<div class="field"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="email"></div>' +
         '<div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>' +
-        '<button class="btn btn-wa btn-block" type="submit">Log in</button></form>' +
+        '<button class="btn btn-rose btn-block" type="submit">Log in</button></form>' +
         '<p class="dashboard-foot-actions"><button class="btn btn-ghost btn-small" type="button" id="forgot-toggle">Forgot password?</button></p>' +
         '<form class="form-card" id="forgot-form" hidden><h2>Reset your password</h2>' +
         '<p class="muted">Enter your account email and we will send you a link to choose a new password.</p>' +
@@ -1167,7 +1167,7 @@
       footer = (canDelete ? '<button class="btn btn-danger" type="button" data-modal="delete"' + busy + ">Delete</button>" : "") +
         '<span style="flex:1"></span>' +
         '<button class="btn btn-ghost" type="button" data-modal="close"' + busy + ">Cancel</button>" +
-        '<button class="btn btn-wa" type="submit"' + busy + ">" + esc(saveLabel) + "</button>";
+        '<button class="btn btn-rose" type="submit"' + busy + ">" + esc(saveLabel) + "</button>";
     }
     return '<div class="dash-modal-overlay" id="dash-modal-overlay">' +
       '<form class="dash-modal" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="dash-modal-title">' +
@@ -1631,7 +1631,7 @@
       (adminSession
         ? 'Admin tools live on the dedicated admin page. <a href="/admin">Open the admin page</a>.'
         : 'This page is locked to admins. Your shop tools are on the <a href="/dashboard.html">vendor dashboard</a>.') +
-      '</div><p class="dashboard-foot-actions"><a class="btn btn-wa" href="' + (adminSession ? "/admin" : "/dashboard.html") + '">' +
+      '</div><p class="dashboard-foot-actions"><a class="btn btn-rose" href="' + (adminSession ? "/admin" : "/dashboard.html") + '">' +
       (adminSession ? "Open admin page" : "Open vendor dashboard") + '</a> ' +
       '<button class="btn btn-ghost" id="logout-btn" type="button">Log out</button></p>';
     document.getElementById("logout-btn").addEventListener("click", logout);

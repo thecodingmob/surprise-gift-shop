@@ -179,18 +179,32 @@
     });
   }
   function updateProgress() {
-    var set = function (id, done) { var el = $(id); if (el) el.classList.toggle("done", !!done); };
-    set("prog-who", $("recipient-name").value.trim());
-    set("prog-feel", state.tone);
-    set("prog-memory", $("memory-line").value.trim());
-    set("prog-words", wordCount($("custom-message").value) >= 30);
-    set("prog-send", state.createdUrl);
+    var whoDone = !!$("recipient-name").value.trim();
+    var memoryDone = !!$("memory-line").value.trim();
+    var wordsDone = wordCount($("custom-message").value) >= 30;
+    var sent = !!state.createdUrl;
+    // One coherent sequence: rose = done, gold ring = current step,
+    // dashed = optional. Feeling/words are pre-filled, so they only
+    // turn done once Who is complete instead of glowing green alone.
+    var states = {
+      "prog-who": whoDone ? "done" : "current",
+      "prog-feel": whoDone ? "done" : "",
+      "prog-memory": memoryDone ? "done" : "optional",
+      "prog-words": whoDone && wordsDone ? "done" : "",
+      "prog-send": sent ? "done" : (whoDone ? "current" : "")
+    };
+    Object.keys(states).forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.classList.remove("done", "current", "optional");
+      if (states[id]) el.classList.add(states[id]);
+      if (states[id] === "current") el.setAttribute("aria-current", "step");
+      else el.removeAttribute("aria-current");
+    });
     var left = 180 - $("memory-line").value.length;
     $("memory-counter").textContent = $("memory-line").value.trim()
       ? "Beautiful. That line makes this card unmistakably " + (isGroup() ? "your group's" : "theirs") + ". " + left + " characters left."
       : "One specific detail beats ten generic lines.";
   }
-
   function renderOccasions() {
     var host = $("occasion-chips-send");
     if (host) {
