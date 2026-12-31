@@ -76,7 +76,6 @@ const CSS = {
   "assets/bundles/site.css": ["assets/site.css", "assets/icons.css", "assets/ux.css"],
   "assets/bundles/shuffle.css": ["assets/site.css", "assets/icons.css", "assets/shuffle.css", "assets/ux.css"],
   "assets/bundles/landing.css": ["assets/site.css", "assets/icons.css", "assets/landing.css", "assets/ux.css"],
-  "assets/bundles/christmas.css": ["assets/site.css", "assets/icons.css", "assets/christmas.css", "assets/ux.css"],
   "assets/bundles/cards.css": ["assets/site.css", "assets/icons.css", "assets/shuffle.css", "assets/cards.css", "assets/ux.css"],
   "assets/bundles/send-card.css": ["assets/site.css", "assets/icons.css", "assets/shuffle.css", "assets/cards.css", "assets/send-card.css", "assets/ux.css"],
   "assets/bundles/card-view.css": ["assets/site.css", "assets/icons.css", "assets/cards.css", "assets/send-card.css", "assets/ux.css"]
@@ -88,7 +87,6 @@ const TAIL = ["assets/update-check.js", "assets/ux.js"];
 const JS = {
   "assets/bundles/shop.js": ["assets/icons.js", "data/seed.js", "assets/app.js", ...TAIL],
   "assets/bundles/shuffle.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/shuffle.js", ...TAIL],
-  "assets/bundles/christmas.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/christmas.js", ...TAIL],
   "assets/bundles/landing.js": ["assets/icons.js", "assets/app.js", "assets/landing.js", ...TAIL],
   "assets/bundles/dashboard.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/dashboard.js", ...TAIL],
   "assets/bundles/reset.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/reset-password.js", ...TAIL],

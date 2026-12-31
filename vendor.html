@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261231b">
+<meta name="surprise-version" content="20261231c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Vendor profile — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261231b">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261231b">
-<link rel="canonical" href="https://usesurprise.cv/vendors.html">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261231c">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261231c">
+<link rel="canonical" href="https://usesurprise.cv/vendors">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
 <meta property="og:title" content="Vendor profile — Surprise!!">
@@ -24,10 +25,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap"></noscript>
-<script>try{var t=localStorage.getItem("surprise_theme");if(t)document.documentElement.dataset.theme=t;else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark"}catch(e){}</script>
-<link rel="stylesheet" href="/assets/bundles/site.css?v=20261231b">
-<link rel="preload" as="fetch" href="/api/data" crossorigin>
-<script defer src="/assets/bundles/shop.js?v=20261231b"></script>
+<link rel="stylesheet" href="/assets/bundles/site.css?v=20261231c">
+<link rel="preload" as="fetch" href="/api/data">
+<script defer src="/assets/bundles/shop.js?v=20261231c"></script>
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -44,13 +44,28 @@ document.addEventListener("DOMContentLoaded", function () {
   var S = window.Surprise;
   var params = new URLSearchParams(location.search);
   var slug = params.get("slug") || location.pathname.split("/").filter(Boolean).pop() || "";
+  try { slug = decodeURIComponent(slug); } catch (e) {}
   var preserve = { tab: (location.hash || "").replace("#", ""), q: "", cat: "All" };
   function renderVendor(data) {
-    var vendor = data.vendors.filter(function (v) { return v.slug === slug || String(v.id) === slug; })[0];
+    var vendor = S.vendorBySlug(data, slug);
     var el = document.getElementById("vendor-page");
     if (!vendor) {
-      el.innerHTML = '<p class="eyebrow">Vendor profile</p><h1>Profile not found</h1><p class="lead">This vendor profile does not exist yet, or the vendor is still awaiting approval.</p><p><a class="btn btn-ghost" href="/vendors.html">Browse vendor profiles</a></p>';
+      // A failed/slow catalogue fetch falls back to seed data with
+      // only the founding vendor, which used to read as "Profile
+      // not found" on the vendor's own phone. Retry fresh once,
+      // then offer a plain retry instead of a dead end.
+      if (!window.__vendorRetried) {
+        window.__vendorRetried = true;
+        el.innerHTML = '<p class="eyebrow">Vendor profile</p><h1>Opening this shop…</h1><p class="lead">Slow connection. Trying again now.</p>';
+        S.clearPublicDataCache();
+        S.loadData({ fresh: true }).then(renderVendor);
+        return;
+      }
+      el.innerHTML = '<p class="eyebrow">Vendor profile</p><h1>We could not open this shop yet</h1><p class="lead">Your connection may have dropped while loading. Tap retry, or browse all vendor profiles.</p><p><a class="btn btn-rose" href="' + location.pathname + '?fresh=1">Retry opening this shop</a> <a class="btn btn-ghost" href="/vendors.html">Browse vendor profiles</a></p>';
       return;
+    }
+    if (vendor.slug && slug !== vendor.slug && history.replaceState) {
+      history.replaceState(null, "", "/vendors/" + vendor.slug + location.hash);
     }
     document.title = vendor.name + " (@" + (vendor.slug || vendor.id) + ") — Surprise!!";
     var st = S.vendorStats(data, vendor);

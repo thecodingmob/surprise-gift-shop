@@ -1,5 +1,5 @@
 // Surprise!! unified free-card sender for every occasion.
-// Shuffle a ready-made Christmas card or write a custom one, add
+// Shuffle a ready-made card or write a custom one, add
 // names, create a private /c/<slug> with a free sender account
 // link the recipient opens to see only the card.
 (function () {
@@ -12,14 +12,12 @@
   var draft = null;
   try { draft = JSON.parse(localStorage.getItem("surprise_card_draft") || sessionStorage.getItem("surprise_card_draft") || "null"); } catch (e) {}
   if (draft && draft.savedAt && Date.now() - draft.savedAt > 7 * 24 * 60 * 60 * 1000) draft = null;
-  var OCCASION_ID = L.occasionById(params.get("occasion") ||
+  var OCCASION_ID = L.occasionForCreation(params.get("occasion") ||
     (document.body && document.body.getAttribute("data-occasion")) ||
     (draft && draft.occasion) || "new-year").id;
-  var OCCASION = L.occasionById(OCCASION_ID);
+  var OCCASION = L.occasionForCreation(OCCASION_ID);
   var MOTIF_SETS = {
     "new-year": ["fireworks", "sparkles", "star", "gift", "heart", "ribbon"],
-    "boxing-day": ["gift", "ribbon", "heart", "sparkles", "star", "mail"],
-    "christmas": ["tree", "snow", "gift", "sparkles", "star", "candle"],
     "birthday": ["cake", "balloon", "gift", "sparkles", "flower", "star"],
     "anniversary": ["hearts", "heart", "flower", "sparkles", "ribbon", "mail"],
     "congratulations": ["trophy", "star", "sparkles", "gift", "balloon", "heart"],
@@ -32,7 +30,7 @@
     tone: L.toneById((draft && draft.tone) || params.get("tone") || "warm").id,
     mode: "shuffle", // suggestions, always editable; or "custom"
     card: null, flipped: false, edited: false,
-    customPalette: OCCASION_ID === "boxing-day" ? 6 : OCCASION_ID === "christmas" ? 0 : 1, customMotif: MOTIFS[0],
+    customPalette: 1, customMotif: MOTIFS[0],
     createdUrl: "", draftReady: false
   };
 
@@ -217,7 +215,7 @@
       Array.prototype.forEach.call(host.querySelectorAll("[data-occasion]"), function (btn) {
         btn.addEventListener("click", function () {
           OCCASION_ID = btn.getAttribute("data-occasion");
-          OCCASION = L.occasionById(OCCASION_ID);
+          OCCASION = L.occasionForCreation(OCCASION_ID);
           MOTIFS = MOTIF_SETS[OCCASION_ID] || MOTIF_SETS["just-because"];
           state.customMotif = MOTIFS[0];
           try {
@@ -270,7 +268,6 @@
     modeBtn.classList.remove("chip-picked"); void modeBtn.offsetWidth; modeBtn.classList.add("chip-picked");
     if (mode === "custom" && !state.edited) {
       var wish = OCCASION.label === "Just Because" ? "Thinking of you" : "Happy " + OCCASION.label;
-      if (OCCASION_ID === "christmas") wish = "Merry Christmas";
       if (OCCASION_ID === "thank-you") wish = "Thank you";
       $("custom-headline").value = wish + (isGroup() ? ", family" : ", with all my heart");
       $("custom-message").value = isGroup()
@@ -418,7 +415,7 @@
   function snow() {
     var canvas = $("send-snow");
     var conn = navigator.connection || {};
-    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "") || ["christmas","boxing-day","new-year"].indexOf(OCCASION_ID) === -1) return;
+    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "") || ["new-year"].indexOf(OCCASION_ID) === -1) return;
     var ctx = canvas.getContext("2d");
     var flakes = [];
     function size() {

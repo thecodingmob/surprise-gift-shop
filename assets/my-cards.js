@@ -219,7 +219,7 @@
     }
     list.innerHTML = note + cards.map(function (c, i) {
       return '<div class="my-card-row"><div><strong>' + esc(c.headline) + '</strong>' +
-        '<div class="my-card-meta">' + esc(L ? L.occasionById(c.occasion).label : "Christmas") +
+        '<div class="my-card-meta">' + esc(L ? L.occasionById(c.occasion).label : "Surprise") +
         (L && L.isWhatsAppGroup(c.group) ? " · WhatsApp group · " + esc(L.groupById(c.group).label) : "") +
         " · For " + esc(c.recipientName) + " · " + esc(L.formatCardDate(c.createdAt)) +
         " · " + c.views + (c.views === 1 ? " open" : " opens") +
@@ -253,7 +253,7 @@
           recipientName: c.recipientName, senderName: c.senderName,
           palette: paletteFor(c.palette), motif: c.motif, createdAt: c.createdAt,
           memoryLabel: L && L.isWhatsAppGroup(c.group) ? "A memory this group shares" : "A memory only we know",
-          occasionLabel: (L ? L.occasionById(c.occasion).label : "Christmas") + " card"
+          occasionLabel: (L ? L.occasionById(c.occasion).label : "Surprise") + " card"
         });
       });
     });

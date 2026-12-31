@@ -4,6 +4,41 @@
    "source": "/vendors/featured-vendor-test",
    "destination": "/vendors/licia-stores",
    "permanent": true
+  },
+  {
+   "source": "/christmas",
+   "destination": "/send-card?occasion=new-year",
+   "permanent": false
+  },
+  {
+   "source": "/christmas.html",
+   "destination": "/send-card?occasion=new-year",
+   "permanent": false
+  },
+  {
+   "source": "/send-christmas-card",
+   "destination": "/send-card?occasion=new-year",
+   "permanent": false
+  },
+  {
+   "source": "/send-christmas-card.html",
+   "destination": "/send-card?occasion=new-year",
+   "permanent": false
+  },
+  {
+   "source": "/send-boxing-day-card",
+   "destination": "/send-card?occasion=new-year",
+   "permanent": false
+  },
+  {
+   "source": "/send-boxing-day-card.html",
+   "destination": "/send-card?occasion=new-year",
+   "permanent": false
+  },
+  {
+   "source": "/boxing-day",
+   "destination": "/send-card?occasion=new-year",
+   "permanent": false
   }
  ],
  "rewrites": [
@@ -20,24 +55,12 @@
    "destination": "/send-card.html"
   },
   {
-   "source": "/send-christmas-card",
-   "destination": "/send-christmas-card.html"
-  },
-  {
-   "source": "/send-boxing-day-card",
-   "destination": "/send-boxing-day-card.html"
-  },
-  {
    "source": "/c/:slug",
    "destination": "/card-view.html?slug=:slug"
   },
   {
    "source": "/cards",
    "destination": "/cards.html"
-  },
-  {
-   "source": "/christmas",
-   "destination": "/christmas.html"
   },
   {
    "source": "/admin",
@@ -136,15 +159,6 @@
    ]
   },
   {
-   "source": "/christmas",
-   "headers": [
-    {
-     "key": "Cache-Control",
-     "value": "no-store, must-revalidate"
-    }
-   ]
-  },
-  {
    "source": "/admin",
    "headers": [
     {
@@ -155,15 +169,6 @@
   },
   {
    "source": "/c/:slug",
-   "headers": [
-    {
-     "key": "Cache-Control",
-     "value": "no-store, must-revalidate"
-    }
-   ]
-  },
-  {
-   "source": "/send-christmas-card",
    "headers": [
     {
      "key": "Cache-Control",
@@ -222,15 +227,6 @@
     {
      "key": "Cache-Control",
      "value": "public, max-age=3600, stale-while-revalidate=86400"
-    }
-   ]
-  },
-  {
-   "source": "/send-boxing-day-card",
-   "headers": [
-    {
-     "key": "Cache-Control",
-     "value": "no-store, must-revalidate"
     }
    ]
   },

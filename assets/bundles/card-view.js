@@ -184,8 +184,6 @@
 
   var OCCASIONS = [
     { id: "new-year", label: "New Year", icon: "fireworks", featured: true },
-    { id: "boxing-day", label: "Boxing Day", icon: "gift" },
-    { id: "christmas", label: "Christmas", icon: "tree" },
     { id: "birthday", label: "Birthday", icon: "cake" },
     { id: "anniversary", label: "Anniversary", icon: "hearts" },
     { id: "congratulations", label: "Congratulations", icon: "trophy" },
@@ -380,7 +378,15 @@
   }
   
 
+  var LEGACY_OCCASIONS = [
+    { id: "christmas", label: "Christmas", icon: "tree", legacy: true },
+    { id: "boxing-day", label: "Boxing Day", icon: "gift", legacy: true }
+  ];
   function occasionById(id) {
+    return OCCASIONS.filter(function (o) { return o.id === id; })[0] ||
+      LEGACY_OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
+  }
+  function occasionForCreation(id) {
     return OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
   }
   function groupById(id) {
@@ -500,7 +506,7 @@
       ctx.lineWidth=6;ctx.strokeStyle="#C9A24B";ctx.stroke();
       if(motifImg){try{ctx.drawImage(motifImg,486,96,108,108);}catch(e){}}
       ctx.font="700 27px 'DM Sans',sans-serif";ctx.fillStyle=p.soft;
-      ctx.fillText(String(card.occasionLabel||"Christmas card").toUpperCase(),540,282);
+      ctx.fillText(String(card.occasionLabel||"Surprise card").toUpperCase(),540,282);
       ctx.font="600 68px Fraunces,Georgia,serif";ctx.fillStyle=p.ink;
       var hy=wrapCanvasText(ctx,card.headline||"",540,365,900,78);
       ctx.font="italic 500 42px Newsreader,Georgia,serif";ctx.fillStyle=p.soft;
@@ -553,7 +559,7 @@
   var logic = {
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, TONES: TONES, CARDS: CARDS,
     PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
-    occasionById: occasionById, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
+    occasionById: occasionById, occasionForCreation: occasionForCreation, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
     poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, ensureOccasion: ensureOccasion, resetDrawBags: resetDrawBags, toneById: toneById, toneScore: toneScore,
     formatCardDate: formatCardDate, downloadKeepsake: downloadKeepsake, savedCards: savedCards,
     saveCardLocally: saveCardLocally, removeSavedCard: removeSavedCard
@@ -569,7 +575,7 @@
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var params = new URLSearchParams(location.search);
     var state = {
-      occasion: occasionById(params.get("occasion") || "new-year").id,
+      occasion: occasionForCreation(params.get("occasion") || "new-year").id,
       group: groupById(params.get("group") || "friends").id,
       tone: toneById(params.get("tone") || "warm").id,
       card: null, flipped: false, lockDesign: false, data: null, shuffling: false, edited: false
@@ -797,7 +803,7 @@
       var canvas = $("cards-snow");
       if (!canvas) return;
       var conn = navigator.connection || {};
-      var show = state.occasion === "christmas" && !reduced && !conn.saveData &&
+      var show = state.occasion === "new-year" && !reduced && !conn.saveData &&
         !/2g/.test(conn.effectiveType || "");
       canvas.style.display = show ? "block" : "none";
       if (snowTimer) { cancelAnimationFrame(snowTimer); snowTimer = null; }
@@ -1365,7 +1371,7 @@
   }
   function isGroupCard(card) { return !!(L && card && L.isWhatsAppGroup(card.group)); }
   function occasionLabel(card) {
-    return L ? L.occasionById(card && card.occasion).label : "Christmas";
+    return L ? L.occasionById(card && card.occasion).label : "Surprise";
   }
 
   function showStatus(html) {
@@ -1378,7 +1384,7 @@
     currentCard = card;
     var palette = paletteFor(card.palette);
     if (L && L.applyPalette) L.applyPalette($("view-card-flip"), palette);
-    $("view-card-motif").innerHTML = window.SurpriseIcons.motifIcon(card.motif || (card.occasion === "boxing-day" ? "gift" : "tree"));
+    $("view-card-motif").innerHTML = window.SurpriseIcons.motifIcon(card.motif || (card.occasion === "boxing-day" ? "gift" : card.occasion === "christmas" ? "tree" : "gift"));
     $("view-card-occasion").textContent = occasionLabel(card) + " card" + (card.tone && L ? " · " + L.toneById(card.tone).label : "") + " · for " + groupLabel(card.group);
     $("view-card-headline").textContent = card.headline;
     $("view-card-to").textContent = card.recipientName ? "For " + card.recipientName : "For you";
@@ -1829,27 +1835,8 @@ function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function icon(n){return window.SurpriseIcons?window.SurpriseIcons.icon(n):""}
 
-/* Theme: persisted, system-aware, wipe from toggle */
-function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("surprise_theme",t)}catch(e){}
- $$(".theme-btn").forEach(function(b){b.innerHTML=icon(t==="dark"?"sun":"moon");b.setAttribute("aria-label",t==="dark"?"Use light theme":"Use dark theme");b.dataset.tooltip=t==="dark"?"Light theme":"Dark theme"})}
-function initTheme(){
- var saved=null;try{saved=localStorage.getItem("surprise_theme")}catch(e){}
- var t=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
- document.documentElement.dataset.theme=t;
- var nav=$(".nav");if(!nav||$(".theme-btn"))return;
- var b=document.createElement("button");b.type="button";b.className="theme-btn";
- var menu=$("#menu-btn");nav.insertBefore(b,menu||null);
- applyTheme(t);
- b.addEventListener("click",function(e){
-  var next=document.documentElement.dataset.theme==="dark"?"light":"dark";
-  document.documentElement.style.setProperty("--theme-x",e.clientX+"px");
-  document.documentElement.style.setProperty("--theme-y",e.clientY+"px");
-  if(document.startViewTransition&&!reduced){document.documentElement.classList.add("theme-wiping");
-   document.startViewTransition(function(){applyTheme(next)}).finished.finally(function(){document.documentElement.classList.remove("theme-wiping")});
-  }else applyTheme(next);
-  pulse(b);
- });
-}
+/* Light only: clear any stored dark preference from older visits. */
+try{localStorage.removeItem("surprise_theme");document.documentElement.removeAttribute("data-theme")}catch(e){}
 
 /* Safe-triangle More menu */
 function initNav(){
@@ -2026,11 +2013,11 @@ function initMenuIcon(){
  sync();
 }
 
-function boot(){initTheme();initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
+function boot(){initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
  var pending=false;
  var mo=new MutationObserver(function(){
   if(pending)return;pending=true;
-  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initTheme();initNav();initMenuIcon()});
+  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initNav();initMenuIcon()});
  });
  mo.observe(document.body,{childList:true,subtree:true});
 }

@@ -741,9 +741,9 @@
       state.cardStats = {
         demoSample: true, totalCards: 128, totalViews: 342, uniqueSenders: 57,
         recent: [
-          { slug: "demoCard01", group: "friends", headline: "Merry Christmas, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "love", reactionReply: "This made my day", reactionName: "Chiamaka", reactedAt: new Date().toISOString(), replies: [{id:"demo-r1",reaction:"love",reply:"This made my day",name:"Chiamaka",reactedAt:new Date().toISOString()}], createdAt: new Date().toISOString() },
-          { slug: "demoCard02", group: "family", headline: "Merry Christmas to the heart of home", recipientName: "Mama", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
-          { slug: "demoCard03", group: "lovers", headline: "All I want this Christmas is you", recipientName: "Emeka", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
+          { slug: "demoCard01", group: "friends", headline: "Happy New Year, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "love", reactionReply: "This made my day", reactionName: "Chiamaka", reactedAt: new Date().toISOString(), replies: [{id:"demo-r1",reaction:"love",reply:"This made my day",name:"Chiamaka",reactedAt:new Date().toISOString()}], createdAt: new Date().toISOString() },
+          { slug: "demoCard02", group: "family", headline: "Happy New Year to the heart of home", recipientName: "Mama", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
+          { slug: "demoCard03", group: "lovers", headline: "All I want this New Year is you", recipientName: "Emeka", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
         ]
       };
       render();
@@ -806,7 +806,7 @@
         '<div class="dash-row-main"><strong>' + esc(r.headline || r.senderName || "Sender") + "</strong>" +
         '<span class="dash-meta">From ' + esc(r.senderName || "Sender") + (r.recipientName ? " for " + esc(r.recipientName) : "") + "</span>" +
         '<span class="dash-meta">' + esc(r.senderEmail || "") + "</span>" +
-        '<span class="dash-chips"><span class="badge">' + esc(r.occasion === "boxing-day" ? "Boxing Day" : "Christmas") + "</span>" + '<span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
+        '<span class="dash-chips"><span class="badge">' + esc(occasionLabels[r.occasion] || r.occasion || "Card") + "</span>" + '<span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
         '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
         '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span>" +
         '<span class="badge">' + (r.openedAt ? "Opened " + esc(fmtDate(r.openedAt)) : "Not opened") + "</span>" +

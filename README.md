@@ -29,11 +29,9 @@ Live: https://usesurprise.cv (also https://surprise-gift-shop-six.vercel.app)
   Licia Stores lives at `/vendors/licia-stores` with all 44 product photos,
   44 products and 10 combos (old `/vendors/featured-vendor-test` redirects there)
 - `how-it-works.html` — ordering, delivery, payment, FAQ
-- `christmas.html` (`/christmas`) — Christmas Surprise Week campaign page
 - `cards.html` (`/cards`) — intentional occasion cards: occasion, group,
   recipient name, feeling (warm/funny/proud/grateful/romantic), one shared
   memory line, editable words, keepsake download, sent/saved cards kept
-- `send-christmas-card.html` (`/send-christmas-card`) — guided card creation:
   who, feeling, memory, editable words, design, exact preview, private
   link `/c/<slug>`; sender account keeps sent cards and opens
 - `card-view.html` (`/c/:slug`) — recipient page: envelope, card, memory

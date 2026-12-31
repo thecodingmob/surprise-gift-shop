@@ -4,8 +4,6 @@
 button .s-icon,a .s-icon{flex:0 0 auto;min-width:0}
 .menu-btn .s-icon{width:20px;height:20px}
 .nav-more-btn .s-icon{width:18px;height:18px}
-.theme-btn .s-icon{width:21px;height:21px}
-.site-header .menu-btn svg,.site-header .nav-more-btn svg,.site-header .theme-btn svg{width:20px;height:20px;max-width:20px;max-height:20px}
 .btn .s-icon,.chip .s-icon,.type-chip .s-icon{margin-right:.45em}
 .btn:has(.s-icon),.chip:has(.s-icon){display:inline-flex;align-items:center;justify-content:center;gap:0}
 h1 .s-icon,h2 .s-icon,h3 .s-icon,.eyebrow .s-icon,.picker-label .s-icon{color:var(--accent-text,#A83E63);margin-right:.4em}

@@ -29,7 +29,7 @@
   }
   function isGroupCard(card) { return !!(L && card && L.isWhatsAppGroup(card.group)); }
   function occasionLabel(card) {
-    return L ? L.occasionById(card && card.occasion).label : "Christmas";
+    return L ? L.occasionById(card && card.occasion).label : "Surprise";
   }
 
   function showStatus(html) {
@@ -42,7 +42,7 @@
     currentCard = card;
     var palette = paletteFor(card.palette);
     if (L && L.applyPalette) L.applyPalette($("view-card-flip"), palette);
-    $("view-card-motif").innerHTML = window.SurpriseIcons.motifIcon(card.motif || (card.occasion === "boxing-day" ? "gift" : "tree"));
+    $("view-card-motif").innerHTML = window.SurpriseIcons.motifIcon(card.motif || (card.occasion === "boxing-day" ? "gift" : card.occasion === "christmas" ? "tree" : "gift"));
     $("view-card-occasion").textContent = occasionLabel(card) + " card" + (card.tone && L ? " · " + L.toneById(card.tone).label : "") + " · for " + groupLabel(card.group);
     $("view-card-headline").textContent = card.headline;
     $("view-card-to").textContent = card.recipientName ? "For " + card.recipientName : "For you";

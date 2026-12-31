@@ -26,8 +26,6 @@ body{transition:background .35s var(--ease),color .35s var(--ease)}
 .nav-more.open .nav-submenu{opacity:1;visibility:visible;transform:none}
 .nav-submenu a{display:flex!important;align-items:center;gap:9px;padding:10px 12px!important;border:0!important;border-radius:12px}
 .nav-submenu a:hover{background:var(--band)}
-.theme-btn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--control-border);background:var(--control-bg);color:var(--control-fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.theme-btn .s-icon{width:21px;height:21px}
 .menu-btn{display:none;align-items:center;gap:7px;min-height:44px;border-radius:999px;flex:0 0 auto;width:auto;max-width:150px;padding:8px 14px;font-size:.95rem}
 @media(max-width:900px){.menu-btn{display:inline-flex}.nav-links{transform-origin:top center}.nav-links.open{animation:ux-menu-in .22s var(--ease)}}
 @keyframes ux-menu-in{from{opacity:0;transform:translateY(-8px) scale(.99)}to{opacity:1;transform:none}}
@@ -108,12 +106,7 @@ input:invalid.ux-touched,textarea:invalid.ux-touched{border-color:#B3261E}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}
 .ux-shared{view-transition-name:ux-shared}
 
-/* Dark theme */
-html[data-theme="dark"]{--shadow:0 18px 45px rgba(0,0,0,.45)}
-html[data-theme="dark"] .hero-art{background:linear-gradient(150deg,#2A1D33,var(--band) 55%,#3A2E18)}
-html[data-theme="dark"] .footer-logo,html[data-theme="dark"] .header-logo{filter:drop-shadow(0 0 1px rgba(255,255,255,.65))}
-html[data-theme="dark"] .notice.info{background:var(--band)}
-html[data-theme="dark"] .avatar{border-color:var(--bg)}
+
 ::view-transition-old(root){animation:none}
 ::view-transition-new(root){clip-path:circle(0 at var(--theme-x,90%) var(--theme-y,40px));animation:ux-theme-wipe .55s var(--ease) forwards}
 html:not(.theme-wiping)::view-transition-new(root){clip-path:none;animation-duration:.32s}
@@ -124,7 +117,7 @@ html:not(.theme-wiping)::view-transition-new(root){clip-path:none;animation-dura
  .ux-reveal{opacity:1;transform:none}.ux-carousel>*{transform:none;opacity:1}
 }
 
-/* Audit repair 2026-12-30: menu sheet, dark surfaces, icon caps */
+
 @media(max-width:900px){
  .nav-links.open{left:12px;right:12px;top:calc(100% + 8px);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:8px 16px 14px;max-height:calc(100dvh - 170px);overflow-y:auto;background:var(--bg);z-index:90}
  .nav-links .nav-submenu{display:none;position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;padding:0 0 6px 14px;min-width:0;background:transparent}
@@ -135,17 +128,10 @@ html:not(.theme-wiping)::view-transition-new(root){clip-path:none;animation-dura
 .s-icon{max-width:64px;max-height:64px}
 .card-motif .s-icon{max-width:56px;max-height:56px}
 .envelope .seal .s-icon{max-width:72px;max-height:72px}
-html[data-theme="dark"] .blob{opacity:.28}
-html[data-theme="dark"] .blob.b1{background:#5A2C44}html[data-theme="dark"] .blob.b2{background:#4A3A16}html[data-theme="dark"] .blob.b3{background:#33203F}
-html[data-theme="dark"] .notice{background:#2A1D33;color:var(--body)}
-html[data-theme="dark"] .notice.error{background:#3A1D1D;color:#F3C6C6}
-html[data-theme="dark"] .notice.success{background:#1D3325;color:#BFE6CC}
-html[data-theme="dark"] .xmas-hero{background:linear-gradient(180deg,#171019 0%,#211627 70%,#14301F 100%)}
 
 .slot .lock-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;width:100%;align-self:stretch;text-align:center;white-space:nowrap}
-html[data-theme="dark"] .xmas-card .price{color:#7FD6A4}
 
-/* Card UX repair: obvious selection, motif contrast, dark edit panel, action hierarchy */
+
 .type-chip,.chip,.inbox-filters button,.memory-examples button,.mode-card,.motif-btn,.swatch{position:relative}
 .type-chip,.chip,.inbox-filters button,.memory-examples button{-webkit-tap-highlight-color:transparent}
 .type-chip:active,.chip:active,.inbox-filters button:active,.memory-examples button:active,.mode-card:active,.motif-btn:active,.swatch:active{transform:scale(.96)}
@@ -180,13 +166,8 @@ html[data-theme="dark"] .xmas-card .price{color:#7FD6A4}
 .card-motif .s-icon svg{width:46px;height:46px;stroke-width:2.1}
 .envelope .seal{display:inline-grid;place-items:center;width:92px;height:92px;border-radius:50%}
 .envelope .seal .s-icon svg{width:52px;height:52px;stroke-width:2}
-html[data-theme="dark"] .inbox-motif{background:linear-gradient(145deg,#FFF3C4,#FFD166 55%,#F6A8C0);color:#2B1B2E}
-/* Edit/message panels: dark surface in dark mode, labels always readable */
+
 .field input:focus,.field textarea:focus,.field select:focus{outline:3px solid var(--focus-ring);outline-offset:1px;border-color:var(--accent-text)}
-html[data-theme="dark"] .privacy-note{background:#2A1D33;color:var(--body);border-color:var(--line-strong)}
-html[data-theme="dark"] .success-panel{background:#1D3325;border-color:#2E5B3E;color:#D8F0DF}
-html[data-theme="dark"] .success-panel .card-link{color:#7FD6A4}
-html[data-theme="dark"] .word-counter.ok{color:#7FD6A4}
 /* Cards action hierarchy: one primary, one row, compact tiles */
 .card-actions{max-width:640px;margin:22px auto 0;display:grid;gap:12px}
 .card-actions .btn{min-height:52px}

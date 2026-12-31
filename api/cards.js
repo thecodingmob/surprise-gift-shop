@@ -15,7 +15,9 @@ const GROUPS = ["friends","bestie","lovers","tech-bro","family","parents","sibli
 const LEGACY_GROUPS = ["friends", "lovers", "tech-bro", "family", "others"];
 const TONES = ["warm", "funny", "proud", "grateful", "romantic"];
 const PALETTES = ["green", "plum", "rose", "cream", "olive", "wine", "boxing-teal", "boxing-coral"];
-const OCCASIONS = ["new-year","boxing-day","christmas","birthday","anniversary","congratulations","thank-you","just-because"];
+// Creation occasions only. Retired seasonal cards (christmas,
+// boxing-day) already stored still read back unchanged via GET.
+const OCCASIONS = ["new-year","birthday","anniversary","congratulations","thank-you","just-because"];
 // Motifs and reactions are stored as icon IDs. Legacy emoji values
 // from older cards are mapped to IDs on read and on write (unicode
 // escapes, so no literal emoji remains in source).
@@ -67,7 +69,7 @@ function makeSlug() {
 
 function validateCreate(body, user) {
   body = body || {};
-  const occasion = cleanText(body.occasion || "christmas", 30).toLowerCase();
+  const occasion = cleanText(body.occasion || "new-year", 30).toLowerCase();
   if (OCCASIONS.indexOf(occasion) === -1) return { error: "Pick an occasion for your free card." };
   const group = cleanText(body.group, 30).toLowerCase();
   if (GROUPS.indexOf(group) === -1) return { error: "Pick who the card is for from the list, for example Friends, Family, Uncles, Tech Group or School Class Group." };
@@ -623,7 +625,7 @@ async function stats(req, res) {
     totalViews,
     uniqueSenders: Object.keys(emails).length,
     recent: rows.slice(0, 50).map((r) => Object.assign({
-      slug: r.slug, occasion: r.occasion || "christmas", group: decodeGroup(r), headline: r.headline || "", senderName: r.sender_name || "",
+      slug: r.slug, occasion: r.occasion || "new-year", group: decodeGroup(r), headline: r.headline || "", senderName: r.sender_name || "",
       senderEmail: r.sender_email || "", recipientName: r.recipient_name || "",
       isCustom: r.is_custom === true, createdAt: r.created_at || null
     }, decodeTracking(r)))

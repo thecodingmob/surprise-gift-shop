@@ -159,8 +159,21 @@
       var demo = demoDb();
       return publicData(demo && demo.vendors ? demo : window.SEED);
     }
-    return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default" })
-      .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
+    // Poor connections must not leave a vendor page on "Loading"
+    // forever: time each attempt out and retry once before fallback.
+    function attempt(n) {
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+      return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default",
+        signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { if (timer) clearTimeout(timer); if (!r.ok) throw new Error("data"); return r.json(); })
+        .catch(function (err) {
+          if (timer) clearTimeout(timer);
+          if (n < 1) return attempt(n + 1);
+          throw err;
+        });
+    }
+    return attempt(0)
       .then(function (live) {
         window.SURPRISE_CONFIGURED = !!(live && live.configured);
         if (live && live.configured && live.vendors && live.vendors.length &&
@@ -214,8 +227,7 @@
     if (location.pathname.indexOf("/vendors/") === 0) return "vendor.html";
     if (path === "landing") return "landing.html";
     if (path === "shuffle") return "shuffle.html";
-    if (path === "christmas") return "christmas.html";
-    if (["send-card","send-card.html","send-christmas-card","send-christmas-card.html","send-boxing-day-card","send-boxing-day-card.html"].indexOf(path) !== -1) return "send-card.html";
+    if (["send-card","send-card.html"].indexOf(path) !== -1) return "send-card.html";
     if (path === "cards") return "cards.html";
     if (path === "admin") return "admin.html";
     if (path === "reset-password") return "reset-password.html";
@@ -331,7 +343,7 @@
         '<a class="btn btn-ghost" href="/vendors.html">Browse vendors</a>' +
         '<a class="btn btn-wa" id="sticky-order-btn" href="#order-btn">Order this mix</a></div>';
     } else if (bar) {
-      // Home, combos, shop, landing, how-it-works, Christmas: browsing
+      // Home, combos, shop, landing, how-it-works: browsing
       // pages get browsing CTAs. WhatsApp order buttons live only on a
       // specific combo, item or vendor.
       bar.innerHTML = '<div class="inner"><span class="label">Every vendor. One surprise.</span>' +
@@ -376,6 +388,21 @@
   }
   function foundingBadge() { return '<span class="badge-founding">Founding vendor</span>'; }
   function profileUrl(vendor) { return "/vendors/" + encodeURIComponent(vendor.slug || vendor.id); }
+  // Shared links get mistyped around apostrophes (Fave's -> faves /
+  // fave-s). Match slugs ignoring apostrophes and repeated dashes so
+  // a slightly wrong link still opens the right shop.
+  function normalizeSlug(value) {
+    return String(value || "").toLowerCase().replace(/['’]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  }
+  function slugKey(value) {
+    return normalizeSlug(value).replace(/-s-/g, "-").replace(/^([a-z]+)s-/, "$1-");
+  }
+  function vendorBySlug(data, slug) {
+    var wanted = slugKey(slug);
+    return (data.vendors || []).filter(function (v) {
+      return v.slug === slug || String(v.id) === slug || slugKey(v.slug) === wanted;
+    })[0] || null;
+  }
   function vendorOrderLink(vendor) {
     return waLink(vendorWaNumber(vendor), vendorMessage(vendor, "I want to order from " + vendor.name +
       ". Please send me prices and delivery details.\nRecipient city/area: "));
@@ -587,7 +614,7 @@
     homeComboCard: homeComboCard, homeProductCard: homeProductCard,
     emptyState: emptyState, initials: initials, vendorStats: vendorStats, vendorBio: vendorBio,
     coverName: coverName, avatarHtml: avatarHtml, coverHtml: coverHtml, foundingBadge: foundingBadge,
-    profileUrl: profileUrl, vendorOrderLink: vendorOrderLink,
+    profileUrl: profileUrl, vendorBySlug: vendorBySlug, normalizeSlug: normalizeSlug, vendorOrderLink: vendorOrderLink,
     vendorWaNumber: vendorWaNumber, vendorMessage: vendorMessage,
     VENDOR_GREETING: VENDOR_GREETING, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
   };

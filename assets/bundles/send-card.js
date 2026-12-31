@@ -321,8 +321,19 @@
       var demo = demoDb();
       return publicData(demo && demo.vendors ? demo : window.SEED);
     }
-    return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default" })
-      .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
+    function attempt(n) {
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+      return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default",
+        signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { if (timer) clearTimeout(timer); if (!r.ok) throw new Error("data"); return r.json(); })
+        .catch(function (err) {
+          if (timer) clearTimeout(timer);
+          if (n < 1) return attempt(n + 1);
+          throw err;
+        });
+    }
+    return attempt(0)
       .then(function (live) {
         window.SURPRISE_CONFIGURED = !!(live && live.configured);
         if (live && live.configured && live.vendors && live.vendors.length &&
@@ -375,8 +386,7 @@
     if (location.pathname.indexOf("/vendors/") === 0) return "vendor.html";
     if (path === "landing") return "landing.html";
     if (path === "shuffle") return "shuffle.html";
-    if (path === "christmas") return "christmas.html";
-    if (["send-card","send-card.html","send-christmas-card","send-christmas-card.html","send-boxing-day-card","send-boxing-day-card.html"].indexOf(path) !== -1) return "send-card.html";
+    if (["send-card","send-card.html"].indexOf(path) !== -1) return "send-card.html";
     if (path === "cards") return "cards.html";
     if (path === "admin") return "admin.html";
     if (path === "reset-password") return "reset-password.html";
@@ -530,6 +540,18 @@
   }
   function foundingBadge() { return '<span class="badge-founding">Founding vendor</span>'; }
   function profileUrl(vendor) { return "/vendors/" + encodeURIComponent(vendor.slug || vendor.id); }
+  function normalizeSlug(value) {
+    return String(value || "").toLowerCase().replace(/['’]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  }
+  function slugKey(value) {
+    return normalizeSlug(value).replace(/-s-/g, "-").replace(/^([a-z]+)s-/, "$1-");
+  }
+  function vendorBySlug(data, slug) {
+    var wanted = slugKey(slug);
+    return (data.vendors || []).filter(function (v) {
+      return v.slug === slug || String(v.id) === slug || slugKey(v.slug) === wanted;
+    })[0] || null;
+  }
   function vendorOrderLink(vendor) {
     return waLink(vendorWaNumber(vendor), vendorMessage(vendor, "I want to order from " + vendor.name +
       ". Please send me prices and delivery details.\nRecipient city/area: "));
@@ -730,7 +752,7 @@
     homeComboCard: homeComboCard, homeProductCard: homeProductCard,
     emptyState: emptyState, initials: initials, vendorStats: vendorStats, vendorBio: vendorBio,
     coverName: coverName, avatarHtml: avatarHtml, coverHtml: coverHtml, foundingBadge: foundingBadge,
-    profileUrl: profileUrl, vendorOrderLink: vendorOrderLink,
+    profileUrl: profileUrl, vendorBySlug: vendorBySlug, normalizeSlug: normalizeSlug, vendorOrderLink: vendorOrderLink,
     vendorWaNumber: vendorWaNumber, vendorMessage: vendorMessage,
     VENDOR_GREETING: VENDOR_GREETING, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
   };
@@ -745,8 +767,6 @@
 
   var OCCASIONS = [
     { id: "new-year", label: "New Year", icon: "fireworks", featured: true },
-    { id: "boxing-day", label: "Boxing Day", icon: "gift" },
-    { id: "christmas", label: "Christmas", icon: "tree" },
     { id: "birthday", label: "Birthday", icon: "cake" },
     { id: "anniversary", label: "Anniversary", icon: "hearts" },
     { id: "congratulations", label: "Congratulations", icon: "trophy" },
@@ -941,7 +961,15 @@
   }
   
 
+  var LEGACY_OCCASIONS = [
+    { id: "christmas", label: "Christmas", icon: "tree", legacy: true },
+    { id: "boxing-day", label: "Boxing Day", icon: "gift", legacy: true }
+  ];
   function occasionById(id) {
+    return OCCASIONS.filter(function (o) { return o.id === id; })[0] ||
+      LEGACY_OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
+  }
+  function occasionForCreation(id) {
     return OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
   }
   function groupById(id) {
@@ -1061,7 +1089,7 @@
       ctx.lineWidth=6;ctx.strokeStyle="#C9A24B";ctx.stroke();
       if(motifImg){try{ctx.drawImage(motifImg,486,96,108,108);}catch(e){}}
       ctx.font="700 27px 'DM Sans',sans-serif";ctx.fillStyle=p.soft;
-      ctx.fillText(String(card.occasionLabel||"Christmas card").toUpperCase(),540,282);
+      ctx.fillText(String(card.occasionLabel||"Surprise card").toUpperCase(),540,282);
       ctx.font="600 68px Fraunces,Georgia,serif";ctx.fillStyle=p.ink;
       var hy=wrapCanvasText(ctx,card.headline||"",540,365,900,78);
       ctx.font="italic 500 42px Newsreader,Georgia,serif";ctx.fillStyle=p.soft;
@@ -1114,7 +1142,7 @@
   var logic = {
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, TONES: TONES, CARDS: CARDS,
     PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
-    occasionById: occasionById, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
+    occasionById: occasionById, occasionForCreation: occasionForCreation, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
     poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, ensureOccasion: ensureOccasion, resetDrawBags: resetDrawBags, toneById: toneById, toneScore: toneScore,
     formatCardDate: formatCardDate, downloadKeepsake: downloadKeepsake, savedCards: savedCards,
     saveCardLocally: saveCardLocally, removeSavedCard: removeSavedCard
@@ -1130,7 +1158,7 @@
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var params = new URLSearchParams(location.search);
     var state = {
-      occasion: occasionById(params.get("occasion") || "new-year").id,
+      occasion: occasionForCreation(params.get("occasion") || "new-year").id,
       group: groupById(params.get("group") || "friends").id,
       tone: toneById(params.get("tone") || "warm").id,
       card: null, flipped: false, lockDesign: false, data: null, shuffling: false, edited: false
@@ -1358,7 +1386,7 @@
       var canvas = $("cards-snow");
       if (!canvas) return;
       var conn = navigator.connection || {};
-      var show = state.occasion === "christmas" && !reduced && !conn.saveData &&
+      var show = state.occasion === "new-year" && !reduced && !conn.saveData &&
         !/2g/.test(conn.effectiveType || "");
       canvas.style.display = show ? "block" : "none";
       if (snowTimer) { cancelAnimationFrame(snowTimer); snowTimer = null; }
@@ -1908,14 +1936,12 @@
   var draft = null;
   try { draft = JSON.parse(localStorage.getItem("surprise_card_draft") || sessionStorage.getItem("surprise_card_draft") || "null"); } catch (e) {}
   if (draft && draft.savedAt && Date.now() - draft.savedAt > 7 * 24 * 60 * 60 * 1000) draft = null;
-  var OCCASION_ID = L.occasionById(params.get("occasion") ||
+  var OCCASION_ID = L.occasionForCreation(params.get("occasion") ||
     (document.body && document.body.getAttribute("data-occasion")) ||
     (draft && draft.occasion) || "new-year").id;
-  var OCCASION = L.occasionById(OCCASION_ID);
+  var OCCASION = L.occasionForCreation(OCCASION_ID);
   var MOTIF_SETS = {
     "new-year": ["fireworks", "sparkles", "star", "gift", "heart", "ribbon"],
-    "boxing-day": ["gift", "ribbon", "heart", "sparkles", "star", "mail"],
-    "christmas": ["tree", "snow", "gift", "sparkles", "star", "candle"],
     "birthday": ["cake", "balloon", "gift", "sparkles", "flower", "star"],
     "anniversary": ["hearts", "heart", "flower", "sparkles", "ribbon", "mail"],
     "congratulations": ["trophy", "star", "sparkles", "gift", "balloon", "heart"],
@@ -1928,7 +1954,7 @@
     tone: L.toneById((draft && draft.tone) || params.get("tone") || "warm").id,
     mode: "shuffle", // suggestions, always editable; or "custom"
     card: null, flipped: false, edited: false,
-    customPalette: OCCASION_ID === "boxing-day" ? 6 : OCCASION_ID === "christmas" ? 0 : 1, customMotif: MOTIFS[0],
+    customPalette: 1, customMotif: MOTIFS[0],
     createdUrl: "", draftReady: false
   };
 
@@ -2110,7 +2136,7 @@
       Array.prototype.forEach.call(host.querySelectorAll("[data-occasion]"), function (btn) {
         btn.addEventListener("click", function () {
           OCCASION_ID = btn.getAttribute("data-occasion");
-          OCCASION = L.occasionById(OCCASION_ID);
+          OCCASION = L.occasionForCreation(OCCASION_ID);
           MOTIFS = MOTIF_SETS[OCCASION_ID] || MOTIF_SETS["just-because"];
           state.customMotif = MOTIFS[0];
           try {
@@ -2163,7 +2189,6 @@
     modeBtn.classList.remove("chip-picked"); void modeBtn.offsetWidth; modeBtn.classList.add("chip-picked");
     if (mode === "custom" && !state.edited) {
       var wish = OCCASION.label === "Just Because" ? "Thinking of you" : "Happy " + OCCASION.label;
-      if (OCCASION_ID === "christmas") wish = "Merry Christmas";
       if (OCCASION_ID === "thank-you") wish = "Thank you";
       $("custom-headline").value = wish + (isGroup() ? ", family" : ", with all my heart");
       $("custom-message").value = isGroup()
@@ -2309,7 +2334,7 @@
   function snow() {
     var canvas = $("send-snow");
     var conn = navigator.connection || {};
-    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "") || ["christmas","boxing-day","new-year"].indexOf(OCCASION_ID) === -1) return;
+    if (!canvas || reduced || conn.saveData || /2g/.test(conn.effectiveType || "") || ["new-year"].indexOf(OCCASION_ID) === -1) return;
     var ctx = canvas.getContext("2d");
     var flakes = [];
     function size() {
@@ -2652,7 +2677,7 @@
     }
     list.innerHTML = note + cards.map(function (c, i) {
       return '<div class="my-card-row"><div><strong>' + esc(c.headline) + '</strong>' +
-        '<div class="my-card-meta">' + esc(L ? L.occasionById(c.occasion).label : "Christmas") +
+        '<div class="my-card-meta">' + esc(L ? L.occasionById(c.occasion).label : "Surprise") +
         (L && L.isWhatsAppGroup(c.group) ? " · WhatsApp group · " + esc(L.groupById(c.group).label) : "") +
         " · For " + esc(c.recipientName) + " · " + esc(L.formatCardDate(c.createdAt)) +
         " · " + c.views + (c.views === 1 ? " open" : " opens") +
@@ -2686,7 +2711,7 @@
           recipientName: c.recipientName, senderName: c.senderName,
           palette: paletteFor(c.palette), motif: c.motif, createdAt: c.createdAt,
           memoryLabel: L && L.isWhatsAppGroup(c.group) ? "A memory this group shares" : "A memory only we know",
-          occasionLabel: (L ? L.occasionById(c.occasion).label : "Christmas") + " card"
+          occasionLabel: (L ? L.occasionById(c.occasion).label : "Surprise") + " card"
         });
       });
     });
@@ -2919,27 +2944,8 @@ function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function icon(n){return window.SurpriseIcons?window.SurpriseIcons.icon(n):""}
 
-/* Theme: persisted, system-aware, wipe from toggle */
-function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("surprise_theme",t)}catch(e){}
- $$(".theme-btn").forEach(function(b){b.innerHTML=icon(t==="dark"?"sun":"moon");b.setAttribute("aria-label",t==="dark"?"Use light theme":"Use dark theme");b.dataset.tooltip=t==="dark"?"Light theme":"Dark theme"})}
-function initTheme(){
- var saved=null;try{saved=localStorage.getItem("surprise_theme")}catch(e){}
- var t=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
- document.documentElement.dataset.theme=t;
- var nav=$(".nav");if(!nav||$(".theme-btn"))return;
- var b=document.createElement("button");b.type="button";b.className="theme-btn";
- var menu=$("#menu-btn");nav.insertBefore(b,menu||null);
- applyTheme(t);
- b.addEventListener("click",function(e){
-  var next=document.documentElement.dataset.theme==="dark"?"light":"dark";
-  document.documentElement.style.setProperty("--theme-x",e.clientX+"px");
-  document.documentElement.style.setProperty("--theme-y",e.clientY+"px");
-  if(document.startViewTransition&&!reduced){document.documentElement.classList.add("theme-wiping");
-   document.startViewTransition(function(){applyTheme(next)}).finished.finally(function(){document.documentElement.classList.remove("theme-wiping")});
-  }else applyTheme(next);
-  pulse(b);
- });
-}
+/* Light only: clear any stored dark preference from older visits. */
+try{localStorage.removeItem("surprise_theme");document.documentElement.removeAttribute("data-theme")}catch(e){}
 
 /* Safe-triangle More menu */
 function initNav(){
@@ -3116,11 +3122,11 @@ function initMenuIcon(){
  sync();
 }
 
-function boot(){initTheme();initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
+function boot(){initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
  var pending=false;
  var mo=new MutationObserver(function(){
   if(pending)return;pending=true;
-  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initTheme();initNav();initMenuIcon()});
+  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initNav();initMenuIcon()});
  });
  mo.observe(document.body,{childList:true,subtree:true});
 }

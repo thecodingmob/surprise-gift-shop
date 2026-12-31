@@ -411,8 +411,19 @@ window.SEED = {
       var demo = demoDb();
       return publicData(demo && demo.vendors ? demo : window.SEED);
     }
-    return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default" })
-      .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
+    function attempt(n) {
+      var ctrl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+      return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default",
+        signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { if (timer) clearTimeout(timer); if (!r.ok) throw new Error("data"); return r.json(); })
+        .catch(function (err) {
+          if (timer) clearTimeout(timer);
+          if (n < 1) return attempt(n + 1);
+          throw err;
+        });
+    }
+    return attempt(0)
       .then(function (live) {
         window.SURPRISE_CONFIGURED = !!(live && live.configured);
         if (live && live.configured && live.vendors && live.vendors.length &&
@@ -465,8 +476,7 @@ window.SEED = {
     if (location.pathname.indexOf("/vendors/") === 0) return "vendor.html";
     if (path === "landing") return "landing.html";
     if (path === "shuffle") return "shuffle.html";
-    if (path === "christmas") return "christmas.html";
-    if (["send-card","send-card.html","send-christmas-card","send-christmas-card.html","send-boxing-day-card","send-boxing-day-card.html"].indexOf(path) !== -1) return "send-card.html";
+    if (["send-card","send-card.html"].indexOf(path) !== -1) return "send-card.html";
     if (path === "cards") return "cards.html";
     if (path === "admin") return "admin.html";
     if (path === "reset-password") return "reset-password.html";
@@ -620,6 +630,18 @@ window.SEED = {
   }
   function foundingBadge() { return '<span class="badge-founding">Founding vendor</span>'; }
   function profileUrl(vendor) { return "/vendors/" + encodeURIComponent(vendor.slug || vendor.id); }
+  function normalizeSlug(value) {
+    return String(value || "").toLowerCase().replace(/['’]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  }
+  function slugKey(value) {
+    return normalizeSlug(value).replace(/-s-/g, "-").replace(/^([a-z]+)s-/, "$1-");
+  }
+  function vendorBySlug(data, slug) {
+    var wanted = slugKey(slug);
+    return (data.vendors || []).filter(function (v) {
+      return v.slug === slug || String(v.id) === slug || slugKey(v.slug) === wanted;
+    })[0] || null;
+  }
   function vendorOrderLink(vendor) {
     return waLink(vendorWaNumber(vendor), vendorMessage(vendor, "I want to order from " + vendor.name +
       ". Please send me prices and delivery details.\nRecipient city/area: "));
@@ -820,7 +842,7 @@ window.SEED = {
     homeComboCard: homeComboCard, homeProductCard: homeProductCard,
     emptyState: emptyState, initials: initials, vendorStats: vendorStats, vendorBio: vendorBio,
     coverName: coverName, avatarHtml: avatarHtml, coverHtml: coverHtml, foundingBadge: foundingBadge,
-    profileUrl: profileUrl, vendorOrderLink: vendorOrderLink,
+    profileUrl: profileUrl, vendorBySlug: vendorBySlug, normalizeSlug: normalizeSlug, vendorOrderLink: vendorOrderLink,
     vendorWaNumber: vendorWaNumber, vendorMessage: vendorMessage,
     VENDOR_GREETING: VENDOR_GREETING, DEFAULT_WA: DEFAULT_WA, DEMO_KEY: DEMO_KEY
   };
@@ -1548,9 +1570,9 @@ window.SEED = {
       state.cardStats = {
         demoSample: true, totalCards: 128, totalViews: 342, uniqueSenders: 57,
         recent: [
-          { slug: "demoCard01", group: "friends", headline: "Merry Christmas, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "love", reactionReply: "This made my day", reactionName: "Chiamaka", reactedAt: new Date().toISOString(), replies: [{id:"demo-r1",reaction:"love",reply:"This made my day",name:"Chiamaka",reactedAt:new Date().toISOString()}], createdAt: new Date().toISOString() },
-          { slug: "demoCard02", group: "family", headline: "Merry Christmas to the heart of home", recipientName: "Mama", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
-          { slug: "demoCard03", group: "lovers", headline: "All I want this Christmas is you", recipientName: "Emeka", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
+          { slug: "demoCard01", group: "friends", headline: "Happy New Year, my person", recipientName: "Chiamaka", senderName: "Adaeze", senderEmail: "adaeze@example.com", isCustom: true, views: 6, openedAt: new Date().toISOString(), reaction: "love", reactionReply: "This made my day", reactionName: "Chiamaka", reactedAt: new Date().toISOString(), replies: [{id:"demo-r1",reaction:"love",reply:"This made my day",name:"Chiamaka",reactedAt:new Date().toISOString()}], createdAt: new Date().toISOString() },
+          { slug: "demoCard02", group: "family", headline: "Happy New Year to the heart of home", recipientName: "Mama", senderName: "Tunde", senderEmail: "tunde@example.com", isCustom: false, views: 3, createdAt: new Date().toISOString() },
+          { slug: "demoCard03", group: "lovers", headline: "All I want this New Year is you", recipientName: "Emeka", senderName: "Blessing", senderEmail: "blessing@example.com", isCustom: false, views: 9, createdAt: new Date().toISOString() }
         ]
       };
       render();
@@ -1613,7 +1635,7 @@ window.SEED = {
         '<div class="dash-row-main"><strong>' + esc(r.headline || r.senderName || "Sender") + "</strong>" +
         '<span class="dash-meta">From ' + esc(r.senderName || "Sender") + (r.recipientName ? " for " + esc(r.recipientName) : "") + "</span>" +
         '<span class="dash-meta">' + esc(r.senderEmail || "") + "</span>" +
-        '<span class="dash-chips"><span class="badge">' + esc(r.occasion === "boxing-day" ? "Boxing Day" : "Christmas") + "</span>" + '<span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
+        '<span class="dash-chips"><span class="badge">' + esc(occasionLabels[r.occasion] || r.occasion || "Card") + "</span>" + '<span class="badge">' + esc(groupLabel(r.group)) + "</span>" +
         '<span class="badge">' + (r.isCustom ? "Custom" : "Shuffled") + "</span>" +
         '<span class="dash-meta">' + esc(fmtDate(r.createdAt)) + "</span>" +
         '<span class="badge">' + (r.openedAt ? "Opened " + esc(fmtDate(r.openedAt)) : "Not opened") + "</span>" +
@@ -2571,27 +2593,8 @@ function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function icon(n){return window.SurpriseIcons?window.SurpriseIcons.icon(n):""}
 
-/* Theme: persisted, system-aware, wipe from toggle */
-function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("surprise_theme",t)}catch(e){}
- $$(".theme-btn").forEach(function(b){b.innerHTML=icon(t==="dark"?"sun":"moon");b.setAttribute("aria-label",t==="dark"?"Use light theme":"Use dark theme");b.dataset.tooltip=t==="dark"?"Light theme":"Dark theme"})}
-function initTheme(){
- var saved=null;try{saved=localStorage.getItem("surprise_theme")}catch(e){}
- var t=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
- document.documentElement.dataset.theme=t;
- var nav=$(".nav");if(!nav||$(".theme-btn"))return;
- var b=document.createElement("button");b.type="button";b.className="theme-btn";
- var menu=$("#menu-btn");nav.insertBefore(b,menu||null);
- applyTheme(t);
- b.addEventListener("click",function(e){
-  var next=document.documentElement.dataset.theme==="dark"?"light":"dark";
-  document.documentElement.style.setProperty("--theme-x",e.clientX+"px");
-  document.documentElement.style.setProperty("--theme-y",e.clientY+"px");
-  if(document.startViewTransition&&!reduced){document.documentElement.classList.add("theme-wiping");
-   document.startViewTransition(function(){applyTheme(next)}).finished.finally(function(){document.documentElement.classList.remove("theme-wiping")});
-  }else applyTheme(next);
-  pulse(b);
- });
-}
+/* Light only: clear any stored dark preference from older visits. */
+try{localStorage.removeItem("surprise_theme");document.documentElement.removeAttribute("data-theme")}catch(e){}
 
 /* Safe-triangle More menu */
 function initNav(){
@@ -2768,11 +2771,11 @@ function initMenuIcon(){
  sync();
 }
 
-function boot(){initTheme();initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
+function boot(){initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
  var pending=false;
  var mo=new MutationObserver(function(){
   if(pending)return;pending=true;
-  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initTheme();initNav();initMenuIcon()});
+  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initNav();initMenuIcon()});
  });
  mo.observe(document.body,{childList:true,subtree:true});
 }

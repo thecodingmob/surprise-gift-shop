@@ -3,7 +3,7 @@
   --rose:#C4577A; --rose-deep:#A83E63; --gold:#C9A24B; --line:#ECE3E7; --line-strong:#CBB8C6;
   --selection:#F6DDE6; --plum:#2B1B2E; --radius:16px; --max:1120px;
   /* Paired semantic tokens: every control background travels with its
-     foreground, so dark mode can never pair a pale surface with pale text. */
+     foreground, so a pale surface never pairs with pale text. */
   --surface:#FFFFFF; --surface-raised:#FFFDF8; --surface-muted:#FAF7F5;
   --on-surface:#2B1B2E; --on-surface-muted:#57465C; --accent-text:#A83E63;
   --control-bg:#FFFFFF; --control-fg:#2B1B2E; --control-border:#CBB8C6;
@@ -14,20 +14,6 @@
   --danger-hover-bg:#7A2020; --danger-hover-fg:#FFFFFF;
   --disabled-bg:#EFE7EE; --disabled-fg:#57465C; --disabled-border:#D8C9D5;
   --focus-ring:#8A6D1F;
-}
-html[data-theme="dark"]{
-  color-scheme:dark; --bg:#171019; --band:#211627; --ink:#FFF7FA; --body:#E4D5E6;
-  --muted:#C4ABC9; --line:#3B2A42; --line-strong:#6B4D75; --selection:#5A2C44;
-  --surface:#211627; --surface-raised:#2A1D33; --surface-muted:#24182C;
-  --on-surface:#FFF7FA; --on-surface-muted:#E4D5E6; --accent-text:#F0A8C0;
-  --control-bg:#2A1D33; --control-fg:#FFF7FA; --control-border:#7A5A84;
-  --control-hover-bg:#3A2130; --control-hover-fg:#FFD9E4;
-  --primary-bg:#B54468; --primary-hover-bg:#A83E63; --on-primary:#FFFFFF;
-  --selected-bg:#B54468; --selected-fg:#FFFFFF; --selected-border:#FFD166;
-  --danger-bg:#3A1D1D; --danger-fg:#F3C6C6; --danger-border:#A85A5A;
-  --danger-hover-bg:#7A2020; --danger-hover-fg:#FFFFFF;
-  --disabled-bg:#24182C; --disabled-fg:#C4ABC9; --disabled-border:#55405F;
-  --focus-ring:#FFD166;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -262,13 +248,13 @@ button{font:inherit;cursor:pointer}
 @media (max-width:560px){body{padding-bottom:104px}.form-card{padding:22px 18px}.form-card .btn{width:100%}.row-actions .btn{flex:1 1 auto}}
 
 /* Christmas campaign banner (home) */
-.xmas-banner{background:#1E5B3A;color:#fff}
-.xmas-banner .btn.btn-ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.65)}
-.xmas-banner .btn.btn-ghost:hover{background:#FFFFFF;color:#1E5B3A;border-color:#FFFFFF}
-.xmas-banner-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
-.xmas-banner p{margin:0;font-weight:500}
-.xmas-banner strong{font-family:"Playfair Display",Georgia,serif;font-size:1.05rem}
-@media (max-width:560px){.xmas-banner-inner{justify-content:center;text-align:center}.xmas-banner .btn{flex:0 1 auto}}
+.season-banner{background:#1E5B3A;color:#fff}
+.season-banner .btn.btn-ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.65)}
+.season-banner .btn.btn-ghost:hover{background:#FFFFFF;color:#1E5B3A;border-color:#FFFFFF}
+.season-banner-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+.season-banner p{margin:0;font-weight:500}
+.season-banner strong{font-family:"Playfair Display",Georgia,serif;font-size:1.05rem}
+@media (max-width:560px){.season-banner-inner{justify-content:center;text-align:center}.season-banner .btn{flex:0 1 auto}}
 
 .group-chip-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
 .group-chip-row a.chip{text-decoration:none}

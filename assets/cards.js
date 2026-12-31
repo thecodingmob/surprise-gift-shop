@@ -9,8 +9,6 @@
 
   var OCCASIONS = [
     { id: "new-year", label: "New Year", icon: "fireworks", featured: true },
-    { id: "boxing-day", label: "Boxing Day", icon: "gift" },
-    { id: "christmas", label: "Christmas", icon: "tree" },
     { id: "birthday", label: "Birthday", icon: "cake" },
     { id: "anniversary", label: "Anniversary", icon: "hearts" },
     { id: "congratulations", label: "Congratulations", icon: "trophy" },
@@ -1014,7 +1012,19 @@
   function ensureOccasion() { return Promise.resolve(true); }
   // __CARD_LIBRARY_END__
 
+  // Retired seasonal occasions: old recipient links still display
+  // their real label, but they can no longer be created. Creation
+  // flows must use occasionForCreation(), which lands on the
+  // featured occasion of the current time of year (New Year).
+  var LEGACY_OCCASIONS = [
+    { id: "christmas", label: "Christmas", icon: "tree", legacy: true },
+    { id: "boxing-day", label: "Boxing Day", icon: "gift", legacy: true }
+  ];
   function occasionById(id) {
+    return OCCASIONS.filter(function (o) { return o.id === id; })[0] ||
+      LEGACY_OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
+  }
+  function occasionForCreation(id) {
     return OCCASIONS.filter(function (o) { return o.id === id; })[0] || OCCASIONS[0];
   }
   function groupById(id) {
@@ -1147,7 +1157,7 @@
       ctx.lineWidth=6;ctx.strokeStyle="#C9A24B";ctx.stroke();
       if(motifImg){try{ctx.drawImage(motifImg,486,96,108,108);}catch(e){}}
       ctx.font="700 27px 'DM Sans',sans-serif";ctx.fillStyle=p.soft;
-      ctx.fillText(String(card.occasionLabel||"Christmas card").toUpperCase(),540,282);
+      ctx.fillText(String(card.occasionLabel||"Surprise card").toUpperCase(),540,282);
       ctx.font="600 68px Fraunces,Georgia,serif";ctx.fillStyle=p.ink;
       var hy=wrapCanvasText(ctx,card.headline||"",540,365,900,78);
       ctx.font="italic 500 42px Newsreader,Georgia,serif";ctx.fillStyle=p.soft;
@@ -1201,7 +1211,7 @@
   var logic = {
     OCCASIONS: OCCASIONS, GROUPS: GROUPS, TONES: TONES, CARDS: CARDS,
     PALETTES: PALETTES, PALETTE_NAMES: PALETTE_NAMES, MOTIFS: MOTIFS, applyPalette: applyPalette,
-    occasionById: occasionById, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
+    occasionById: occasionById, occasionForCreation: occasionForCreation, groupById: groupById, isWhatsAppGroup: isWhatsAppGroup,
     poolFor: poolFor, pickCombo: pickCombo, drawCard: drawCard, ensureOccasion: ensureOccasion, resetDrawBags: resetDrawBags, toneById: toneById, toneScore: toneScore,
     formatCardDate: formatCardDate, downloadKeepsake: downloadKeepsake, savedCards: savedCards,
     saveCardLocally: saveCardLocally, removeSavedCard: removeSavedCard
@@ -1220,7 +1230,7 @@
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var params = new URLSearchParams(location.search);
     var state = {
-      occasion: occasionById(params.get("occasion") || "new-year").id,
+      occasion: occasionForCreation(params.get("occasion") || "new-year").id,
       group: groupById(params.get("group") || "friends").id,
       tone: toneById(params.get("tone") || "warm").id,
       card: null, flipped: false, lockDesign: false, data: null, shuffling: false, edited: false
@@ -1449,7 +1459,7 @@
       var canvas = $("cards-snow");
       if (!canvas) return;
       var conn = navigator.connection || {};
-      var show = state.occasion === "christmas" && !reduced && !conn.saveData &&
+      var show = state.occasion === "new-year" && !reduced && !conn.saveData &&
         !/2g/.test(conn.effectiveType || "");
       canvas.style.display = show ? "block" : "none";
       if (snowTimer) { cancelAnimationFrame(snowTimer); snowTimer = null; }

@@ -7,27 +7,8 @@ function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function icon(n){return window.SurpriseIcons?window.SurpriseIcons.icon(n):""}
 
-/* Theme: persisted, system-aware, wipe from toggle */
-function applyTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("surprise_theme",t)}catch(e){}
- $$(".theme-btn").forEach(function(b){b.innerHTML=icon(t==="dark"?"sun":"moon");b.setAttribute("aria-label",t==="dark"?"Use light theme":"Use dark theme");b.dataset.tooltip=t==="dark"?"Light theme":"Dark theme"})}
-function initTheme(){
- var saved=null;try{saved=localStorage.getItem("surprise_theme")}catch(e){}
- var t=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
- document.documentElement.dataset.theme=t;
- var nav=$(".nav");if(!nav||$(".theme-btn"))return;
- var b=document.createElement("button");b.type="button";b.className="theme-btn";
- var menu=$("#menu-btn");nav.insertBefore(b,menu||null);
- applyTheme(t);
- b.addEventListener("click",function(e){
-  var next=document.documentElement.dataset.theme==="dark"?"light":"dark";
-  document.documentElement.style.setProperty("--theme-x",e.clientX+"px");
-  document.documentElement.style.setProperty("--theme-y",e.clientY+"px");
-  if(document.startViewTransition&&!reduced){document.documentElement.classList.add("theme-wiping");
-   document.startViewTransition(function(){applyTheme(next)}).finished.finally(function(){document.documentElement.classList.remove("theme-wiping")});
-  }else applyTheme(next);
-  pulse(b);
- });
-}
+/* Light only: clear any stored dark preference from older visits. */
+try{localStorage.removeItem("surprise_theme");document.documentElement.removeAttribute("data-theme")}catch(e){}
 
 /* Safe-triangle More menu */
 function initNav(){
@@ -204,11 +185,11 @@ function initMenuIcon(){
  sync();
 }
 
-function boot(){initTheme();initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
+function boot(){initNav();initMenuIcon();enhance(document);$$(".notice.success,.notice.error,[role='alert']").forEach(function(n){seenNotices.add(n)});
  var pending=false;
  var mo=new MutationObserver(function(){
   if(pending)return;pending=true;
-  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initTheme();initNav();initMenuIcon()});
+  requestAnimationFrame(function(){pending=false;enhance(document);watchNotices();initNav();initMenuIcon()});
  });
  mo.observe(document.body,{childList:true,subtree:true});
 }
