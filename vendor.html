@@ -2,12 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261231g">
+<meta name="surprise-version" content="20261231h">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
+<script>
+// Start the catalogue fetch immediately, in parallel with CSS/JS,
+// instead of after DOMContentLoaded. Skipped when a fresh cached
+// catalogue (<15s old) will render instantly anyway.
+(function(){try{var c=JSON.parse(localStorage.getItem("surprise_public_data_v1")||"null");
+if(c&&c.at&&Date.now()-c.at<15000)return;}catch(e){}
+window.__surpriseDataEarly=fetch("/api/data",{headers:{Accept:"application/json"}})
+.then(function(r){if(!r.ok)throw new Error("data");return r.json();});})();
+</script>
 <title>Vendor profile — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261231g">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261231g">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261231h">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261231h">
 <link rel="canonical" href="https://usesurprise.cv/vendors">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -25,16 +34,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="/assets/bundles/site.css?v=20261231g">
-<link rel="preload" as="fetch" href="/api/data">
-<script defer src="/assets/bundles/shop.js?v=20261231g"></script>
+<link rel="stylesheet" href="/assets/bundles/site.css?v=20261231h">
+<script defer src="/assets/bundles/shop.js?v=20261231h"></script>
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
 <div class="mini-bar" id="mini-bar" aria-hidden="true"></div>
 <main>
-<section class="section profile-section"><div class="wrap" id="vendor-page">
-<p class="muted">Loading vendor profile…</p>
+<section class="section profile-section"><div class="wrap" id="vendor-page" aria-busy="true">
+<div class="profile-skeleton" aria-label="Loading vendor profile">
+<div class="sk-cover"></div>
+<div class="sk-avatar"></div>
+<div class="sk-line sk-w40"></div>
+<div class="sk-line sk-w70"></div>
+<div class="sk-line sk-w55"></div>
+<div class="sk-cards"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+<p class="muted">Opening this shop…</p>
+</div>
 </div></section>
 </main>
 <footer class="site-footer" id="site-footer"></footer>
@@ -67,6 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (vendor.slug && slug !== vendor.slug && history.replaceState) {
       history.replaceState(null, "", "/vendors/" + vendor.slug + location.hash);
     }
+    el.removeAttribute("aria-busy");
     document.title = vendor.name + " (@" + (vendor.slug || vendor.id) + ") — Surprise!!";
     var st = S.vendorStats(data, vendor);
     var products = st.products, combos = st.combos, cats = ["All"].concat(st.categories);
@@ -103,7 +120,8 @@ document.addEventListener("DOMContentLoaded", function () {
       '<button class="profile-tab" type="button" role="tab" data-tab="about">About</button></nav>' +
       '<div class="profile-panel" id="panel-combos">' +
       (combos.length
-        ? '<div class="grid grid-3">' + combos.map(function (c) { return S.comboCard(data, c); }).join("") + "</div>"
+        ? '<div class="grid grid-3" id="combos-grid">' + combos.slice(0, 6).map(function (c, i) { return S.comboCard(data, c, { priority: i === 0 }); }).join("") + "</div>" +
+          (combos.length > 6 ? '<div id="combos-more" aria-hidden="true"></div>' : "")
         : S.emptyState("No gift combos yet. Browse the products tab or ask on WhatsApp.")) +
       "</div>" +
       '<div class="profile-panel hidden" id="panel-products">' +
@@ -124,7 +142,7 @@ document.addEventListener("DOMContentLoaded", function () {
       "<p>Items without a listed price show Get price on WhatsApp. Nothing is charged until the price and delivery fee are confirmed with you.</p>" +
       "<h3>Founding vendor</h3>" +
       "<p>" + S.esc(vendor.name) + " is a founding vendor on Surprise!!, one of the first shops helping us test and grow the platform.</p>" +
-      '<p style="margin-top:18px"><a class="btn btn-wa profile-order" href="' + orderLink + '" aria-label="Order from ' + S.esc(vendor.name) + ' on WhatsApp">Order on WhatsApp</a></p>" +
+      '<p style="margin-top:18px"><a class="btn btn-wa profile-order" href="' + orderLink + '" aria-label="Order from ' + S.esc(vendor.name) + ' on WhatsApp">Order on WhatsApp</a></p>' +
       "</div></div>";
 
     // Sticky mini profile bar
@@ -139,6 +157,28 @@ document.addEventListener("DOMContentLoaded", function () {
         mini.classList.toggle("show", show);
         mini.setAttribute("aria-hidden", show ? "false" : "true");
       }, { rootMargin: "-70px 0px 0px 0px" }).observe(head);
+    }
+
+    // Remaining combos append when the sentinel nears the viewport
+    // (or shortly after idle), so first paint builds only 6 cards.
+    if (combos.length > 6) {
+      var appended = false;
+      var appendRest = function () {
+        if (appended) return; appended = true;
+        var gridEl = document.getElementById("combos-grid");
+        if (gridEl) gridEl.insertAdjacentHTML("beforeend",
+          combos.slice(6).map(function (c) { return S.comboCard(data, c); }).join(""));
+        var sentinel = document.getElementById("combos-more");
+        if (sentinel) sentinel.remove();
+      };
+      var sentinelEl = document.getElementById("combos-more");
+      if ("IntersectionObserver" in window && sentinelEl) {
+        new IntersectionObserver(function (entries, obs) {
+          if (entries[0].isIntersecting) { obs.disconnect(); appendRest(); }
+        }, { rootMargin: "600px 0px" }).observe(sentinelEl);
+      }
+      if ("requestIdleCallback" in window) requestIdleCallback(appendRest, { timeout: 2500 });
+      else setTimeout(appendRest, 2500);
     }
 
     // Share / copy
@@ -175,14 +215,24 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
     var startTab = preserve.tab || (location.hash || "").replace("#", "");
-    showTab(["combos", "products", "about"].indexOf(startTab) !== -1 ? startTab : (combos.length ? "combos" : "products"));
+    var initialTab = ["combos", "products", "about"].indexOf(startTab) !== -1 ? startTab : (combos.length ? "combos" : "products");
 
-    // Products search + filters
+    // Products search + filters. Rendering up to 62 product cards is
+    // deferred until the Products tab is first opened (or idle time),
+    // so it never blocks the profile/combos first paint.
     var active = cats.indexOf(preserve.cat) !== -1 ? preserve.cat : "All";
     var filters = document.getElementById("vendor-filters");
     var grid = document.getElementById("vendor-products");
     var search = document.getElementById("vendor-search");
     if (preserve.q) search.value = preserve.q;
+    var productsReady = false;
+    function ensureProducts() {
+      if (productsReady) return; productsReady = true;
+      renderProducts();
+    }
+    tabs.forEach(function (t) {
+      if (t.getAttribute("data-tab") === "products") t.addEventListener("click", ensureProducts);
+    });
     function renderProducts() {
       filters.innerHTML = cats.map(function (c) {
         return '<button type="button" class="chip' + (c === active ? " active" : "") + '" data-cat="' + S.esc(c) + '">' + S.esc(c) + "</button>";
@@ -198,8 +248,11 @@ document.addEventListener("DOMContentLoaded", function () {
       grid.innerHTML = items.map(function (p) { return S.productCard(data, p); }).join("") ||
         S.emptyState("No items match your search yet.");
     }
-    search.addEventListener("input", function () { preserve.q = search.value; renderProducts(); });
-    renderProducts();
+    search.addEventListener("input", function () { preserve.q = search.value; ensureProducts(); renderProducts(); });
+    showTab(initialTab);
+    if (initialTab === "products") ensureProducts();
+    else if ("requestIdleCallback" in window) requestIdleCallback(ensureProducts, { timeout: 3000 });
+    else setTimeout(ensureProducts, 3000);
   }
   S.loadData({ onUpdate: function (data) {
     var activeTab = document.querySelector(".profile-tab.active");

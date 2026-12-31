@@ -323,5 +323,17 @@
     }
    ]
   }
- ]
+ ],
+ "images": {
+  "sizes": [
+   384,
+   640,
+   828
+  ],
+  "minimumCacheTTL": 86400,
+  "formats": [
+   "image/avif",
+   "image/webp"
+  ]
+ }
 }

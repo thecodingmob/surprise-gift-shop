@@ -21,6 +21,28 @@
     if (item.photo) return item.photo;
     return "";
   }
+  // Card photos: uploaded photos are ~800px / 60-176 KB originals but
+  // cards render ~340px wide, so serve resized WebP/AVIF via Vercel
+  // image optimization with srcset. If optimization is unavailable,
+  // onerror falls back to the original photo URL. Seed thumbnails
+  // (already ~6-17 KB SVG-wrapped JPEGs) are served as-is.
+  function cardImg(item, alt, opts) {
+    opts = opts || {};
+    var src = imgSrc(item);
+    var priority = opts.priority
+      ? ' loading="eager" fetchpriority="high"'
+      : ' loading="lazy"';
+    var attrs = ' alt="' + esc(alt) + '"' + priority + ' decoding="async"';
+    if (src.indexOf("/api/product-image") === 0) {
+      var enc = encodeURIComponent(src);
+      var small = "/_vercel/image?url=" + enc + "&w=384&q=72";
+      var large = "/_vercel/image?url=" + enc + "&w=640&q=72";
+      return '<img src="' + esc(large) + '" srcset="' + esc(small) + ' 384w, ' + esc(large) + ' 640w" ' +
+        'sizes="(max-width: 640px) 92vw, 360px"' + attrs +
+        ' onerror="this.onerror=null;this.removeAttribute(\'srcset\');this.src=\'' + esc(src) + '\'">';
+    }
+    return '<img src="' + esc(src) + '"' + attrs + ">";
+  }
   function normalizeWa(number) {
     var digits = String(number || "").replace(/\D/g, "");
     if (digits.length === 11 && digits.charAt(0) === "0") digits = "234" + digits.slice(1);
@@ -123,9 +145,13 @@
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
+  // Cache lives in localStorage (not sessionStorage) so repeat
+  // profile opens — including from WhatsApp's in-app browser, which
+  // starts a fresh session — render instantly, then revalidate in
+  // the background when older than DATA_REVALIDATE_AFTER.
   function cachedPublicData() {
     try {
-      var raw = sessionStorage.getItem(DATA_CACHE_KEY);
+      var raw = localStorage.getItem(DATA_CACHE_KEY) || sessionStorage.getItem(DATA_CACHE_KEY);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || !parsed.at || Date.now() - parsed.at > DATA_CACHE_TTL) return null;
@@ -134,12 +160,13 @@
   }
   function clearPublicDataCache() {
     cache = null;
+    try { localStorage.removeItem(DATA_CACHE_KEY); } catch (e) {}
     try { sessionStorage.removeItem(DATA_CACHE_KEY); } catch (e) {}
   }
   function storePublicData(data) {
     cache = publicData(data || { vendors: [], products: [], combos: [] });
     try {
-      sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify({ at: Date.now(), data: cache }));
+      localStorage.setItem(DATA_CACHE_KEY, JSON.stringify({ at: Date.now(), data: cache }));
     } catch (e) { /* private mode / quota */ }
     return cache;
   }
@@ -173,16 +200,25 @@
           throw err;
         });
     }
-    return attempt(0)
-      .then(function (live) {
-        window.SURPRISE_CONFIGURED = !!(live && live.configured);
-        if (live && live.configured && live.vendors && live.vendors.length &&
-            ((live.products && live.products.length) || (live.combos && live.combos.length))) {
-          return storePublicData(live);
-        }
-        return fallback();
-      })
-      .catch(function () { return fallback(); });
+    function handleLive(live) {
+      window.SURPRISE_CONFIGURED = !!(live && live.configured);
+      if (live && live.configured && live.vendors && live.vendors.length &&
+          ((live.products && live.products.length) || (live.combos && live.combos.length))) {
+        return storePublicData(live);
+      }
+      return fallback();
+    }
+    // Vendor profile pages start this fetch from an inline script in
+    // <head>, in parallel with CSS/JS downloads, instead of waiting
+    // for DOMContentLoaded. Consume that promise when present.
+    if (!fresh && window.__surpriseDataEarly) {
+      var early = window.__surpriseDataEarly;
+      window.__surpriseDataEarly = null;
+      return early.then(handleLive, function () {
+        return attempt(0).then(handleLive).catch(function () { return fallback(); });
+      });
+    }
+    return attempt(0).then(handleLive).catch(function () { return fallback(); });
   }
   function loadData(options) {
     options = options || {};
@@ -193,23 +229,16 @@
       cache = sessionCached.data;
       if (Date.now() - sessionCached.at > DATA_REVALIDATE_AFTER) {
         var before = JSON.stringify(cache);
-        fetchPublicData(true).then(function (freshData) {
+        fetchPublicData(false).then(function (freshData) {
           if (JSON.stringify(freshData) !== before && options.onUpdate) options.onUpdate(freshData);
         }).catch(function () {});
       }
       return Promise.resolve(cache);
     }
-    return fetchPublicData(forceFresh).then(function (data) {
-      if (!forceFresh && options.onUpdate) {
-        var before = JSON.stringify(data);
-        setTimeout(function () {
-          fetchPublicData(true).then(function (freshData) {
-            if (JSON.stringify(freshData) !== before) options.onUpdate(freshData);
-          }).catch(function () {});
-        }, 1200);
-      }
-      return data;
-    });
+    // Data was just fetched live: no second background fetch. The old
+    // code re-fetched the whole catalogue 1.2s after every first
+    // visit, competing with profile photos on slow connections.
+    return fetchPublicData(forceFresh);
   }
 
   // ---- Chrome: header, footer, sticky bar
@@ -409,7 +438,7 @@
   }
 
   // ---- Cards
-  function comboCard(data, combo) {
+  function comboCard(data, combo, opts) {
     var vendor = vendorById(data, combo.vendorId);
     var names = (combo.items || []).map(function (id) {
       var p = productById(data, id);
@@ -419,7 +448,7 @@
     var number = vendorWaNumber(vendor);
     var msg = vendorMessage(vendor, "I want the " + combo.name + " combo" +
       (vendor ? " from " + vendor.name : "") + "." + priceLine(comboPrice(data, combo)) + "\nRecipient city/area: ");
-    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' gift combo" loading="lazy" decoding="async">' +
+    return '<article class="card"><div class="photo">' + cardImg(combo, combo.name + " gift combo", opts) +
       '<span class="tag">Combo</span></div><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
@@ -432,7 +461,7 @@
     var number = vendorWaNumber(vendor);
     var msg = vendorMessage(vendor, "I want the " + product.name +
       (vendor ? " from " + vendor.name : "") + "." + priceLine(product.price) + "\nRecipient city/area: ");
-    return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">' +
+    return '<article class="card"><div class="photo">' + cardImg(product, product.name) +
       '<span class="tag">' + esc(product.category || "Gift item") + '</span></div><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
       (vendor ? '<p class="vendor-meta">by <a href="' + profileUrl(vendor) + '">' + esc(vendor.name) + "</a></p>" : "") +
       '<div class="card-foot"><span class="price">' + esc(priceLabel(product)) + "</span>" +
@@ -549,8 +578,7 @@
     return products.map(function (product, index) {
       var vendor = vendorById(data, product.vendorId);
       return '<a class="hero-mosaic-item" href="' + profileUrl(vendor) + '">' +
-        '<img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + ' from ' + esc(vendor.name) + '"' +
-        (index === 0 ? ' fetchpriority="high"' : index === 1 ? '' : ' loading="lazy"') + ' decoding="async">' +
+        cardImg(product, product.name + " from " + vendor.name, { priority: index === 0 }) +
         '<span>' + esc(vendor.name) + '</span></a>';
     }).join("");
   }
@@ -560,7 +588,7 @@
     var image = representative ? imgSrc(representative) : "";
     return '<article class="card profile-card home-vendor-card">' +
       (image
-        ? '<a class="home-vendor-photo" href="' + profileUrl(vendor) + '"><img src="' + esc(image) + '" alt="Gift from ' + esc(vendor.name) + '" loading="lazy" decoding="async"></a>'
+        ? '<a class="home-vendor-photo" href="' + profileUrl(vendor) + '">' + cardImg(representative, "Gift from " + vendor.name) + "</a>"
         : coverHtml(vendor)) +
       '<div class="card-body">' + avatarHtml(vendor, "small") +
       '<div class="profile-name"><h3>' + esc(vendor.name) + "</h3>" + foundingBadge() + "</div>" +
@@ -582,7 +610,7 @@
     }).filter(Boolean);
     if (!names.length && combo.itemNames) names = combo.itemNames;
     return '<article class="card home-feature-card"><a class="photo" href="' + profileUrl(vendor) + '">' +
-      '<img src="' + esc(imgSrc(combo)) + '" alt="' + esc(combo.name) + ' by ' + esc(vendor.name) + '" loading="lazy" decoding="async">' +
+      cardImg(combo, combo.name + " by " + vendor.name) +
       '<span class="tag">Combo</span></a><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
@@ -593,7 +621,7 @@
   function homeProductCard(data, product) {
     var vendor = vendorById(data, product.vendorId);
     return '<article class="card home-feature-card"><a class="photo" href="' + profileUrl(vendor) + '">' +
-      '<img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + ' by ' + esc(vendor.name) + '" loading="lazy" decoding="async">' +
+      cardImg(product, product.name + " by " + vendor.name) +
       '<span class="tag">' + esc(product.category || "Gift item") + '</span></a><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
       '<p class="vendor-meta">by <a href="' + profileUrl(vendor) + '">' + esc(vendor.name) + "</a></p>" +
       '<div class="card-foot"><span class="price">' + esc(validPrice(product.price) === null ? "Price on request" : priceLabel(product)) + "</span>" +
