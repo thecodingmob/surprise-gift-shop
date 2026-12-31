@@ -58,6 +58,26 @@
   {
    "source": "/shuffle",
    "destination": "/shuffle.html"
+  },
+  {
+   "source": "/combos",
+   "destination": "/combos.html"
+  },
+  {
+   "source": "/shop",
+   "destination": "/shop.html"
+  },
+  {
+   "source": "/vendors",
+   "destination": "/vendors.html"
+  },
+  {
+   "source": "/how-it-works",
+   "destination": "/how-it-works.html"
+  },
+  {
+   "source": "/dashboard",
+   "destination": "/dashboard.html"
   }
  ],
  "headers": [
@@ -259,6 +279,51 @@
     {
      "key": "Cache-Control",
      "value": "public, max-age=31536000, immutable"
+    }
+   ]
+  },
+  {
+   "source": "/combos",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/shop",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/vendors",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/how-it-works",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
+    }
+   ]
+  },
+  {
+   "source": "/dashboard",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store, must-revalidate"
     }
    ]
   }
