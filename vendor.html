@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="surprise-version" content="20261231e">
+<meta name="surprise-version" content="20261231f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Vendor profile — Surprise!!</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261231e">
-<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261231e">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=20261231f">
+<link rel="apple-touch-icon" href="/assets/favicon.svg?v=20261231f">
 <link rel="canonical" href="https://usesurprise.cv/vendors">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Surprise!!">
@@ -25,9 +25,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap"></noscript>
-<link rel="stylesheet" href="/assets/bundles/site.css?v=20261231e">
+<link rel="stylesheet" href="/assets/bundles/site.css?v=20261231f">
 <link rel="preload" as="fetch" href="/api/data">
-<script defer src="/assets/bundles/shop.js?v=20261231e"></script>
+<script defer src="/assets/bundles/shop.js?v=20261231f"></script>
 </head>
 <body>
 <header class="site-header" id="site-header"></header>
@@ -90,7 +90,7 @@ document.addEventListener("DOMContentLoaded", function () {
       '<span class="stat-item"><span class="num">' + combos.length + '</span><span class="lbl">Gift combos</span></span>' +
       '<span class="stat-item"><span class="num">' + st.categories.length + '</span><span class="lbl">Categories</span></span></div>' +
       '<div class="profile-actions">' +
-      '<a class="btn btn-wa" href="' + orderLink + '">Order from ' + S.esc(vendor.name) + ' on WhatsApp</a>' +
+      '<a class="btn btn-wa profile-order" href="' + orderLink + '" aria-label="Order from ' + S.esc(vendor.name) + ' on WhatsApp">Order on WhatsApp</a>' +
       '<a class="btn btn-rose" href="/shuffle.html">Shuffle a surprise</a>' +
       '<button class="btn btn-ghost" type="button" id="share-profile">Share profile</button>' +
       '<button class="btn btn-ghost" type="button" id="copy-profile">Copy profile link</button>' +
@@ -124,14 +124,14 @@ document.addEventListener("DOMContentLoaded", function () {
       "<p>Items without a listed price show Get price on WhatsApp. Nothing is charged until the price and delivery fee are confirmed with you.</p>" +
       "<h3>Founding vendor</h3>" +
       "<p>" + S.esc(vendor.name) + " is a founding vendor on Surprise!!, one of the first shops helping us test and grow the platform.</p>" +
-      '<p style="margin-top:18px"><a class="btn btn-wa" href="' + orderLink + '">Order from ' + S.esc(vendor.name) + " on WhatsApp</a></p>" +
+      '<p style="margin-top:18px"><a class="btn btn-wa profile-order" href="' + orderLink + '" aria-label="Order from ' + S.esc(vendor.name) + ' on WhatsApp">Order on WhatsApp</a></p>" +
       "</div></div>";
 
     // Sticky mini profile bar
     var mini = document.getElementById("mini-bar");
     mini.innerHTML = '<div class="inner">' + S.avatarHtml(vendor, "mini") +
       '<div class="who"><strong>' + S.esc(vendor.name) + "</strong><span>@" + S.esc(vendor.slug || vendor.id) + "</span></div>" +
-      '<a class="btn btn-wa btn-small" href="' + orderLink + '">Order from ' + S.esc(vendor.name) + '</a></div>';
+      '<a class="btn btn-wa btn-small mini-order" href="' + orderLink + '" aria-label="Order from ' + S.esc(vendor.name) + ' on WhatsApp">WhatsApp</a></div>';
     var head = document.getElementById("profile-head");
     if ("IntersectionObserver" in window && head) {
       new IntersectionObserver(function (entries) {
