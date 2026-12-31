@@ -107,6 +107,7 @@ p{margin:0 0 1rem}
 .card-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
 .price{font-weight:700;color:var(--accent-text)}
 .vendor-meta{font-size:.92rem;color:var(--muted)}
+.vendor-meta a{display:inline-block;padding:6px 2px;margin:-6px -2px}
 
 /* Filters / search */
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px}

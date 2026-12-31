@@ -145,20 +145,31 @@
   }
   function fetchPublicData(fresh) {
     var url = fresh ? "/api/data?fresh=" + Date.now() : "/api/data";
+    // Never downgrade a good live catalogue to seed/demo data because one
+    // background refresh failed: that hid real vendors (Profile not found)
+    // and cached the seed for the whole session. Only live, configured
+    // data is written to the session cache.
+    function fallback() {
+      if (cache && cache.vendors && cache.vendors.length) return cache;
+      var sessionCached = cachedPublicData();
+      if (sessionCached && sessionCached.data.vendors && sessionCached.data.vendors.length) {
+        cache = sessionCached.data;
+        return cache;
+      }
+      var demo = demoDb();
+      return publicData(demo && demo.vendors ? demo : window.SEED);
+    }
     return fetch(url, { headers: { Accept: "application/json" }, cache: fresh ? "no-store" : "default" })
       .then(function (r) { if (!r.ok) throw new Error("data"); return r.json(); })
       .then(function (live) {
         window.SURPRISE_CONFIGURED = !!(live && live.configured);
         if (live && live.configured && live.vendors && live.vendors.length &&
-            ((live.products && live.products.length) || (live.combos && live.combos.length))) return live;
-        var demo = demoDb();
-        return demo && demo.vendors ? demo : window.SEED;
+            ((live.products && live.products.length) || (live.combos && live.combos.length))) {
+          return storePublicData(live);
+        }
+        return fallback();
       })
-      .catch(function () {
-        var demo = demoDb();
-        return demo && demo.vendors ? demo : window.SEED;
-      })
-      .then(storePublicData);
+      .catch(function () { return fallback(); });
   }
   function loadData(options) {
     options = options || {};
@@ -385,7 +396,7 @@
       '<span class="tag">Combo</span></div><div class="card-body"><h3>' + esc(combo.name) + "</h3>" +
       (combo.description ? "<p>" + esc(combo.description) + "</p>" : "") +
       '<p class="items">' + esc(names.join(" + ")) + "</p>" +
-      (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
+      (vendor ? '<p class="vendor-meta">by <a href="' + profileUrl(vendor) + '">' + esc(vendor.name) + "</a></p>" : "") +
       '<div class="card-foot"><span class="price">' + esc(comboPrice(data, combo) === null ? "Price on request" : comboPriceLabel(data, combo)) + "</span>" +
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
@@ -396,7 +407,7 @@
       (vendor ? " from " + vendor.name : "") + "." + priceLine(product.price) + "\nRecipient city/area: ");
     return '<article class="card"><div class="photo"><img src="' + esc(imgSrc(product)) + '" alt="' + esc(product.name) + '" loading="lazy" decoding="async">' +
       '<span class="tag">' + esc(product.category || "Gift item") + '</span></div><div class="card-body"><h3>' + esc(product.name) + "</h3>" +
-      (vendor ? '<p class="vendor-meta">by <a href="vendor.html?slug=' + encodeURIComponent(vendor.slug || vendor.id) + '">' + esc(vendor.name) + "</a></p>" : "") +
+      (vendor ? '<p class="vendor-meta">by <a href="' + profileUrl(vendor) + '">' + esc(vendor.name) + "</a></p>" : "") +
       '<div class="card-foot"><span class="price">' + esc(priceLabel(product)) + "</span>" +
       '<a class="btn btn-wa btn-small" href="' + waLink(number, msg) + '">Order</a></div></div></article>';
   }
