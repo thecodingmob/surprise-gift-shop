@@ -1721,12 +1721,14 @@ window.SEED = {
       var vendor = S.vendorById(state.db, p.vendorId);
       var src = S.imgSrc(p);
       return '<article class="dash-row">' +
+        '<button type="button" class="dash-row-view" data-act="view-product" data-id="' + esc(p.id) + '" aria-label="View ' + esc(p.name) + '">' +
         (src ? '<img class="thumb dash-thumb" src="' + esc(src) + '" alt="" loading="lazy">'
              : '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(p.name)) + "</span>") +
-        '<div class="dash-row-main"><strong>' + esc(p.name) + "</strong>" +
-        '<span class="dash-meta">' + esc([p.category, isAdmin() && vendor ? vendor.name : ""].filter(Boolean).join(" · ")) + "</span></div>" +
+        '<span class="dash-row-main"><strong>' + esc(p.name) + "</strong>" +
+        '<span class="dash-meta">' + esc([p.category, isAdmin() && vendor ? vendor.name : ""].filter(Boolean).join(" · ")) + "</span></span></button>" +
         '<div class="dash-row-side">' + priceHtml(S.priceLabel(p)) +
-        '<button class="btn btn-ghost btn-small" data-act="edit-product" data-id="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">Edit</button></div></article>';
+        '<span class="dash-row-btns"><button class="btn btn-ghost btn-small" data-act="view-product" data-id="' + esc(p.id) + '" aria-label="View ' + esc(p.name) + '">View</button>' +
+        '<button class="btn btn-ghost btn-small" data-act="edit-product" data-id="' + esc(p.id) + '" aria-label="Edit ' + esc(p.name) + '">Edit</button></span></div></article>';
     }).join("") + "</div>";
   }
 
@@ -1749,13 +1751,15 @@ window.SEED = {
       var names = (c.items || []).map(function (id) { var p = S.productById(state.db, id); return p ? p.name : null; }).filter(Boolean);
       var src = S.imgSrc(c);
       return '<article class="dash-row">' +
+        '<button type="button" class="dash-row-view" data-act="view-combo" data-id="' + esc(c.id) + '" aria-label="View ' + esc(c.name) + '">' +
         (src ? '<img class="thumb dash-thumb" src="' + esc(src) + '" alt="" loading="lazy">'
              : '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(c.name)) + "</span>") +
-        '<div class="dash-row-main"><strong>' + esc(c.name) + "</strong>" +
+        '<span class="dash-row-main"><strong>' + esc(c.name) + "</strong>" +
         '<span class="dash-meta">' + esc([isAdmin() && vendor ? vendor.name : "", names.length + " items"].filter(Boolean).join(" · ")) + "</span>" +
-        '<span class="dash-meta dash-items">' + esc(names.join(" + ")) + "</span></div>" +
+        '<span class="dash-meta dash-items">' + esc(names.join(" + ")) + "</span></span></button>" +
         '<div class="dash-row-side">' + priceHtml(S.comboPriceLabel(state.db, c)) +
-        '<button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '" aria-label="Edit ' + esc(c.name) + '">Edit</button></div></article>';
+        '<span class="dash-row-btns"><button class="btn btn-ghost btn-small" data-act="view-combo" data-id="' + esc(c.id) + '" aria-label="View ' + esc(c.name) + '">View</button>' +
+        '<button class="btn btn-ghost btn-small" data-act="edit-combo" data-id="' + esc(c.id) + '" aria-label="Edit ' + esc(c.name) + '">Edit</button></span></div></article>';
     }).join("") + "</div>";
   }
 
@@ -1821,7 +1825,7 @@ window.SEED = {
   function modalValues() {
     return Object.assign({}, modalExisting() || {}, (state.modal && state.modal.draft) || {});
   }
-  function openModal(entity, id, triggerBtn) {
+  function openModal(entity, id, triggerBtn, mode) {
     modalPhotoPromise = null;
     var savedDraft = entity === "product" && !id ? loadProductDraft() : null;
     var droppedDraftItems = 0;
@@ -1840,7 +1844,8 @@ window.SEED = {
       }
     }
     state.modal = {
-      entity: entity, id: id || null, confirmDelete: entity === "card",
+      entity: entity, id: id || null, view: mode === "view" && !!id,
+      confirmDelete: entity === "card",
       error: "", busy: false, photoBusy: false, progress: "",
       draft: savedDraft ? Object.assign({}, savedDraft, { queue: undefined }) : null,
       queue: savedDraft && Array.isArray(savedDraft.queue) ? savedDraft.queue : [],
@@ -1895,7 +1900,7 @@ window.SEED = {
         return '<div class="modal-queue-item">' +
           (item.image ? '<img src="' + esc(item.image) + '" alt="">' : '<span class="modal-queue-noimg">No photo</span>') +
           '<label class="sr-only" for="queue-name-' + i + '">Product ' + (i + 1) + ' name</label>' +
-          '<input id="queue-name-' + i + '" name="queueName" maxlength="100" value="' + esc(item.name || "New product") + '">' +
+          '<input id="queue-name-' + i + '" name="queueName" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="100" value="' + esc(item.name || "New product") + '">' +
           '<button class="btn btn-ghost btn-small" type="button" data-queue-remove="' + i + '" aria-label="Remove ' + esc(item.name || "product") + '">Remove</button>' +
           (item.error ? '<span class="modal-queue-error" role="alert">' + esc(item.error) + "</span>" : "") +
           "</div>";
@@ -1912,17 +1917,17 @@ window.SEED = {
     }
     var v = modalValues();
     if (entity === "vendor") {
-      return '<div class="field"><label for="m-name">Business name</label><input id="m-name" name="name" required maxlength="80" value="' + esc(v.name || "") + '"></div>' +
-        '<div class="form-row"><div class="field"><label for="m-location">City / State</label><input id="m-location" name="location" maxlength="80" value="' + esc(v.location || "") + '"></div>' +
-        '<div class="field"><label for="m-whatsapp">WhatsApp number</label><input id="m-whatsapp" name="whatsapp" maxlength="20" value="' + esc(v.whatsapp || "") + '"></div></div>' +
-        '<div class="field"><label for="m-delivery">Areas you deliver to</label><input id="m-delivery" name="deliveryAreas" maxlength="120" value="' + esc(v.deliveryAreas || "") + '"></div>' +
-        '<div class="field"><label for="m-tagline">Profile tagline</label><input id="m-tagline" name="tagline" maxlength="90" placeholder="One line shown on your profile" value="' + esc(v.tagline || "") + '"></div>' +
+      return '<div class="field"><label for="m-name">Business name</label><input id="m-name" name="name" autocomplete="off" autocorrect="off" spellcheck="false" required maxlength="80" value="' + esc(v.name || "") + '"></div>' +
+        '<div class="form-row"><div class="field"><label for="m-location">City / State</label><input id="m-location" name="location" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" value="' + esc(v.location || "") + '"></div>' +
+        '<div class="field"><label for="m-whatsapp">WhatsApp number</label><input id="m-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" value="' + esc(v.whatsapp || "") + '"></div></div>' +
+        '<div class="field"><label for="m-delivery">Areas you deliver to</label><input id="m-delivery" name="deliveryAreas" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="120" value="' + esc(v.deliveryAreas || "") + '"></div>' +
+        '<div class="field"><label for="m-tagline">Profile tagline</label><input id="m-tagline" name="tagline" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="90" placeholder="One line shown on your profile" value="' + esc(v.tagline || "") + '"></div>' +
         '<div class="field"><label for="m-cover">Profile cover colour</label><select id="m-cover" name="cover">' +
           [["", "Auto"], ["rose", "Rose"], ["plum", "Plum"], ["gold", "Gold"], ["olive", "Olive"]].map(function (o) {
             return '<option value="' + o[0] + '"' + ((v.cover || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
           }).join("") + "</select></div>" +
-        '<div class="field"><label for="m-desc">About the shop (profile bio)</label><textarea id="m-desc" name="description" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
-        (isAdmin() ? '<div class="field"><label for="m-owner">Owner email (for claiming this shop)</label><input id="m-owner" name="ownerEmail" type="email" maxlength="160" placeholder="owner@example.com" value="' + esc(v.ownerEmail || "") + '"><p class="muted">Owner signs up with this exact email to claim the shop.</p></div>' : "") +
+        '<div class="field"><label for="m-desc">About the shop (profile bio)</label><textarea id="m-desc" name="description" autocomplete="off" rows="2" maxlength="300">' + esc(v.description || "") + "</textarea></div>" +
+        (isAdmin() ? '<div class="field"><label for="m-owner">Owner email (for claiming this shop)</label><input id="m-owner" name="ownerEmail" type="email" autocomplete="email" maxlength="160" placeholder="owner@example.com" value="' + esc(v.ownerEmail || "") + '"><p class="muted">Owner signs up with this exact email to claim the shop.</p></div>' : "") +
         (isAdmin() ? '<div class="field"><label for="m-status">Status</label><select id="m-status" name="status">' +
           ["pending", "approved", "suspended", "rejected"].map(function (s) {
             return '<option value="' + s + '"' + ((v.status || "approved") === s ? " selected" : "") + ">" + s + "</option>";
@@ -1947,10 +1952,10 @@ window.SEED = {
         (state.modal.droppedDraftItems
           ? '<p class="muted">An old saved photo could not be used and was removed. Please choose the photo again.</p>' : "") +
         queueHtml() + "</div>" +
-        '<div class="field"><label for="m-name">Product name</label><input id="m-name" name="name" required maxlength="100" value="' + esc(v.name || "") + '"></div>' +
-        '<div class="form-row"><div class="field"><label for="m-category">Category</label><select id="m-category" name="category">' +
+        '<div class="field"><label for="m-name">Product name</label><input id="m-name" name="name" autocomplete="off" autocorrect="off" spellcheck="false" required maxlength="100" value="' + esc(v.name || "") + '"></div>' +
+        '<div class="form-row"><div class="field"><label for="m-category">Category</label><select id="m-category" name="category" autocomplete="off">' +
         CATEGORIES.map(function (c) { return '<option value="' + esc(c) + '"' + (v.category === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
-        '</select></div><div class="field"><label for="m-price">Price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Optional"></div></div>';
+        '</select></div><div class="field"><label for="m-price">Price in naira (optional)</label><input id="m-price" name="price" autocomplete="off" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Optional"></div></div>';
     }
     var vendorId = v.vendorId || (isAdmin() ? (visibleVendors()[0] || {}).id : state.session.vendorId);
     var pool = state.db.products.filter(function (p) { return isAdmin() ? true : String(p.vendorId) === String(state.session.vendorId); });
@@ -1959,18 +1964,48 @@ window.SEED = {
       return '<label class="modal-check"><input type="checkbox" name="items" value="' + esc(p.id) + '"' + (checked ? " checked" : "") + "> " + esc(p.name) + "</label>";
     }).join("");
     return (isAdmin() ? '<div class="field"><label for="m-vendor">Vendor</label><select id="m-vendor" name="vendorId">' + vendorOptions(vendorId) + "</select></div>" : "") +
-      '<div class="field"><label for="m-name">Combo name</label><input id="m-name" name="name" required maxlength="80" value="' + esc(v.name || "") + '" placeholder="Her Birthday Glow"></div>' +
-      '<div class="field"><label for="m-desc">Description</label><input id="m-desc" name="description" maxlength="160" value="' + esc(v.description || "") + '"></div>' +
-      '<div class="field"><label for="m-price">Combo price in naira (optional)</label><input id="m-price" name="price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Leave empty to add up item prices"><p class="muted">Empty = item prices added up.</p></div>' +
+      '<div class="field"><label for="m-name">Combo name</label><input id="m-name" name="name" autocomplete="off" autocorrect="off" spellcheck="false" required maxlength="80" value="' + esc(v.name || "") + '" placeholder="Her Birthday Glow"></div>' +
+      '<div class="field"><label for="m-desc">Description</label><input id="m-desc" name="description" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="160" value="' + esc(v.description || "") + '"></div>' +
+      '<div class="field"><label for="m-price">Combo price in naira (optional)</label><input id="m-price" name="price" autocomplete="off" type="number" min="0" step="1" inputmode="numeric" value="' + esc(v.price == null ? "" : v.price) + '" placeholder="Leave empty to add up item prices"><p class="muted">Empty = item prices added up.</p></div>' +
       '<div class="field"><label>Items in this combo (tick 2 or more)</label><div class="modal-check-list">' +
       (checks || '<span class="muted">Add products first, then build combos from them.</span>') + "</div></div>";
+  }
+
+  function modalPreviewHtml() {
+    var m = state.modal, item = modalExisting() || {};
+    var vendor = S.vendorById(state.db, item.vendorId);
+    var src = S.imgSrc(item);
+    var head = (src ? '<img class="modal-preview-photo" src="' + esc(src) + '" alt="' + esc(item.name || "") + '">'
+      : '<div class="modal-preview-photo modal-preview-empty" aria-hidden="true">' + esc(S.initials(item.name)) + "</div>") +
+      '<div class="modal-preview-title">' +
+      '<span class="dash-price">' + esc(m.entity === "combo" ? S.comboPriceLabel(state.db, item) : S.priceLabel(item)) + "</span></div>" +
+      (vendor ? '<p class="dash-meta">by ' + esc(vendor.name) + (vendor.location ? " · " + esc(vendor.location) : "") + "</p>" : "") +
+      (item.description ? '<p class="modal-preview-desc">' + esc(item.description) + "</p>" : "");
+    if (m.entity === "product") {
+      return head + '<dl class="modal-preview-facts">' +
+        (item.category ? "<div><dt>Category</dt><dd>" + esc(item.category) + "</dd></div>" : "") +
+        "<div><dt>Price</dt><dd>" + esc(S.priceLabel(item)) + "</dd></div></dl>" +
+        '<p class="muted">This is how customers see it. Tap Edit product to change photo, name, category or price.</p>';
+    }
+    var items = (item.items || []).map(function (id) { return S.productById(state.db, id); }).filter(Boolean);
+    return head + '<h3 class="modal-preview-h">Items in this combo (' + items.length + ")</h3>" +
+      (items.length ? '<ul class="modal-preview-items">' + items.map(function (p) {
+        var psrc = S.imgSrc(p);
+        return "<li>" + (psrc ? '<img src="' + esc(psrc) + '" alt="" loading="lazy">'
+          : '<span class="dash-avatar" aria-hidden="true">' + esc(S.initials(p.name)) + "</span>") +
+          '<span class="modal-preview-item-main"><strong>' + esc(p.name) + "</strong>" +
+          (p.category ? '<span class="dash-meta">' + esc(p.category) + "</span>" : "") + "</span>" +
+          '<span class="dash-price">' + esc(S.priceLabel(p)) + "</span></li>";
+      }).join("") + "</ul>"
+      : '<p class="muted">No items linked yet. Tap Edit combo to tick the items.</p>') +
+      '<p class="muted">This is how customers see it. Tap Edit combo to change name, price or items.</p>';
   }
   function modalHtml() {
     if (!state.modal) return "";
     var m = state.modal;
     var existing = modalExisting();
     var labels = { product: "product", combo: "combo", card: "card", vendor: isAdmin() ? "vendor" : "shop" };
-    var title = m.entity === "card" ? "Delete card" : (existing ? "Edit " : "Add ") + labels[m.entity];
+    var title = m.entity === "card" ? "Delete card" : m.view ? (existing ? existing.name : labels[m.entity]) : (existing ? "Edit " : "Add ") + labels[m.entity];
     var canDelete = !!existing && (m.entity !== "vendor" || isAdmin());
     var busy = (m.busy || m.photoBusy) ? " disabled" : "";
     var bulkCount = m.entity === "product" && !m.id ? (m.queue || []).length : 0;
@@ -1980,7 +2015,11 @@ window.SEED = {
       : m.error && m.entity === "product" ? "Retry save"
       : "Save " + labels[m.entity];
     var footer;
-    if (m.confirmDelete && canDelete) {
+    if (m.view) {
+      footer = '<button class="btn btn-ghost" type="button" data-modal="close">Close</button>' +
+        '<span style="flex:1"></span>' +
+        '<button class="btn btn-rose" type="button" data-modal="edit">Edit ' + labels[m.entity] + "</button>";
+    } else if (m.confirmDelete && canDelete) {
       footer = '<button class="btn btn-ghost" type="button" data-modal="keep"' + busy + ">Keep " + labels[m.entity] + "</button>" +
         '<span style="flex:1"></span>' +
         '<button class="btn btn-danger" type="button" data-modal="confirm-delete"' + busy + ">" + (m.busy ? "Deleting…" : "Yes, delete") + "</button>";
@@ -1991,7 +2030,7 @@ window.SEED = {
         '<button class="btn btn-rose" type="submit"' + busy + ">" + esc(saveLabel) + "</button>";
     }
     return '<div class="dash-modal-overlay" id="dash-modal-overlay">' +
-      '<form class="dash-modal" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="dash-modal-title">' +
+      '<form class="dash-modal" id="modal-form" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="dash-modal-title">' +
       '<div class="dash-modal-head"><h2 id="dash-modal-title">' + esc(title) + "</h2>" +
       '<button class="dash-modal-x" type="button" data-modal="close" aria-label="Close"' + busy + ">" + window.SurpriseIcons.icon("x") + "</button></div>" +
       '<div class="dash-modal-body">' +
@@ -2009,7 +2048,7 @@ window.SEED = {
         ? (m.entity === "card" ? "" : '<div class="notice error" role="alert"><strong>Delete ' + esc(existing.name || labels[m.entity]) + "?</strong> This cannot be undone." +
           (m.entity === "vendor" ? " Their products and combos will also be removed." : "") + "</div>")
         : "") +
-      modalFields() +
+      (m.view ? modalPreviewHtml() : modalFields()) +
       '</div><div class="dash-modal-footer">' + footer + "</div></form></div>";
   }
   function modalFail(err) {
@@ -2258,6 +2297,13 @@ window.SEED = {
           } else window.prompt("Copy this diagnostic:", text);
         }
         else if (act === "close") closeModal();
+        else if (act === "edit") {
+          state.modal.view = false;
+          state.modal.error = "";
+          render();
+          var x = root.querySelector(".dash-modal-x");
+          if (x) x.focus();
+        }
         else if (act === "delete") {
           captureDraft();
           state.modal.confirmDelete = true;
@@ -2273,6 +2319,15 @@ window.SEED = {
     });
     var form = document.getElementById("modal-form");
     if (form) form.addEventListener("submit", submitModal);
+    overlay.addEventListener("focusin", function (e) {
+      var el = e.target;
+      if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.type === "checkbox" || el.type === "file") return;
+      setTimeout(function () {
+        if (document.activeElement === el && el.scrollIntoView) {
+          el.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      }, 350);
+    });
     Array.prototype.forEach.call(overlay.querySelectorAll("[data-queue-remove]"), function (btn) {
       btn.addEventListener("click", function () {
         captureDraft();
@@ -2345,10 +2400,10 @@ window.SEED = {
     });
     if (state.modalFocus) {
       state.modalFocus = false;
-      var first = overlay.querySelector('input:not([type="file"]):not([type="checkbox"]), select, textarea') ||
-        overlay.querySelector('[data-modal="keep"]');
-      if (first) first.focus();
+      var first = overlay.querySelector('[data-modal="keep"]') || overlay.querySelector(".dash-modal-x");
+      if (first) first.focus({ preventScroll: true });
     }
+    syncModalViewport();
   }
 
   function isHeic(file) {
@@ -2425,6 +2480,23 @@ window.SEED = {
     });
   }
 
+  function syncModalViewport() {
+    var overlay = document.getElementById("dash-modal-overlay");
+    if (!overlay) return;
+    var vv = window.visualViewport;
+    if (vv) {
+      overlay.style.height = vv.height + "px";
+      overlay.style.top = vv.offsetTop + "px";
+      overlay.style.bottom = "auto";
+    } else {
+      overlay.style.height = ""; overlay.style.top = ""; overlay.style.bottom = "";
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncModalViewport);
+    window.visualViewport.addEventListener("scroll", syncModalViewport);
+  }
+
   function bindTab() {
     Array.prototype.forEach.call(root.querySelectorAll("[data-act]"), function (btn) {
       btn.addEventListener("click", function () {
@@ -2435,7 +2507,9 @@ window.SEED = {
         else if (act === "reject") mutate("vendor", "update", { id: id, status: "rejected" }).then(done("Vendor rejected.")).catch(fail);
         else if (act === "suspend") mutate("vendor", "update", { id: id, status: "suspended" }).then(done("Vendor suspended. Their shop is hidden.")).catch(fail);
         else if (act === "add-vendor" || act === "edit-vendor") openModal("vendor", act === "add-vendor" ? null : id, btn);
+        else if (act === "view-product") openModal("product", id, btn, "view");
         else if (act === "add-product" || act === "edit-product") openModal("product", act === "add-product" ? null : id, btn);
+        else if (act === "view-combo") openModal("combo", id, btn, "view");
         else if (act === "add-combo" || act === "edit-combo") openModal("combo", act === "add-combo" ? null : id, btn);
         else if (act === "delete-card") openModal("card", id, btn);
       });
