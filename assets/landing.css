@@ -6,10 +6,10 @@
 
 /* Aurora background */
 .aurora{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;will-change:transform}
-.blob.b1{width:420px;height:420px;background:#F6DDE6;top:-160px;right:-80px;animation:drift 14s ease-in-out infinite alternate}
-.blob.b2{width:340px;height:340px;background:#F3E3BC;bottom:-180px;left:-100px;animation:drift 18s ease-in-out infinite alternate-reverse}
-.blob.b3{width:240px;height:240px;background:#EFE6F2;top:38%;left:44%;animation:drift 16s ease-in-out infinite alternate}
+.blob{position:absolute;border-radius:50%;opacity:.55;will-change:transform}
+.blob.b1{width:420px;height:420px;background:radial-gradient(circle,#F6DDE6 0%,transparent 70%);top:-160px;right:-80px;animation:drift 14s ease-in-out infinite alternate}
+.blob.b2{width:340px;height:340px;background:radial-gradient(circle,#F3E3BC 0%,transparent 70%);bottom:-180px;left:-100px;animation:drift 18s ease-in-out infinite alternate-reverse}
+.blob.b3{width:240px;height:240px;background:radial-gradient(circle,#EFE6F2 0%,transparent 70%);top:38%;left:44%;animation:drift 16s ease-in-out infinite alternate}
 @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-46px,34px) scale(1.12)}}
 
 /* Headline word reveal */

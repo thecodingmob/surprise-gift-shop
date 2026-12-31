@@ -36,7 +36,7 @@ p{margin:0 0 1rem}
 .gold-rule{width:56px;height:2px;background:var(--gold);border:0;margin:14px 0 0}
 
 /* Header / navigation */
-.site-header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.site-header{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
 .logo{font-family:"Playfair Display",Georgia,serif;font-size:1.5rem;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
 .logo span{color:var(--accent-text)}
@@ -124,7 +124,7 @@ details.faq summary{cursor:pointer;font-weight:700;color:var(--ink)}
 .site-footer a:not(.btn){display:block;text-decoration:none;padding:4px 0;color:var(--body)}
 .site-footer a:not(.btn):hover{color:var(--accent-text)}
 .site-footer .btn{display:flex;width:100%;margin-top:6px;padding:12px 22px}
-.sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 .sticky-bar .inner{max-width:var(--max);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .sticky-bar .label{font-weight:700;color:var(--ink)}
 @media (max-width:560px){.sticky-bar .label{display:none}.sticky-bar .btn{flex:1}}
@@ -212,7 +212,7 @@ th{color:var(--ink);font-size:.82rem;text-transform:uppercase;letter-spacing:.06
 .about-card{border:1px solid var(--line);border-radius:var(--radius);padding:24px;background:var(--surface);max-width:46rem}
 .about-card h3{margin-top:18px}
 .about-card h3:first-child{margin-top:0}
-.mini-bar{position:fixed;left:0;right:0;top:65px;z-index:45;background:color-mix(in srgb,var(--surface) 97%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);box-shadow:0 6px 18px rgba(43,27,46,.07);transform:translateY(-130%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none}
+.mini-bar{position:fixed;left:0;right:0;top:65px;z-index:45;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 6px 18px rgba(43,27,46,.07);transform:translateY(-130%);opacity:0;transition:transform .25s ease,opacity .25s ease;pointer-events:none}
 .mini-bar.show{transform:translateY(0);opacity:1;pointer-events:auto}
 .mini-bar .inner{max-width:var(--max);margin:0 auto;padding:8px 16px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px}
 .mini-bar .avatar.mini{width:40px;height:40px;flex:none}
