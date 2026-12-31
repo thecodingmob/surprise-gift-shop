@@ -992,7 +992,7 @@ function roll(el){
 var revealIO=("IntersectionObserver" in window)?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("ux-in");revealIO.unobserve(e.target)}})},{threshold:0,rootMargin:"0px 0px -4% 0px"}):null;
 function enhance(root){
  root=root||document;
- $$(".card,.step,.dash-row,.inbox-card,.my-card,.stat",root).forEach(function(el,i){
+ $$(".card,.step,.inbox-card,.my-card",root).forEach(function(el,i){
   if(el.classList.contains("ux-reveal"))return;el.classList.add("ux-reveal");el.style.setProperty("--ux-i",i%6);
  });
  if(revealIO){$$(".ux-reveal:not(.ux-in)",root).forEach(function(el){var r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)el.classList.add("ux-in");else revealIO.observe(el)})}
