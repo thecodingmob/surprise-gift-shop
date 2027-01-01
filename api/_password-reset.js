@@ -26,7 +26,7 @@ async function handlePasswordReset(body, req, res) {
       return true;
     }
     try {
-      await requestPasswordReset(email);
+      await requestPasswordReset(email, body.captchaToken);
     } catch (e) {
       // Deliberately swallowed: unknown email, unconfirmed account and
       // Supabase-side refusals must look identical to the caller.

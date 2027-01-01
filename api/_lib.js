@@ -179,10 +179,20 @@ const RESET_GENERIC_MESSAGE = "If an account exists for that email, a password r
 // Ask Supabase to email a recovery link. Callers always answer with
 // the generic message so this endpoint cannot be used to discover
 // whether an email has an account.
-async function requestPasswordReset(email) {
+// Cloudflare Turnstile via Supabase Auth CAPTCHA. The browser sends
+// captchaToken only when TURNSTILE_SITE_KEY is set (see api/config.js
+// and assets/captcha.js); until then this returns {} and every auth
+// request body is byte-identical to before. The Turnstile SECRET key
+// lives only in Supabase Auth settings, never in this codebase.
+function captchaMeta(body) {
+  const token = cleanText(body && body.captchaToken, 4000);
+  return token ? { gotrue_meta_security: { captcha_token: token } } : {};
+}
+
+async function requestPasswordReset(email, captchaToken) {
   return authRequest(
     "/auth/v1/recover?redirect_to=" + encodeURIComponent(RESET_REDIRECT_URL),
-    { email }
+    Object.assign({ email }, captchaMeta({ captchaToken }))
   );
 }
 
@@ -277,7 +287,7 @@ function mapCombo(row) {
 module.exports = {
   SUPABASE_URL, SERVICE_KEY, ADMIN_EMAILS, configured, send, readBody,
   rateLimited, supa, currentUser, authRequest, sessionFields,
-  refreshSession, revokeSession, requestPasswordReset,
+  refreshSession, revokeSession, requestPasswordReset, captchaMeta,
   exchangeRecoveryToken, resetPasswordWithToken,
   RESET_REDIRECT_URL, RESET_GENERIC_MESSAGE, cleanText, cleanWhatsapp, slugify,
   validImage, mapVendor, mapPublicVendor, mapProduct, mapCombo

@@ -864,6 +864,94 @@ window.SEED = {
 })();
 
 ;
+/* assets/captcha.js */
+(function () {
+  "use strict";
+  var configPromise = null;
+  var scriptPromise = null;
+  var states = new Map(); // form -> { token, widgetId, container }
+
+  function loadConfig() {
+    if (!configPromise) {
+      configPromise = fetch("/api/config", { headers: { Accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (body) { return (body && body.turnstileSiteKey) || ""; })
+        .catch(function () { return ""; });
+    }
+    return configPromise;
+  }
+
+  function loadScript() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (!scriptPromise) {
+      scriptPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        s.async = true;
+        s.defer = true;
+        s.onload = function () { resolve(window.turnstile); };
+        s.onerror = function () { scriptPromise = null; reject(new Error("captcha load")); };
+        document.head.appendChild(s);
+      });
+    }
+    return scriptPromise;
+  }
+
+  function attach(form) {
+    if (!form || states.has(form)) return Promise.resolve(false);
+    var state = { token: "", widgetId: null, container: null, configured: false };
+    states.set(form, state);
+    return loadConfig().then(function (siteKey) {
+      if (!siteKey || !document.contains(form)) return false;
+      state.configured = true;
+      return loadScript().then(function (turnstile) {
+        if (!turnstile || !document.contains(form)) return false;
+        var container = document.createElement("div");
+        container.className = "surprise-captcha";
+        container.style.cssText = "margin:14px 0;max-width:100%;overflow:hidden";
+        var submit = form.querySelector('button[type="submit"]');
+        if (submit) form.insertBefore(container, submit);
+        else form.appendChild(container);
+        state.container = container;
+        state.widgetId = turnstile.render(container, {
+          sitekey: siteKey,
+          theme: "light",
+          size: "flexible",
+          callback: function (token) { state.token = token || ""; },
+          "expired-callback": function () { state.token = ""; },
+          "error-callback": function () { state.token = ""; }
+        });
+        return true;
+      }).catch(function () {
+        return false;
+      });
+    });
+  }
+
+  function tokenFor(form) {
+    return attach(form).then(function () {
+      var state = states.get(form);
+      if (!state || !state.configured) return "";
+      if (!state.token) {
+        throw new Error("Please complete the security check above, then try again. If it does not load, check your connection and refresh.");
+      }
+      return state.token;
+    });
+  }
+
+  function reset(form) {
+    var state = states.get(form);
+    if (!state) return;
+    state.token = "";
+    if (window.turnstile && state.widgetId !== null && state.widgetId !== undefined) {
+      try { window.turnstile.reset(state.widgetId); } catch (e) { /* widget gone after re-render */ }
+    }
+  }
+
+  window.SurpriseCaptcha = { attach: attach, tokenFor: tokenFor, reset: reset };
+})();
+
+;
 /* assets/dashboard.js */
 (function () {
   "use strict";
@@ -1189,9 +1277,9 @@ window.SEED = {
     });
   }
 
-  function doLogin(email, password) {
+  function doLogin(email, password, captchaToken) {
     if (state.mode === "live") {
-      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: ADMIN_PAGE ? "admin-login" : "login", email: email, password: password }) })
+      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: ADMIN_PAGE ? "admin-login" : "login", email: email, password: password, captchaToken: captchaToken || "" }) })
         .then(function (body) {
           if (ADMIN_PAGE && body.user.role !== "admin") throw new Error("This account is not an admin. Vendors log in on the vendor dashboard.");
           if (!ADMIN_PAGE && body.user.role === "admin") throw new Error("Admin accounts sign in at /admin, not the vendor dashboard.");
@@ -1208,7 +1296,7 @@ window.SEED = {
   }
   function doAdminSignup(form) {
     if (state.mode === "live") {
-      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "admin-signup", email: form.email, password: form.password }) })
+      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "admin-signup", email: form.email, password: form.password, captchaToken: form.captchaToken || "" }) })
         .then(function (body) {
           if (body.token) { state.session = sessionFromBody(body); persistSession(); return loadLive(); }
           notice("success", body.message || "Admin account created. Check your email to confirm, then sign in here.");
@@ -1337,11 +1425,15 @@ window.SEED = {
       var loginEmail = document.getElementById("login-email");
       if (lastEmail && loginEmail && !loginEmail.value) loginEmail.value = lastEmail;
     } catch (e) {}
-    document.getElementById("login-form").addEventListener("submit", function (e) {
+    var loginForm = document.getElementById("login-form");
+    loginForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      doLogin(document.getElementById("login-email").value.trim(), document.getElementById("login-password").value)
+      var email = document.getElementById("login-email").value.trim();
+      var password = document.getElementById("login-password").value;
+      window.SurpriseCaptcha.tokenFor(loginForm)
+        .then(function (token) { return doLogin(email, password, token); })
         .then(function () { state.notice = null; render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
+        .catch(function (err) { window.SurpriseCaptcha.reset(loginForm); notice("error", err.message); render(); });
     });
     var forgotToggle = document.getElementById("forgot-toggle");
     var forgotForm = document.getElementById("forgot-form");
@@ -1362,27 +1454,33 @@ window.SEED = {
           notice("success", "Demo mode has no email. Demo admin login is admin@surprise.test / surprise-admin.");
           render(); return;
         }
-        api("/api/auth", { method: "POST", body: JSON.stringify({ action: "request-reset", email: email }) })
+        window.SurpriseCaptcha.tokenFor(forgotForm)
+          .then(function (token) {
+            return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "request-reset", email: email, captchaToken: token }) });
+          })
           .then(function (body) {
             notice("success", body.message || "If an account exists for that email, a password reset link is on its way. Check your inbox and spam folder.");
             render();
           })
-          .catch(function (err) { notice("error", err.message); render(); });
+          .catch(function (err) { window.SurpriseCaptcha.reset(forgotForm); notice("error", err.message); render(); });
       });
     }
     var adminSignup = document.getElementById("admin-signup-form");
     if (adminSignup) adminSignup.addEventListener("submit", function (e) {
       e.preventDefault();
-      doAdminSignup({
+      var form = {
         email: document.getElementById("asu-email").value.trim(),
         password: document.getElementById("asu-password").value
-      }).then(function () { render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
+      };
+      window.SurpriseCaptcha.tokenFor(adminSignup)
+        .then(function (token) { form.captchaToken = token; return doAdminSignup(form); })
+        .then(function () { render(); })
+        .catch(function (err) { window.SurpriseCaptcha.reset(adminSignup); notice("error", err.message); render(); });
     });
     var signup = document.getElementById("signup-form");
     if (signup) signup.addEventListener("submit", function (e) {
       e.preventDefault();
-      doSignup({
+      var form = {
         businessName: document.getElementById("su-business").value.trim(),
         location: document.getElementById("su-location").value.trim(),
         whatsapp: document.getElementById("su-whatsapp").value.trim(),
@@ -1391,8 +1489,15 @@ window.SEED = {
         description: document.getElementById("su-desc").value.trim(),
         email: document.getElementById("su-email").value.trim(),
         password: document.getElementById("su-password").value
-      }).then(function () { render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
+      };
+      window.SurpriseCaptcha.tokenFor(signup)
+        .then(function (token) { form.captchaToken = token; return doSignup(form); })
+        .then(function () { render(); })
+        .catch(function (err) { window.SurpriseCaptcha.reset(signup); notice("error", err.message); render(); });
+    });
+    ["login-form", "forgot-form", "admin-signup-form", "signup-form"].forEach(function (id) {
+      var f = document.getElementById(id);
+      if (f && window.SurpriseCaptcha) window.SurpriseCaptcha.attach(f);
     });
     var reset = document.getElementById("reset-demo");
     if (reset) reset.addEventListener("click", function () {

@@ -1,7 +1,7 @@
 const {
   ADMIN_EMAILS, configured, send, readBody, rateLimited, supa,
   currentUser, authRequest, sessionFields, refreshSession, revokeSession,
-  cleanText, cleanWhatsapp, slugify, mapVendor, mapProduct, mapCombo
+  cleanText, cleanWhatsapp, slugify, mapVendor, mapProduct, mapCombo, captchaMeta
 } = require("./_lib");
 const { handlePasswordReset } = require("./_password-reset");
 
@@ -81,7 +81,7 @@ module.exports = async (req, res) => {
     if (password.length < 8) return send(res, 400, { error: "Password must be at least 8 characters." });
 
     if (body.action === "login" || body.action === "admin-login") {
-      const session = await authRequest("/auth/v1/token?grant_type=password", { email, password });
+      const session = await authRequest("/auth/v1/token?grant_type=password", Object.assign({ email, password }, captchaMeta(body)));
       const user = await currentUser({ headers: { authorization: "Bearer " + session.access_token } });
       if (!user) return send(res, 401, { error: "Login failed. Please try again." });
       if (body.action === "admin-login" && user.role !== "admin") {
@@ -104,7 +104,7 @@ module.exports = async (req, res) => {
       if (ADMIN_EMAILS.indexOf(email) === -1) {
         return send(res, 403, { error: "Admin sign up is locked. This email is not approved for admin access. Vendors sign up at usesurprise.cv/dashboard.html." });
       }
-      const createdAdmin = await authRequest("/auth/v1/signup", { email, password });
+      const createdAdmin = await authRequest("/auth/v1/signup", Object.assign({ email, password }, captchaMeta(body)));
       const adminUser = createdAdmin.user || createdAdmin;
       if (!adminUser || !adminUser.id) throw new Error("Signup failed. Please try again.");
       await supa("/rest/v1/profiles", {
@@ -157,7 +157,7 @@ module.exports = async (req, res) => {
         });
       }
 
-      const created = await authRequest("/auth/v1/signup", { email, password });
+      const created = await authRequest("/auth/v1/signup", Object.assign({ email, password }, captchaMeta(body)));
       const authUser = created.user || created;
       if (!authUser || !authUser.id) throw new Error("Signup failed. Please try again.");
 

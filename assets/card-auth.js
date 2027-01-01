@@ -269,6 +269,7 @@
   }
   function open(tab, action) {
     buildModal();
+    if (window.SurpriseCaptcha) window.SurpriseCaptcha.attach(modal.querySelector("#card-auth-form"));
     if (action) pending = action;
     lastFocus = document.activeElement;
     setTab(tab === "login" || tab === "forgot" ? tab : "signup");
@@ -299,14 +300,21 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email)) return showError("Enter a valid email address.");
     if (tab !== "forgot" && payload.password.length < 8) return showError("Password must be at least 8 characters.");
     showError("");
+    var form = modal.querySelector("#card-auth-form");
     var btn = modal.querySelector("#card-auth-submit");
     btn.disabled = true;
     btn.textContent = tab === "signup" ? "Creating your account…" :
       tab === "forgot" ? "Sending reset link…" : "Logging you in…";
-    fetch("/api/card-auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload)
+    var captchaReady = window.SurpriseCaptcha
+      ? window.SurpriseCaptcha.tokenFor(form)
+      : Promise.resolve("");
+    captchaReady.then(function (token) {
+      payload.captchaToken = token;
+      return fetch("/api/card-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload)
+      });
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) throw new Error(body.error || "Something went wrong. Please try again.");
@@ -334,6 +342,7 @@
     }).catch(function (err) {
       showError(err.message);
     }).then(function () {
+      if (window.SurpriseCaptcha) window.SurpriseCaptcha.reset(form);
       btn.disabled = false;
       var nowTab = modal.getAttribute("data-tab");
       btn.textContent = nowTab === "login" ? "Log in" :

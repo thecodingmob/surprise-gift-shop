@@ -337,9 +337,9 @@
   }
 
   // ---------- Auth ----------
-  function doLogin(email, password) {
+  function doLogin(email, password, captchaToken) {
     if (state.mode === "live") {
-      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: ADMIN_PAGE ? "admin-login" : "login", email: email, password: password }) })
+      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: ADMIN_PAGE ? "admin-login" : "login", email: email, password: password, captchaToken: captchaToken || "" }) })
         .then(function (body) {
           if (ADMIN_PAGE && body.user.role !== "admin") throw new Error("This account is not an admin. Vendors log in on the vendor dashboard.");
           if (!ADMIN_PAGE && body.user.role === "admin") throw new Error("Admin accounts sign in at /admin, not the vendor dashboard.");
@@ -356,7 +356,7 @@
   }
   function doAdminSignup(form) {
     if (state.mode === "live") {
-      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "admin-signup", email: form.email, password: form.password }) })
+      return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "admin-signup", email: form.email, password: form.password, captchaToken: form.captchaToken || "" }) })
         .then(function (body) {
           if (body.token) { state.session = sessionFromBody(body); persistSession(); return loadLive(); }
           notice("success", body.message || "Admin account created. Check your email to confirm, then sign in here.");
@@ -489,11 +489,15 @@
       var loginEmail = document.getElementById("login-email");
       if (lastEmail && loginEmail && !loginEmail.value) loginEmail.value = lastEmail;
     } catch (e) {}
-    document.getElementById("login-form").addEventListener("submit", function (e) {
+    var loginForm = document.getElementById("login-form");
+    loginForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      doLogin(document.getElementById("login-email").value.trim(), document.getElementById("login-password").value)
+      var email = document.getElementById("login-email").value.trim();
+      var password = document.getElementById("login-password").value;
+      window.SurpriseCaptcha.tokenFor(loginForm)
+        .then(function (token) { return doLogin(email, password, token); })
         .then(function () { state.notice = null; render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
+        .catch(function (err) { window.SurpriseCaptcha.reset(loginForm); notice("error", err.message); render(); });
     });
     var forgotToggle = document.getElementById("forgot-toggle");
     var forgotForm = document.getElementById("forgot-form");
@@ -514,27 +518,33 @@
           notice("success", "Demo mode has no email. Demo admin login is admin@surprise.test / surprise-admin.");
           render(); return;
         }
-        api("/api/auth", { method: "POST", body: JSON.stringify({ action: "request-reset", email: email }) })
+        window.SurpriseCaptcha.tokenFor(forgotForm)
+          .then(function (token) {
+            return api("/api/auth", { method: "POST", body: JSON.stringify({ action: "request-reset", email: email, captchaToken: token }) });
+          })
           .then(function (body) {
             notice("success", body.message || "If an account exists for that email, a password reset link is on its way. Check your inbox and spam folder.");
             render();
           })
-          .catch(function (err) { notice("error", err.message); render(); });
+          .catch(function (err) { window.SurpriseCaptcha.reset(forgotForm); notice("error", err.message); render(); });
       });
     }
     var adminSignup = document.getElementById("admin-signup-form");
     if (adminSignup) adminSignup.addEventListener("submit", function (e) {
       e.preventDefault();
-      doAdminSignup({
+      var form = {
         email: document.getElementById("asu-email").value.trim(),
         password: document.getElementById("asu-password").value
-      }).then(function () { render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
+      };
+      window.SurpriseCaptcha.tokenFor(adminSignup)
+        .then(function (token) { form.captchaToken = token; return doAdminSignup(form); })
+        .then(function () { render(); })
+        .catch(function (err) { window.SurpriseCaptcha.reset(adminSignup); notice("error", err.message); render(); });
     });
     var signup = document.getElementById("signup-form");
     if (signup) signup.addEventListener("submit", function (e) {
       e.preventDefault();
-      doSignup({
+      var form = {
         businessName: document.getElementById("su-business").value.trim(),
         location: document.getElementById("su-location").value.trim(),
         whatsapp: document.getElementById("su-whatsapp").value.trim(),
@@ -543,8 +553,16 @@
         description: document.getElementById("su-desc").value.trim(),
         email: document.getElementById("su-email").value.trim(),
         password: document.getElementById("su-password").value
-      }).then(function () { render(); })
-        .catch(function (err) { notice("error", err.message); render(); });
+      };
+      window.SurpriseCaptcha.tokenFor(signup)
+        .then(function (token) { form.captchaToken = token; return doSignup(form); })
+        .then(function () { render(); })
+        .catch(function (err) { window.SurpriseCaptcha.reset(signup); notice("error", err.message); render(); });
+    });
+    // Turnstile widgets (only render when TURNSTILE_SITE_KEY is set).
+    ["login-form", "forgot-form", "admin-signup-form", "signup-form"].forEach(function (id) {
+      var f = document.getElementById(id);
+      if (f && window.SurpriseCaptcha) window.SurpriseCaptcha.attach(f);
     });
     var reset = document.getElementById("reset-demo");
     if (reset) reset.addEventListener("click", function () {

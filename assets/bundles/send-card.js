@@ -1524,6 +1524,94 @@
 })();
 
 ;
+/* assets/captcha.js */
+(function () {
+  "use strict";
+  var configPromise = null;
+  var scriptPromise = null;
+  var states = new Map(); // form -> { token, widgetId, container }
+
+  function loadConfig() {
+    if (!configPromise) {
+      configPromise = fetch("/api/config", { headers: { Accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (body) { return (body && body.turnstileSiteKey) || ""; })
+        .catch(function () { return ""; });
+    }
+    return configPromise;
+  }
+
+  function loadScript() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (!scriptPromise) {
+      scriptPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        s.async = true;
+        s.defer = true;
+        s.onload = function () { resolve(window.turnstile); };
+        s.onerror = function () { scriptPromise = null; reject(new Error("captcha load")); };
+        document.head.appendChild(s);
+      });
+    }
+    return scriptPromise;
+  }
+
+  function attach(form) {
+    if (!form || states.has(form)) return Promise.resolve(false);
+    var state = { token: "", widgetId: null, container: null, configured: false };
+    states.set(form, state);
+    return loadConfig().then(function (siteKey) {
+      if (!siteKey || !document.contains(form)) return false;
+      state.configured = true;
+      return loadScript().then(function (turnstile) {
+        if (!turnstile || !document.contains(form)) return false;
+        var container = document.createElement("div");
+        container.className = "surprise-captcha";
+        container.style.cssText = "margin:14px 0;max-width:100%;overflow:hidden";
+        var submit = form.querySelector('button[type="submit"]');
+        if (submit) form.insertBefore(container, submit);
+        else form.appendChild(container);
+        state.container = container;
+        state.widgetId = turnstile.render(container, {
+          sitekey: siteKey,
+          theme: "light",
+          size: "flexible",
+          callback: function (token) { state.token = token || ""; },
+          "expired-callback": function () { state.token = ""; },
+          "error-callback": function () { state.token = ""; }
+        });
+        return true;
+      }).catch(function () {
+        return false;
+      });
+    });
+  }
+
+  function tokenFor(form) {
+    return attach(form).then(function () {
+      var state = states.get(form);
+      if (!state || !state.configured) return "";
+      if (!state.token) {
+        throw new Error("Please complete the security check above, then try again. If it does not load, check your connection and refresh.");
+      }
+      return state.token;
+    });
+  }
+
+  function reset(form) {
+    var state = states.get(form);
+    if (!state) return;
+    state.token = "";
+    if (window.turnstile && state.widgetId !== null && state.widgetId !== undefined) {
+      try { window.turnstile.reset(state.widgetId); } catch (e) { /* widget gone after re-render */ }
+    }
+  }
+
+  window.SurpriseCaptcha = { attach: attach, tokenFor: tokenFor, reset: reset };
+})();
+
+;
 /* assets/card-auth.js */
 (function () {
   "use strict";
@@ -1780,6 +1868,7 @@
   }
   function open(tab, action) {
     buildModal();
+    if (window.SurpriseCaptcha) window.SurpriseCaptcha.attach(modal.querySelector("#card-auth-form"));
     if (action) pending = action;
     lastFocus = document.activeElement;
     setTab(tab === "login" || tab === "forgot" ? tab : "signup");
@@ -1810,14 +1899,21 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email)) return showError("Enter a valid email address.");
     if (tab !== "forgot" && payload.password.length < 8) return showError("Password must be at least 8 characters.");
     showError("");
+    var form = modal.querySelector("#card-auth-form");
     var btn = modal.querySelector("#card-auth-submit");
     btn.disabled = true;
     btn.textContent = tab === "signup" ? "Creating your account…" :
       tab === "forgot" ? "Sending reset link…" : "Logging you in…";
-    fetch("/api/card-auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload)
+    var captchaReady = window.SurpriseCaptcha
+      ? window.SurpriseCaptcha.tokenFor(form)
+      : Promise.resolve("");
+    captchaReady.then(function (token) {
+      payload.captchaToken = token;
+      return fetch("/api/card-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload)
+      });
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) throw new Error(body.error || "Something went wrong. Please try again.");
@@ -1845,6 +1941,7 @@
     }).catch(function (err) {
       showError(err.message);
     }).then(function () {
+      if (window.SurpriseCaptcha) window.SurpriseCaptcha.reset(form);
       btn.disabled = false;
       var nowTab = modal.getAttribute("data-tab");
       btn.textContent = nowTab === "login" ? "Log in" :

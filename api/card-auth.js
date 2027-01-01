@@ -6,7 +6,7 @@
 // accounts can also log in here and send cards.
 const {
   ADMIN_EMAILS, configured, send, readBody, rateLimited, currentUser,
-  authRequest, sessionFields, refreshSession, revokeSession, cleanText
+  authRequest, sessionFields, refreshSession, revokeSession, cleanText, captchaMeta
 } = require("./_lib");
 const { handlePasswordReset } = require("./_password-reset");
 
@@ -82,11 +82,11 @@ module.exports = async (req, res) => {
       if (ADMIN_EMAILS.indexOf(v.email) !== -1) {
         return send(res, 403, { error: "That email belongs to the admin account. Switch to Log in and use your existing password." });
       }
-      const created = await authRequest("/auth/v1/signup", {
+      const created = await authRequest("/auth/v1/signup", Object.assign({
         email: v.email,
         password: v.password,
         data: { account_type: "sender", full_name: v.name }
-      });
+      }, captchaMeta(body)));
       const authUser = created.user || created;
       if (!authUser || !authUser.id) throw new Error("Signup failed. Please try again.");
       // Supabase returns an obfuscated user with no identities when the
@@ -109,7 +109,7 @@ module.exports = async (req, res) => {
     if (body.action === "sender-login") {
       const v = validate(body, false);
       if (v.error) return send(res, 400, { error: v.error });
-      const session = await authRequest("/auth/v1/token?grant_type=password", { email: v.email, password: v.password });
+      const session = await authRequest("/auth/v1/token?grant_type=password", Object.assign({ email: v.email, password: v.password }, captchaMeta(body)));
       const user = await currentUser({ headers: { authorization: "Bearer " + session.access_token } });
       if (!user) return send(res, 401, { error: "Login failed. Please try again." });
       return send(res, 200, Object.assign(sessionFields(session), { user: publicUser(user) }));

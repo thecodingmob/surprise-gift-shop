@@ -88,11 +88,11 @@ const JS = {
   "assets/bundles/shop.js": ["assets/icons.js", "data/seed.js", "assets/app.js", ...TAIL],
   "assets/bundles/shuffle.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/shuffle.js", ...TAIL],
   "assets/bundles/landing.js": ["assets/icons.js", "assets/app.js", "assets/landing.js", ...TAIL],
-  "assets/bundles/dashboard.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/dashboard.js", ...TAIL],
+  "assets/bundles/dashboard.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/captcha.js", "assets/dashboard.js", ...TAIL],
   "assets/bundles/reset.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/reset-password.js", ...TAIL],
-  "assets/bundles/cards.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/card-auth.js", "assets/cards-core.js", "assets/my-cards.js", ...TAIL],
-  "assets/bundles/send-card.js": ["assets/icons.js", "assets/app.js", "assets/cards-core.js", "assets/card-auth.js", "assets/send-card.js", "assets/my-cards.js", ...TAIL],
-  "assets/bundles/card-view.js": ["assets/icons.js", "assets/cards-core.js", "assets/card-auth.js", "assets/card-view.js", ...TAIL]
+  "assets/bundles/cards.js": ["assets/icons.js", "data/seed.js", "assets/app.js", "assets/captcha.js", "assets/card-auth.js", "assets/cards-core.js", "assets/my-cards.js", ...TAIL],
+  "assets/bundles/send-card.js": ["assets/icons.js", "assets/app.js", "assets/cards-core.js", "assets/captcha.js", "assets/card-auth.js", "assets/send-card.js", "assets/my-cards.js", ...TAIL],
+  "assets/bundles/card-view.js": ["assets/icons.js", "assets/cards-core.js", "assets/captcha.js", "assets/card-auth.js", "assets/card-view.js", ...TAIL]
 };
 for (const [out, files] of Object.entries(JS)) write(out, bundle(files, minJs, "\n;\n"));
 console.log("bundles built");
